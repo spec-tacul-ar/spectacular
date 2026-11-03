@@ -1,27 +1,27 @@
 <?php
 
-namespace App\Actions\Tasks;
+namespace App\Actions\Criteria;
 
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Routing\Router;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
-use App\Http\Resources\TaskResource;
-use App\Models\Task;
+use App\Http\Resources\CriterionResource;
+use App\Models\Criterion;
 
-class EditTask
+class EditCriterion
 {
     use AsAction;
 
     public function authorize(ActionRequest $request): GateResponse
     {
-        return Gate::inspect('update', $request->route('task'));
+        return Gate::inspect('update', $request->route('criterion'));
     }
 
     public static function routes(Router $router): void
     {
-        $router->post('tasks/{task}/edit', static::class);
+        $router->post('criteria/{criterion}/edit', static::class);
     }
 
     public function rules(): array
@@ -33,17 +33,17 @@ class EditTask
         ];
     }
 
-    public function handle(Task $task, array $validated): Task
+    public function handle(Criterion $criterion, array $validated): Criterion
     {
-        $task->update($validated);
+        $criterion->update($validated);
 
-        return $task;
+        return $criterion;
     }
 
-    public function asController(ActionRequest $request, Task $task): TaskResource
+    public function asController(ActionRequest $request, Criterion $criterion): CriterionResource
     {
-        $task = $this->handle($task, $request->validated());
+        $criterion = $this->handle($criterion, $request->validated());
 
-        return new TaskResource($task);
+        return new CriterionResource($criterion);
     }
 }

@@ -105,7 +105,7 @@
                             <x-docs.sidebar-link label="Features" href="/docs/features"></x-docs.sidebar-link>
 
                             <x-docs.sidebar-link label="Requirements" href="/docs/requirements">
-                                <x-docs.sidebar-sublink href="/docs/requirements#tasks">Tasks</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/requirements#criteria">Acceptance Criteria</x-docs.sidebar-sublink>
                                 <x-docs.sidebar-sublink href="/docs/requirements#unknowns">Unknowns</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
                         </x-docs.sidebar-group>

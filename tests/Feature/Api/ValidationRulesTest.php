@@ -204,7 +204,7 @@ class ValidationRulesTest extends TestCase
                                 'source' => null,
                                 'reference' => null,
                                 'weight' => null,
-                                'tasks' => null,
+                                'criteria' => null,
                                 'unknowns' => null,
                                 'actor_ids' => null,
                             ],
@@ -215,9 +215,37 @@ class ValidationRulesTest extends TestCase
 
             $this->fail('Expected import validation to reject null requirement collections.');
         } catch (ValidationException $exception) {
-            $this->assertArrayHasKey('features.0.requirements.0.tasks', $exception->errors());
+            $this->assertArrayHasKey('features.0.requirements.0.criteria', $exception->errors());
             $this->assertArrayHasKey('features.0.requirements.0.unknowns', $exception->errors());
             $this->assertArrayHasKey('features.0.requirements.0.actor_ids', $exception->errors());
         }
     }
+    public function test_oversized_migrated_description_is_readable_and_must_be_shortened_before_saving(): void
+    {
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $description = '<p>' . str_repeat('x', 10001) . '</p>';
+        $fixture['requirement']->update(['description' => $description]);
+        $this->actingAsAccount($fixture['account']);
+
+        $this->getJson('/api/requirements/' . $fixture['requirement']->sqid)
+            ->assertOk()->assertJsonPath('data.description', $description);
+
+        $payload = [
+            'name' => $fixture['requirement']->name,
+            'description' => $description,
+            'blocked_reason' => null,
+            'source' => null,
+            'actor_ids' => [],
+            'criteria' => [],
+            'unknowns' => [],
+        ];
+        $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/edit', $payload)
+            ->assertUnprocessable()->assertJsonValidationErrors('description');
+        $this->assertSame($description, $fixture['requirement']->fresh()->description);
+
+        $payload['description'] = '<p>Shortened description</p>';
+        $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/edit', $payload)
+            ->assertOk()->assertJsonPath('data.description', $payload['description']);
+    }
+
 }

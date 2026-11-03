@@ -1,21 +1,21 @@
 <template>
     <li class="flex gap-4 items-center bg-white px-4 py-2 dark:bg-gray-900">
         <div class="mr-auto">
-            {{ task.name }}
+            {{ criterion.name }}
         </div>
 
-        <span v-if="task.is_complete" class="flex items-center gap-1 text-green-400 text-nowrap dark:text-green-500">
+        <span v-if="criterion.is_complete" class="flex items-center gap-1 text-green-400 text-nowrap dark:text-green-500">
             <IconSet name="check" />
             {{ $t('Complete', project.locale) }}
         </span>
 
         <DropdownMenu v-if="project.can_write" ref="dropdown">
             <DropdownMenuItem
-                :icon="!task.is_complete ? 'check-lg' : 'x-lg'"
+                :icon="!criterion.is_complete ? 'check-lg' : 'x-lg'"
                 :loading="is_waiting_for_complete"
                 @click.stop="toggleComplete()">
 
-                Mark as {{ task.is_complete ? 'incomplete' : 'complete' }}
+                Mark as {{ criterion.is_complete ? 'incomplete' : 'complete' }}
             </DropdownMenuItem>
 
             <DropdownMenuItem
@@ -36,7 +36,7 @@ import DropdownMenuItem from '@/components/DropdownMenuItem.vue';
 import { useAlertsStore } from '@/stores';
 import IconSet from '@/components/IconSet.vue';
 import Requirement from '@/stores/models/Requirement';
-import Task from '@/stores/models/Task';
+import Criterion from '@/stores/models/Criterion';
 
 export default {
     inject: ['api', 'project'],
@@ -55,18 +55,18 @@ export default {
         toggleComplete() {
             this.is_waiting_for_complete = true;
 
-            this.api.post('tasks/' + this.task.id + '/toggle', {
-                'is_complete': !this.task.is_complete
+            this.api.post('criteria/' + this.criterion.id + '/toggle', {
+                'is_complete': !this.criterion.is_complete
             })
                 .then(async (result) => {
-                    Task.repository().save(result.data);
+                    Criterion.repository().save(result.data);
 
-                    // Task activity can make the requirement incomplete, so reload its timestamps.
-                    const requirement = await this.api.get('requirements/' + this.task.requirement_id);
+                    // Criterion activity can make the requirement incomplete, so reload its timestamps.
+                    const requirement = await this.api.get('requirements/' + this.criterion.requirement_id);
 
                     Requirement.repository().save(requirement.data);
 
-                    useAlertsStore().push('Task updated.');
+                    useAlertsStore().push('Acceptance criterion updated.');
 
                     this.$refs.dropdown.close();
                 })
@@ -75,24 +75,24 @@ export default {
         remove() {
             this.is_waiting_for_remove = true;
 
-            this.api.post('tasks/' + this.task.id + '/delete')
+            this.api.post('criteria/' + this.criterion.id + '/delete')
                 .then(async () => {
-                    const result = await this.api.get('requirements/' + this.task.requirement_id);
+                    const result = await this.api.get('requirements/' + this.criterion.requirement_id);
 
                     Requirement.repository().save(result.data);
                 })
                 .then(() => {
                     this.$nextTick(function () {
-                        Task.repository().delete(this.task.id);
+                        Criterion.repository().delete(this.criterion.id);
                     });
 
-                    useAlertsStore().push('Task deleted.');
+                    useAlertsStore().push('Acceptance criterion deleted.');
                 })
                 .finally(() => this.is_waiting_for_remove = false);
         },
     },
     props: [
-        'task'
+        'criterion'
     ]
 };
 </script>

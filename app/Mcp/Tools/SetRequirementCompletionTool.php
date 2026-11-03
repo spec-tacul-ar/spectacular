@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('SetRequirementCompletionTool')]
 #[Description(
     'Marks an unblocked requirement complete or reopens it. Call this only after checking the current requirement and only when the user-authorized work has been implemented and verified. '
-    . 'Do not use it to advance a draft requirement: completing one clears its draft status. Task completion alone does not establish requirement completion.',
+    . 'Do not use it to advance a draft requirement: completing one clears its draft status. Criterion completion alone does not establish requirement completion.',
 )]
 class SetRequirementCompletionTool extends Tool
 {

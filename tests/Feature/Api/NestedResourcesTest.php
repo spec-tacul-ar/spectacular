@@ -8,7 +8,7 @@ use App\Models\Comment;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use App\Models\Actor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -242,7 +242,7 @@ class NestedResourcesTest extends TestCase
         $projectActor = Actor::factory()->for($project)->create();
         $otherProjectActor = Actor::factory()->for(Project::factory())->create();
         $existingUnknown = Unknown::factory()->for($requirement)->create(['name' => 'Old unknown?']);
-        $existingTask = Task::factory()->for($requirement)->create(['name' => 'Old task', 'is_complete' => false]);
+        $existingCriterion = Criterion::factory()->for($requirement)->create(['name' => 'Old criterion', 'is_complete' => false]);
 
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
@@ -254,7 +254,7 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/requirements', [
             'feature_id' => $feature->sqid,
             'name' => 'deliver notifications',
-            'tasks' => [
+            'criteria' => [
                 ['is_complete' => false, 'name' => 'Write implementation', 'weight' => 2],
             ],
             'unknowns' => [
@@ -269,7 +269,7 @@ class NestedResourcesTest extends TestCase
             'requirement_id' => $createdRequirement->id,
             'actor_id' => $projectActor->id,
         ]);
-        $this->assertDatabaseHas('tasks', [
+        $this->assertDatabaseHas('criteria', [
             'requirement_id' => $createdRequirement->id,
             'name' => 'Write implementation',
             'weight' => 0,
@@ -283,7 +283,7 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/requirements', [
             'feature_id' => $feature->sqid,
             'name' => 'blocked requirement',
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [],
             'actor_ids' => [],
         ])->assertUnprocessable()->assertJsonValidationErrors('feature_id');
@@ -292,7 +292,7 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/requirements', [
             'feature_id' => $feature->sqid,
             'name' => 'cross project assignment',
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [],
             'actor_ids' => [$otherProjectActor->sqid],
         ])->assertUnprocessable()->assertJsonValidationErrors('actor_ids.0');
@@ -304,7 +304,7 @@ class NestedResourcesTest extends TestCase
             'description' => null,
             'name' => 'Blocked update',
             'source' => null,
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [],
         ])->assertForbidden();
 
@@ -314,9 +314,9 @@ class NestedResourcesTest extends TestCase
             'description' => null,
             'name' => 'Updated requirement',
             'source' => null,
-            'tasks' => [
-                ['id' => $existingTask->sqid, 'is_complete' => true, 'name' => 'Updated task', 'weight' => 6],
-                ['is_complete' => false, 'name' => 'Fresh task', 'weight' => 7],
+            'criteria' => [
+                ['id' => $existingCriterion->sqid, 'is_complete' => true, 'name' => 'Updated criterion', 'weight' => 6],
+                ['is_complete' => false, 'name' => 'Fresh criterion', 'weight' => 7],
             ],
             'unknowns' => [
                 ['id' => $existingUnknown->sqid, 'name' => 'Updated unknown?'],
@@ -331,10 +331,10 @@ class NestedResourcesTest extends TestCase
             'name' => 'Updated requirement',
             'weight' => 10,
         ]);
-        $this->assertDatabaseHas('tasks', [
-            'id' => $existingTask->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $existingCriterion->id,
             'is_complete' => true,
-            'name' => 'Updated task',
+            'name' => 'Updated criterion',
             'weight' => 6,
         ]);
         $this->assertDatabaseHas('unknowns', [
@@ -345,6 +345,34 @@ class NestedResourcesTest extends TestCase
             'requirement_id' => $requirement->id,
             'actor_id' => $projectActor->id,
         ]);
+    }
+
+    public function test_editing_criteria_returns_refreshed_activity_for_completed_requirement(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $requirement = $fixture['requirement'];
+        $requirement->complete();
+        $completedAt = $requirement->fresh()->completed_at;
+        $this->travelTo(now()->addMinute());
+        $this->actingAsAccount($fixture['account']);
+
+        $response = $this->postJson('/api/requirements/' . $requirement->sqid . '/edit', [
+            'name' => $requirement->name,
+            'description' => $requirement->description,
+            'blocked_reason' => $requirement->blocked_reason,
+            'source' => $requirement->source,
+            'actor_ids' => [$fixture['projectActor']->sqid],
+            'unknowns' => [['id' => $fixture['unknown']->sqid, 'name' => $fixture['unknown']->name]],
+            'criteria' => [
+                ['id' => $fixture['criterion']->sqid, 'name' => 'Updated criterion', 'is_complete' => true],
+                ['name' => 'New criterion', 'is_complete' => false],
+            ],
+        ])->assertOk()->assertJsonCount(2, 'data.criteria');
+
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($response->json('data.activity_at'))->greaterThan($completedAt));
+        $this->assertFalse($requirement->fresh()->is_complete);
+        $this->travelBack();
     }
 
     public function test_new_requirements_are_added_after_existing_requirements(): void
@@ -382,8 +410,8 @@ class NestedResourcesTest extends TestCase
             'blocked_reason' => 'Waiting on API access',
             'description' => 'Initial notes',
         ]);
-        $taskA = Task::factory()->for($requirement)->create(['is_complete' => false]);
-        $taskB = Task::factory()->for($requirement)->create(['is_complete' => false]);
+        $criterionA = Criterion::factory()->for($requirement)->create(['is_complete' => false]);
+        $criterionB = Criterion::factory()->for($requirement)->create(['is_complete' => false]);
 
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
@@ -460,8 +488,8 @@ class NestedResourcesTest extends TestCase
         $this->assertNotNull($completeResponse->json('data.completed_at'));
 
         $this->assertDatabaseMissing('requirements', ['id' => $requirement->id, 'completed_at' => null]);
-        $this->assertDatabaseHas('tasks', ['id' => $taskA->id, 'is_complete' => false]);
-        $this->assertDatabaseHas('tasks', ['id' => $taskB->id, 'is_complete' => false]);
+        $this->assertDatabaseHas('criteria', ['id' => $criterionA->id, 'is_complete' => false]);
+        $this->assertDatabaseHas('criteria', ['id' => $criterionB->id, 'is_complete' => false]);
 
         $this->postJson('/api/requirements/' . $requirement->sqid . '/reopen')
             ->assertOk()
@@ -475,12 +503,12 @@ class NestedResourcesTest extends TestCase
         $this->assertDatabaseMissing('comments', ['id' => $comment->id]);
     }
 
-    public function test_tasks_edit_and_delete_endpoints_require_project_edit_access(): void
+    public function test_criteria_edit_and_delete_endpoints_require_project_edit_access(): void
     {
         $project = Project::factory()->create();
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create();
-        $task = Task::factory()->for($requirement)->create(['name' => 'Initial']);
+        $criterion = Criterion::factory()->for($requirement)->create(['name' => 'Initial']);
 
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
@@ -489,45 +517,45 @@ class NestedResourcesTest extends TestCase
         $this->attachCollaboration($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($viewer);
-        $this->postJson('/api/tasks/' . $task->sqid . '/edit', [
-            'name' => 'Blocked task update',
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/edit', [
+            'name' => 'Blocked criterion update',
         ])->assertForbidden();
 
-        $this->postJson('/api/tasks/' . $task->sqid . '/toggle')->assertForbidden();
-        $this->postJson('/api/tasks/' . $task->sqid . '/delete')->assertForbidden();
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/toggle')->assertForbidden();
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/delete')->assertForbidden();
 
         $this->actingAsAccount($editor);
-        $this->postJson('/api/tasks/' . $task->sqid . '/toggle')->assertOk();
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/toggle')->assertOk();
 
-        $this->assertDatabaseHas('tasks', [
-            'id' => $task->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $criterion->id,
             'is_complete' => true,
         ]);
 
-        $this->postJson('/api/tasks/' . $task->sqid . '/toggle', [
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/toggle', [
             'is_complete' => false,
         ])->assertOk();
 
-        $this->assertDatabaseHas('tasks', [
-            'id' => $task->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $criterion->id,
             'is_complete' => false,
         ]);
 
-        $this->postJson('/api/tasks/' . $task->sqid . '/edit', [
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/edit', [
             'is_complete' => true,
-            'name' => 'Updated task',
+            'name' => 'Updated criterion',
             'weight' => 8,
         ])->assertOk();
 
-        $this->assertDatabaseHas('tasks', [
-            'id' => $task->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $criterion->id,
             'is_complete' => true,
-            'name' => 'Updated task',
+            'name' => 'Updated criterion',
             'weight' => 8,
         ]);
 
-        $this->postJson('/api/tasks/' . $task->sqid . '/delete')->assertNoContent();
-        $this->assertSoftDeleted('tasks', ['id' => $task->id]);
+        $this->postJson('/api/criteria/' . $criterion->sqid . '/delete')->assertNoContent();
+        $this->assertSoftDeleted('criteria', ['id' => $criterion->id]);
     }
 
     public function test_unknowns_edit_and_delete_endpoints_require_project_edit_access(): void

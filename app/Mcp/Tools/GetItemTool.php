@@ -7,7 +7,7 @@ use App\Models\Assignment;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -23,7 +23,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('GetItemTool')]
 #[Description(
     'Returns one specification entity, optionally with revisions after a timestamp. Use it to inspect a changed item or obtain focused detail. '
-    . 'A task, assignment, or unknown does not carry all of its parent requirement context, so fetch the parent requirement before acting and do not work on it when that requirement is a draft.',
+    . 'A criterion, assignment, or unknown does not carry all of its parent requirement context, so fetch the parent requirement before acting and do not work on it when that requirement is a draft.',
 )]
 class GetItemTool extends Tool
 {
@@ -34,17 +34,17 @@ class GetItemTool extends Tool
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
-            'type' => ['required', 'string', 'in:actor,assignment,feature,project,requirement,task,unknown'],
+            'type' => ['required', 'string', 'in:actor,assignment,criterion,feature,project,requirement,unknown'],
             'since' => ['nullable', 'date'],
         ]);
 
         $model = match ($validated['type']) {
             'actor' => new Actor(),
             'assignment' => new Assignment(),
+            'criterion' => new Criterion(),
             'feature' => new Feature(),
             'project' => new Project(),
             'requirement' => new Requirement(),
-            'task' => new Task(),
             'unknown' => new Unknown(),
         };
 
@@ -91,7 +91,7 @@ class GetItemTool extends Tool
                 ->required(),
 
             'type' => $schema->string()
-                ->description('The entity type: actor, assignment, feature, project, requirement, task, or unknown.')
+                ->description('The entity type: actor, assignment, criterion, feature, project, requirement, or unknown.')
                 ->required(),
 
             'since' => $schema->string()

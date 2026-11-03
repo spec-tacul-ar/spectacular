@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Project;
 use Database\Seeders\TestSeeder;
+use Faker\Generator;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,23 +14,24 @@ class TestSeederTest extends TestCase
 
     public function test_it_seeds_varied_requirement_data(): void
     {
+        resolve(Generator::class)->seed(1234);
         $this->seed(TestSeeder::class);
 
         $project = Project::query()->where('name', 'My Project')->firstOrFail();
 
-        $this->assertTrue($project->tasks()->where('is_complete', true)->exists());
-        $this->assertTrue($project->tasks()->where('is_complete', false)->exists());
+        $this->assertTrue($project->criteria()->where('is_complete', true)->exists());
+        $this->assertTrue($project->criteria()->where('is_complete', false)->exists());
 
         $featureRequirementCounts = $project->features()
             ->withCount('requirements')
             ->pluck('requirements_count');
         $requirements = $project->requirements()
-            ->withCount(['assignments', 'tasks', 'unknowns'])
+            ->withCount(['assignments', 'criteria', 'unknowns'])
             ->get();
 
         $this->assertGreaterThan(1, $featureRequirementCounts->unique()->count());
         $this->assertGreaterThan(1, $requirements->pluck('assignments_count')->unique()->count());
-        $this->assertGreaterThan(1, $requirements->pluck('tasks_count')->unique()->count());
+        $this->assertGreaterThan(1, $requirements->pluck('criteria_count')->unique()->count());
         $this->assertGreaterThan(1, $requirements->pluck('unknowns_count')->unique()->count());
     }
 }

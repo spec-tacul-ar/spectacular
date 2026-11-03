@@ -10,8 +10,8 @@ export default class Feature extends Model {
         this.constructor.repository('comments').saveMany(comments);
     }
 
-    get has_tasks () {
-        return this.requirements.some(requirement => requirement.has_tasks);
+    get has_criteria () {
+        return this.requirements.some(requirement => requirement.has_criteria);
     }
 
     get project() {

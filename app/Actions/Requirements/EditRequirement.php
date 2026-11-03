@@ -11,7 +11,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use App\Http\Resources\RequirementResource;
 use App\Models\Feature;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use App\Models\Actor;
 use App\Rules\Authorised;
@@ -29,7 +29,7 @@ class EditRequirement
     public static function routes(Router $router): void
     {
         $router->post('requirements/{requirement}/edit', static::class)
-            ->middleware('sqids:feature_id,actor_ids.*,unknowns.*.id,tasks.*.id');
+            ->middleware('sqids:actor_ids.*,criteria.*.id,feature_id,unknowns.*.id');
     }
 
     public function prepareForValidation(ActionRequest $request): void
@@ -52,18 +52,18 @@ class EditRequirement
             'is_draft' => ['sometimes', 'boolean'],
             'name' => ['required', 'string', 'max:250'],
             'source' => ['present', 'nullable', 'string', 'max:250'],
-            'tasks' => ['present', 'array'],
-            'tasks.*.id' => [
+            'criteria' => ['present', 'array'],
+            'criteria.*.id' => [
                 'sometimes',
                 'bail',
                 'required',
                 'integer',
-                new Authorised('update', Task::class),
-                new SharesRelation(Task::class, 'requirement_id', 'requirement'),
+                new Authorised('update', Criterion::class),
+                new SharesRelation(Criterion::class, 'requirement_id', 'requirement'),
             ],
-            'tasks.*.is_complete' => ['nullable', 'boolean'],
-            'tasks.*.name' => ['required', 'string', 'max:250'],
-            'tasks.*.weight' => ['nullable', 'integer', 'min:0', 'max:250'],
+            'criteria.*.is_complete' => ['sometimes', 'boolean'],
+            'criteria.*.name' => ['required', 'string', 'max:250'],
+            'criteria.*.weight' => ['nullable', 'integer', 'min:0', 'max:250'],
             'unknowns' => ['present', 'array'],
             'unknowns.*.id' => [
                 'sometimes',
@@ -113,24 +113,24 @@ class EditRequirement
             $requirement->load('unknowns');
         }
 
-        if (array_key_exists('tasks', $validated)) {
-            $remainingKeys = array_column($validated['tasks'], 'id');
+        if (array_key_exists('criteria', $validated)) {
+            $remainingKeys = array_column($validated['criteria'], 'id');
 
-            if ($remainingKeys) {
-                $requirement->tasks->except($remainingKeys)->each->delete();
-            }
+            $requirement->criteria->except($remainingKeys)->each->delete();
 
-            foreach ($validated['tasks'] as $task) {
-                $requirement->tasks()->updateOrCreate(
-                    ['id' => $task['id'] ?? null],
-                    $task,
+            foreach ($validated['criteria'] as $criterion) {
+                $requirement->criteria()->updateOrCreate(
+                    ['id' => $criterion['id'] ?? null],
+                    $criterion,
                 );
             }
 
-            $requirement->load('tasks');
+            $requirement->load('criteria');
         }
 
-        return $requirement;
+        // Child changes can update activity_at through a separately hydrated parent.
+        // Reload it so the response reflects requirement completion correctly.
+        return $requirement->refresh();
     }
 
     public function asController(ActionRequest $request, Requirement $requirement): RequirementResource

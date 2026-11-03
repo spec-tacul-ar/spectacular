@@ -44,7 +44,7 @@ class AuthenticationTest extends TestCase
             'invitation' => $invitation->sqid,
             'project' => $fixture['project']->sqid,
             'requirement' => $fixture['requirement']->sqid,
-            'task' => $fixture['task']->sqid,
+            'criterion' => $fixture['criterion']->sqid,
             'unknown' => $fixture['unknown']->sqid,
             'actor' => $fixture['projectActor']->sqid,
         ];
@@ -124,7 +124,7 @@ class AuthenticationTest extends TestCase
             'requirements.add' => ['POST', '/api/requirements', [
                 'feature_id' => '{feature}',
                 'name' => 'deliver notifications',
-                'tasks' => [],
+                'criteria' => [],
                 'unknowns' => [],
                 'actor_ids' => [],
             ]],
@@ -136,9 +136,9 @@ class AuthenticationTest extends TestCase
             'requirements.complete' => ['POST', '/api/requirements/{requirement}/complete'],
             'requirements.reopen' => ['POST', '/api/requirements/{requirement}/reopen'],
             'requirements.unblock' => ['POST', '/api/requirements/{requirement}/unblock'],
-            'tasks.edit' => ['POST', '/api/tasks/{task}/edit', ['name' => 'Ship updated work']],
-            'tasks.toggle' => ['POST', '/api/tasks/{task}/toggle', ['is_complete' => true]],
-            'tasks.delete' => ['POST', '/api/tasks/{task}/delete'],
+            'criteria.edit' => ['POST', '/api/criteria/{criterion}/edit', ['name' => 'Ship updated work']],
+            'criteria.toggle' => ['POST', '/api/criteria/{criterion}/toggle', ['is_complete' => true]],
+            'criteria.delete' => ['POST', '/api/criteria/{criterion}/delete'],
             'unknowns.edit' => ['POST', '/api/unknowns/{unknown}/edit', ['name' => 'Who approves now?']],
             'unknowns.delete' => ['POST', '/api/unknowns/{unknown}/delete'],
             'actors.add' => ['POST', '/api/actors', [

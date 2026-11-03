@@ -9,7 +9,7 @@ use App\Models\Feature;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\BuildsApiFixtures;
@@ -62,7 +62,7 @@ class AuthorizationEdgeCasesTest extends TestCase
             'feature_id' => $targetFeature->sqid,
             'name' => 'Moved requirement',
             'source' => null,
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [],
         ])->assertUnprocessable()->assertJsonValidationErrors('feature_id');
 
@@ -72,7 +72,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         ]);
     }
 
-    public function test_requirement_edit_rejects_task_ids_from_another_project(): void
+    public function test_requirement_edit_rejects_criterion_ids_from_another_project(): void
     {
         $project = Project::factory()->create();
         $feature = Feature::factory()->for($project)->create();
@@ -81,7 +81,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $otherProject = Project::factory()->create();
         $otherFeature = Feature::factory()->for($otherProject)->create();
         $otherRequirement = Requirement::factory()->for($otherFeature)->create();
-        $foreignTask = Task::factory()->for($otherRequirement)->create(['name' => 'Foreign task']);
+        $foreignCriterion = Criterion::factory()->for($otherRequirement)->create(['name' => 'Foreign criterion']);
 
         $editor = Account::factory()->create();
         $this->attachCollaboration($editor, $project, Role::EDITOR);
@@ -94,30 +94,30 @@ class AuthorizationEdgeCasesTest extends TestCase
             'description' => null,
             'name' => 'Updated requirement',
             'source' => null,
-            'tasks' => [
+            'criteria' => [
                 [
-                    'id' => $foreignTask->sqid,
-                    'name' => 'Hijacked task',
+                    'id' => $foreignCriterion->sqid,
+                    'name' => 'Hijacked criterion',
                     'is_complete' => true,
                 ],
             ],
             'unknowns' => [],
-        ])->assertUnprocessable()->assertJsonValidationErrors('tasks.0.id');
+        ])->assertUnprocessable()->assertJsonValidationErrors('criteria.0.id');
 
-        $this->assertDatabaseHas('tasks', [
-            'id' => $foreignTask->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $foreignCriterion->id,
             'requirement_id' => $otherRequirement->id,
-            'name' => 'Foreign task',
+            'name' => 'Foreign criterion',
         ]);
     }
 
-    public function test_requirement_edit_rejects_task_ids_from_another_requirement_in_the_same_project(): void
+    public function test_requirement_edit_rejects_criterion_ids_from_another_requirement_in_the_same_project(): void
     {
         $project = Project::factory()->create();
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create();
         $otherRequirement = Requirement::factory()->for($feature)->create();
-        $otherTask = Task::factory()->for($otherRequirement)->create(['name' => 'Other task']);
+        $otherCriterion = Criterion::factory()->for($otherRequirement)->create(['name' => 'Other criterion']);
 
         $editor = Account::factory()->create();
         $this->attachCollaboration($editor, $project, Role::EDITOR);
@@ -130,20 +130,20 @@ class AuthorizationEdgeCasesTest extends TestCase
             'description' => null,
             'name' => 'Updated requirement',
             'source' => null,
-            'tasks' => [
+            'criteria' => [
                 [
-                    'id' => $otherTask->sqid,
-                    'name' => 'Hijacked task',
+                    'id' => $otherCriterion->sqid,
+                    'name' => 'Hijacked criterion',
                     'is_complete' => true,
                 ],
             ],
             'unknowns' => [],
-        ])->assertUnprocessable()->assertJsonValidationErrors('tasks.0.id');
+        ])->assertUnprocessable()->assertJsonValidationErrors('criteria.0.id');
 
-        $this->assertDatabaseHas('tasks', [
-            'id' => $otherTask->id,
+        $this->assertDatabaseHas('criteria', [
+            'id' => $otherCriterion->id,
             'requirement_id' => $otherRequirement->id,
-            'name' => 'Other task',
+            'name' => 'Other criterion',
         ]);
     }
 
@@ -169,7 +169,7 @@ class AuthorizationEdgeCasesTest extends TestCase
             'description' => null,
             'name' => 'Updated requirement',
             'source' => null,
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [
                 [
                     'id' => $foreignUnknown->sqid,
@@ -204,7 +204,7 @@ class AuthorizationEdgeCasesTest extends TestCase
             'description' => null,
             'name' => 'Updated requirement',
             'source' => null,
-            'tasks' => [],
+            'criteria' => [],
             'unknowns' => [
                 [
                     'id' => $otherUnknown->sqid,
@@ -241,7 +241,7 @@ class AuthorizationEdgeCasesTest extends TestCase
     public function test_soft_deleted_nested_resources_cannot_be_modified_through_api_routes(): void
     {
         $featureFixture = $this->createProjectFixture(Role::EDITOR);
-        $taskFixture = $this->createProjectFixture(Role::EDITOR);
+        $criterionFixture = $this->createProjectFixture(Role::EDITOR);
 
         $this->actingAsAccount($featureFixture['account']);
         $this->postJson('/api/features/' . $featureFixture['feature']->sqid . '/delete')->assertNoContent();
@@ -249,10 +249,10 @@ class AuthorizationEdgeCasesTest extends TestCase
             'name' => 'Should not work',
         ])->assertNotFound();
 
-        $this->actingAsAccount($taskFixture['account']);
-        $this->postJson('/api/tasks/' . $taskFixture['task']->sqid . '/delete')->assertNoContent();
-        $this->postJson('/api/tasks/' . $taskFixture['task']->sqid . '/edit', [
-            'name' => 'Should not work',
+        $this->actingAsAccount($criterionFixture['account']);
+        $this->postJson('/api/criteria/' . $criterionFixture['criterion']->sqid . '/delete')->assertNoContent();
+        $this->postJson('/api/criteria/' . $criterionFixture['criterion']->sqid . '/edit', [
+            'description' => 'Should not work',
         ])->assertNotFound();
     }
 

@@ -91,8 +91,8 @@ class Requirement extends Model
         static::deleting(function ($requirement) {
             $requirement->comments()->delete();
             $requirement->assignments->each->delete();
+            $requirement->criteria->each->delete();
             $requirement->unknowns->each->delete();
-            $requirement->tasks->each->delete();
         });
 
         static::deleted(function ($requirement) {
@@ -104,8 +104,8 @@ class Requirement extends Model
         static::forceDeleting(function ($requirement) {
             $requirement->comments()->delete();
             $requirement->assignments()->withTrashed()->forceDelete();
+            $requirement->criteria()->withTrashed()->forceDelete();
             $requirement->unknowns()->withTrashed()->forceDelete();
-            $requirement->tasks()->withTrashed()->forceDelete();
         });
     }
 
@@ -131,6 +131,11 @@ class Requirement extends Model
         return $this->morphMany(Comment::class, 'commentable');
     }
 
+    public function criteria(): HasMany
+    {
+        return $this->hasMany(Criterion::class)->chaperone();
+    }
+
     public function feature(): BelongsTo
     {
         return $this->belongsTo(Feature::class);
@@ -139,11 +144,6 @@ class Requirement extends Model
     public function project(): BelongsToThrough
     {
         return $this->belongsToThrough(Project::class, Feature::class);
-    }
-
-    public function tasks(): HasMany
-    {
-        return $this->hasMany(Task::class)->chaperone();
     }
 
     public function unknowns(): HasMany

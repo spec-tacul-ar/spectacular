@@ -53,7 +53,7 @@ class DraftExportTest extends TestCase
         $fixture['requirement']->update(['is_draft' => true]);
 
         foreach ([false, true] as $complete) {
-            $fixture['task']->update(['is_complete' => $complete]);
+            $fixture['criterion']->update(['is_complete' => $complete]);
 
             foreach ([null, 'Waiting for details'] as $reason) {
                 $fixture['requirement']->update(['blocked_reason' => $reason]);
@@ -84,7 +84,7 @@ class DraftExportTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
         $this->actingAs($fixture['account']);
-        $fixture['task']->update(['is_complete' => true]);
+        $fixture['criterion']->update(['is_complete' => true]);
         $fixture['requirement']->update(['blocked_reason' => null]);
         $this->travel(1)->minutes();
         $fixture['requirement']->complete();

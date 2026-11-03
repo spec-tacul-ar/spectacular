@@ -24,10 +24,10 @@ class IndexProjects
         return $account->projects()
             ->withCount([
                 'collaborations',
+                'criteria',
                 'requirements',
                 'requirements as blocked_requirements_count' => fn($query) => $query->whereNotNull('blocked_reason'),
                 'unknowns',
-                'tasks',
                 'requirements as non_draft_requirements_count' => fn($query) => $query->draft(false),
                 'requirements as completed_requirements_count' => fn($query) => $query->draft(false)->completed(),
             ])

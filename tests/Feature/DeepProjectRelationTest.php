@@ -16,7 +16,7 @@ class DeepProjectRelationTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
 
-        foreach (['requirement', 'assignment', 'task', 'unknown'] as $item) {
+        foreach (['requirement', 'assignment', 'criterion', 'unknown'] as $item) {
             $model = $fixture[$item]::query()
                 ->with('project')
                 ->findOrFail($fixture[$item]->id);
@@ -30,7 +30,7 @@ class DeepProjectRelationTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
 
-        foreach (['requirement', 'assignment', 'task', 'unknown'] as $item) {
+        foreach (['requirement', 'assignment', 'criterion', 'unknown'] as $item) {
             $channels = (new ProjectItemSaved($fixture[$item]))->broadcastOn();
 
             $this->assertSame('private-projects.' . $fixture['project']->sqid, $channels[0]->name);

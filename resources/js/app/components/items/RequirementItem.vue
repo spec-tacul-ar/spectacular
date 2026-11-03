@@ -40,9 +40,12 @@
                 <p v-if="requirement.source" class="px-4"><strong>{{ $t('Source', project.locale) }}:</strong> {{ requirement.source }}</p>
             </div>
 
-            <ul class="border-t border-gray-200 divide-y divide-gray-200 dark:border-gray-800 dark:divide-gray-800" v-if="requirement.tasks.isNotEmpty()">
-                <TaskItem :task="task" v-for="task in requirement.tasks.sortBy('weight')" :key="task.id" />
-            </ul>
+            <div v-if="requirement.criteria.isNotEmpty()" class="border-t border-gray-200 dark:border-gray-800">
+                <h2 class="bg-white px-4 pt-4 font-semibold dark:bg-gray-900">{{ $t('Acceptance Criteria', project.locale) }}</h2>
+                <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+                    <CriterionItem :criterion="criterion" v-for="criterion in requirement.criteria.sortBy('weight')" :key="criterion.id" />
+                </ul>
+            </div>
             
             <div class="flex justify-between items-center bg-gray-200 rounded-b-xl px-4 py-2 dark:bg-gray-800">
                 <div class="text-sm text-gray-400 dark:text-gray-500"><strong>{{ $t('Ref', project.locale) }}:</strong> {{ requirement.reference }}</div>
@@ -57,7 +60,7 @@ import DropdownMenuItem from '@/components/DropdownMenuItem.vue';
 import RequirementToolbar from '@/components/navigation/RequirementToolbar.vue';
 import RichText from '@/components/RichText.vue';
 import UnknownItem from '@/components/items/UnknownItem.vue';
-import TaskItem from '@/components/items/TaskItem.vue';
+import CriterionItem from '@/components/items/CriterionItem.vue';
 import Requirement from '@/stores/models/Requirement';
 import { useAlertsStore } from '@/stores';
 
@@ -69,7 +72,7 @@ export default {
         RequirementToolbar,
         RichText,
         UnknownItem,
-        TaskItem
+        CriterionItem
     },
     computed: {
         is_active() {

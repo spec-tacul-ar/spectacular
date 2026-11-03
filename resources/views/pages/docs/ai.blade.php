@@ -10,7 +10,7 @@
 
         <ol>
             <li>Create a new Spectacular specification as you would for a human. Identify the users, features and requirements so the agent has a context to work within.</li>
-            <li>Where necessary, provide subtasks to help steer the implementation.</li>
+            <li>Where necessary, provide acceptance criteria to describe the outcomes to verify.</li>
             <li>Connect your coding agent to Spectacular through the MCP interface.</li>
             <li>Ask the agent to inspect the relevant specification. This is a good time to use the planning mode.</li>
             <li>Set it to work and then inspect the output.</li>
@@ -18,6 +18,8 @@
         </ol>
 
         <p>The agent should be smart enough to only request changes during the iterative process, saving on tokens.</p>
+
+        <p>The specification now uses acceptance criteria in place of tasks.</p>
 
         <h2 id="prototyping">Rapid Prototyping</h2>
 
@@ -61,11 +63,11 @@
                 </tr>
                 <tr>
                     <td><code>GetProjectTool</code></td>
-                    <td>Returns a full specification, including users, features, requirements, tasks, blockers, and unknowns.</td>
+                    <td>Returns the full specification, including actors, assignments, acceptance criteria, features, requirements, blockers, and unknowns.</td>
                 </tr>
                 <tr>
                     <td><code>GetItemTool</code></td>
-                    <td>Returns one project, user, feature, requirement, task, assignment, or unknown. It can include history since a timestamp.</td>
+                    <td>Returns one actor, assignment, criterion, feature, project, requirement, or unknown. It can include history since a timestamp.</td>
                 </tr>
                 <tr>
                     <td><code>GetChangesTool</code></td>
@@ -80,7 +82,7 @@
 
         <h2 id="example-prompts">Example Prompts</h2>
 
-        <p>The real advantage is not just giving an agent a one-off brief. Spectacular gives it the full specification: users, features, requirements, tasks, unresolved questions, blockers, assignments, comments, and recent changes. That lets the agent keep checking its work against the product you actually meant to build, especially later in development when the codebase and the plan have both started to move.</p>
+        <p>The real advantage is not just giving an agent a one-off brief. Spectacular gives it the full specification: users, features, requirements, acceptance criteria, unresolved questions, blockers, assignments, comments, and recent changes. That lets the agent keep checking its work against the product you actually meant to build, especially later in development when the codebase and the plan have both started to move.</p>
 
         <pre><code>Can you list my Spectacular specifications?</code></pre>
 
@@ -94,7 +96,7 @@
 
         <pre><code>Check what has changed in Spectacular since yesterday and tell me whether this branch needs to be updated before we continue.</code></pre>
 
-        <pre><code>After implementing this feature, review the Spectacular tasks and requirements again. Confirm what is complete, what still needs testing, and whether any unknowns should be added back to the specification.</code></pre>
+        <pre><code>After implementing this feature, review the Spectacular acceptance criteria and requirements again. Confirm what is complete, what still needs testing, and whether any unknowns should be added back to the specification.</code></pre>
     </article>
 
     <x-docs.next-link href="/docs/projects">Projects</x-docs.next-link>

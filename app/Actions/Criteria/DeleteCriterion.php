@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Tasks;
+namespace App\Actions\Criteria;
 
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Support\Facades\Gate;
@@ -8,30 +8,30 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
-use App\Models\Task;
+use App\Models\Criterion;
 
-class DeleteTask
+class DeleteCriterion
 {
     use AsAction;
 
     public function authorize(ActionRequest $request): GateResponse
     {
-        return Gate::inspect('delete', $request->route('task'));
+        return Gate::inspect('delete', $request->route('criterion'));
     }
 
     public static function routes(Router $router): void
     {
-        $router->post('tasks/{task}/delete', static::class);
+        $router->post('criteria/{criterion}/delete', static::class);
     }
 
-    public function handle(Task $task): void
+    public function handle(Criterion $criterion): void
     {
-        $task->delete();
+        $criterion->delete();
     }
 
-    public function asController(Task $task): Response
+    public function asController(Criterion $criterion): Response
     {
-        $this->handle($task);
+        $this->handle($criterion);
 
         return response()->noContent();
     }

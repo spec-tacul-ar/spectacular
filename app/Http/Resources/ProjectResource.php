@@ -28,8 +28,8 @@ class ProjectResource extends JsonResource
             'requirements_count' => $this->requirements_count,
             'non_draft_requirements_count' => $this->non_draft_requirements_count,
             'blocked_requirements_count' => $this->blocked_requirements_count,
+            'criteria_count' => $this->criteria_count,
             'unknowns_count' => $this->unknowns_count,
-            'tasks_count' => $this->tasks_count,
             'collaborations_count' => $this->collaborations_count,
             'completed_requirements_count' => $this->completed_requirements_count,
         ];

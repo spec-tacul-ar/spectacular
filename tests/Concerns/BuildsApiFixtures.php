@@ -8,7 +8,7 @@ use App\Models\Collaboration;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use App\Models\Actor;
 use Laravel\Passport\Passport;
@@ -45,7 +45,7 @@ trait BuildsApiFixtures
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create();
         $assignment = $requirement->assignments()->create(['actor_id' => $projectActor->id]);
-        $task = Task::factory()->for($requirement)->create(['is_complete' => false]);
+        $criterion = Criterion::factory()->for($requirement)->create(['is_complete' => false]);
         $unknown = Unknown::factory()->for($requirement)->create();
 
         return compact(
@@ -56,7 +56,7 @@ trait BuildsApiFixtures
             'project',
             'projectActor',
             'requirement',
-            'task',
+            'criterion',
             'unknown',
         );
     }

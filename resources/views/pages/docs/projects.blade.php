@@ -22,7 +22,7 @@
             <li>Which features have been implied but not written down?</li>
             <li>Which requirements depend on unmade decisions?</li>
             <li>Which edge cases have no agreed behaviour?</li>
-            <li>Which tasks have been planned before the requirement is clear?</li>
+            <li>Which acceptance criteria are missing or unclear?</li>
             <li>Which assumptions would be most expensive if wrong?</li>
         </ul>
 

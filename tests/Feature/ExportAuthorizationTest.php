@@ -8,7 +8,7 @@ use App\Models\Actor;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -169,8 +169,8 @@ class ExportAuthorizationTest extends TestCase
             'name' => 'perform complete action',
             'blocked_reason' => null,
         ]);
-        Task::factory()->for($complete_requirement)->create([
-            'name' => 'Export Task',
+        Criterion::factory()->for($complete_requirement)->create([
+            'name' => 'Export Criterion',
             'is_complete' => true,
         ]);
         $this->travelTo('2026-08-18 10:01:00');
@@ -188,7 +188,7 @@ class ExportAuthorizationTest extends TestCase
             ->assertSeeText('Bloqué: Waiting on dependency')
             ->assertSeeText('Source: Project brief')
             ->assertSeeText('Questions en suspens')
-            ->assertSeeText('Tâches')
+            ->assertSeeText('Critères d’acceptation')
             ->assertSeeText('Terminé');
 
         $this->get('/exports/' . $project->sqid . '/markdown')
@@ -200,8 +200,8 @@ class ExportAuthorizationTest extends TestCase
             ->assertSee('*Source: Project brief*', false)
             ->assertSee('##### Questions en suspens', false)
             ->assertSee('#### (' . $complete_requirement->reference . ') Utilisateurs peuvent perform complete action [Terminé]', false)
-            ->assertSee('##### Tâches', false)
-            ->assertSee('* Export Task [Terminé]', false);
+            ->assertSee('##### Critères d’acceptation', false)
+            ->assertSee('* Export Criterion [Terminé]', false);
 
         $this->assertSame('en', app()->getLocale());
         $this->travelBack();
@@ -272,7 +272,7 @@ class ExportAuthorizationTest extends TestCase
         $requirement = Requirement::factory()->for($feature)->create(['name' => 'export requirement']);
 
         $requirement->assignments()->create(['actor_id' => $actor->id]);
-        Task::factory()->for($requirement)->create(['name' => 'Export Task']);
+        Criterion::factory()->for($requirement)->create(['name' => 'Export Criterion']);
         Unknown::factory()->for($requirement)->create(['name' => 'Export Unknown?']);
     }
 }

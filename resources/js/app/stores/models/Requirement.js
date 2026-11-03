@@ -26,8 +26,8 @@ export default class Requirement extends Model {
         return this.unknowns.isNotEmpty();
     }
 
-    get has_tasks() {
-        return this.tasks.isNotEmpty();
+    get has_criteria() {
+        return this.criteria.isNotEmpty();
     }
 
     get is_complete() {
@@ -53,11 +53,11 @@ export default class Requirement extends Model {
         return this.title.charAt(0).toUpperCase() + this.title.slice(1);
     }
 
-    get tasks() {
-        return this.constructor.repository('tasks').collection.where('requirement_id', this.id);
+    get criteria() {
+        return this.constructor.repository('criteria').collection.where('requirement_id', this.id);
     }
-    set tasks(tasks) {
-        this.constructor.repository('tasks').saveMany(tasks);
+    set criteria(criteria) {
+        this.constructor.repository('criteria').saveMany(criteria);
     }
 
     get title() {
@@ -89,7 +89,7 @@ export default class Requirement extends Model {
             return true;
         }
 
-        if (typeof filters.statuses.has_tasks === 'boolean' && this.tasks.isNotEmpty() !== filters.statuses.has_tasks) {
+        if (typeof filters.statuses.has_criteria === 'boolean' && this.criteria.isNotEmpty() !== filters.statuses.has_criteria) {
             return true;
         }
 

@@ -101,7 +101,7 @@ hr {
         @apply border-t border-gray-200 bg-gray-100 text-sm text-gray-500 px-4 py-2;
     }
 
-    .tasks {
+    .criteria {
         @apply m-4;
 
         ul {

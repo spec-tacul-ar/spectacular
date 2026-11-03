@@ -80,23 +80,20 @@
 
         <p>Use the requirement's dropdown menu to mark it as complete or reopen it. A blocked requirement cannot be marked as complete. The menu hides this action for drafts, but API completion requests automatically remove draft status.</p>
 
-        <p>Completion is independent of task progress. If the requirement or one of its related items changes after it was completed, the requirement is considered incomplete until it is marked complete again.</p>
+        <p>Completion is independent of acceptance criteria progress. If the requirement or one of its related items changes after it was completed, the requirement is considered incomplete until it is marked complete again.</p>
 
-        <h3 id="tasks">Tasks</h3>
+        <h3 id="criteria">Acceptance Criteria</h3>
 
-        <p>Tasks are the real steps needed to complete the requirement. Tasks are optional because the implementation of a requirement can be trivial or self-evident.</p>
-
-        <p>Remember that tasks can be reorganised and removed when editing requirements, should you need to.</p>
+        <p>Acceptance criteria describe observable outcomes that show whether a requirement has been satisfied. They are optional and can be reordered or removed when editing a requirement.</p>
 
         <h4>Name</h4>
 
-        <p>A succinct description of what needs to be done.</p>
+        <p>Describe a specific outcome that can be verified.</p>
 
         <x-docs.examples>
             <x-slot:good>
-                <x-docs.example>Create a new database migration.</x-docs.example>
-                <x-docs.example>Import existing user data into the new database.</x-docs.example>
-                <x-docs.example>Point the legacy systems to the new database.</x-docs.example>
+                <x-docs.example>Customers can see the ingredients for each menu item.</x-docs.example>
+                <x-docs.example>Unavailable dishes are marked and their missing ingredients are highlighted.</x-docs.example>
             </x-slot:good>
 
             <x-slot:bad>
@@ -107,7 +104,7 @@
 
         <h4>Is complete</h4>
 
-        <p>Check this box if a task has been completed. Task completion helps track the work within a requirement, but does not automatically complete the requirement itself.</p>
+        <p>Check this box when a criterion has been satisfied. Criterion completion helps track outcomes within a requirement, but does not automatically complete the requirement itself.</p>
 
         <h3 id="unknowns">Unknowns</h3>
 
@@ -132,9 +129,9 @@
 
         <h4 id="drafts">Draft requirements</h4>
 
-        <p>Mark a requirement as draft when it needs more detail or belongs to a later phase. Completed requirements cannot be marked as draft. Requirements can be both draft and blocked. Drafts are excluded from the project completion percentage, which includes all non-draft requirements regardless of their tasks.</p>
+        <p>Mark a requirement as draft when it needs more detail or belongs to a later phase. Completed requirements cannot be marked as draft. Requirements can be both draft and blocked. Drafts are excluded from the project completion percentage, which includes all non-draft requirements regardless of their acceptance criteria.</p>
 
-        <p>When AI agents read the specification through MCP, they should not work on draft requirements or their tasks.</p>
+        <p>When AI agents read the specification through MCP, they should not work on draft requirements or their acceptance criteria.</p>
 
         <h2 id="deleting">Deleting requirements</h2>
 

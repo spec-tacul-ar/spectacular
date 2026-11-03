@@ -25,8 +25,8 @@ class RequirementResource extends JsonResource
             'completed_at' => $this->completed_at,
 
             'assignments' => AssignmentResource::collection($this->whenLoaded('assignments')),
+            'criteria' => CriterionResource::collection($this->whenLoaded('criteria')),
             'unknowns' => UnknownResource::collection($this->whenLoaded('unknowns')),
-            'tasks' => TaskResource::collection($this->whenLoaded('tasks')),
         ];
     }
 }

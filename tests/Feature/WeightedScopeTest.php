@@ -6,7 +6,7 @@ use App\Models\Actor;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,17 +58,17 @@ class WeightedScopeTest extends TestCase
         $this->assertSame(['first', 'second', 'third'], Requirement::query()->pluck('name')->all());
     }
 
-    public function test_tasks_are_ordered_by_weight(): void
+    public function test_criteria_are_ordered_by_weight(): void
     {
         $requirement = Requirement::factory()
             ->for(Feature::factory()->for(Project::factory()))
             ->create();
 
-        Task::factory()->for($requirement)->create(['name' => 'Second', 'weight' => 2]);
-        Task::factory()->for($requirement)->create(['name' => 'First', 'weight' => 1]);
-        Task::factory()->for($requirement)->create(['name' => 'Third', 'weight' => 3]);
+        Criterion::factory()->for($requirement)->create(['name' => 'Second', 'weight' => 2]);
+        Criterion::factory()->for($requirement)->create(['name' => 'First', 'weight' => 1]);
+        Criterion::factory()->for($requirement)->create(['name' => 'Third', 'weight' => 3]);
 
-        $this->assertSame(['First', 'Second', 'Third'], Task::query()->pluck('name')->all());
+        $this->assertSame(['First', 'Second', 'Third'], Criterion::query()->pluck('name')->all());
     }
 
 }
