@@ -370,65 +370,152 @@ class AccountProjectsTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('locale');
     }
 
-    public function test_projects_organise_endpoint_allows_editors_and_forbids_viewers(): void
+    public function test_reorder_endpoints_allow_editors_and_forbid_viewers(): void
     {
         $project = Project::factory()->create();
         $actor = Actor::factory()->for($project)->create(['weight' => 1]);
         $feature = Feature::factory()->for($project)->create(['weight' => 1]);
         $requirement = Requirement::factory()->for($feature)->create(['weight' => 1]);
-
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
-
         $this->attachCollaboration($editor, $project, Role::EDITOR);
         $this->attachCollaboration($viewer, $project, Role::VIEWER);
 
+        $requests = [
+            ['/api/projects/' . $project->sqid . '/actors/reorder', ['actors' => [$actor->sqid]]],
+            ['/api/projects/' . $project->sqid . '/features/reorder', ['features' => [$feature->sqid]]],
+            ['/api/features/' . $feature->sqid . '/requirements/reorder', ['requirements' => [$requirement->sqid]]],
+            ['/api/projects/' . $project->sqid . '/requirements/move', ['requirements' => []]],
+        ];
         $this->actingAsAccount($editor);
-
-        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
-            'features' => [
-                ['id' => $feature->sqid, 'weight' => 22],
-            ],
-            'requirements' => [
-                ['id' => $requirement->sqid, 'feature_id' => $feature->sqid, 'weight' => 33],
-            ],
-            'actors' => [
-                ['id' => $actor->sqid, 'weight' => 11],
-            ],
-        ])->assertOk();
-
-        $this->assertDatabaseHas('actors', ['id' => $actor->id, 'weight' => 11]);
-        $this->assertDatabaseHas('features', ['id' => $feature->id, 'weight' => 22]);
-        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'weight' => 33]);
+        foreach ($requests as [$url, $payload]) {
+            $this->postJson($url, $payload)->assertOk();
+        }
+        $this->assertSame(0, $actor->fresh()->weight);
+        $this->assertSame(0, $feature->fresh()->weight);
+        $this->assertSame(0, $requirement->fresh()->weight);
 
         $this->actingAsAccount($viewer);
-
-        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
-            'features' => [],
-            'requirements' => [],
-            'actors' => [],
-        ])->assertForbidden();
+        foreach ($requests as [$url, $payload]) {
+            $this->postJson($url, $payload)->assertForbidden();
+        }
     }
 
-    public function test_projects_organise_endpoint_accepts_partial_payloads(): void
+    public function test_reorder_rejects_duplicates_and_ignores_foreign_ids(): void
     {
         $project = Project::factory()->create();
-        $feature = Feature::factory()->for($project)->create(['weight' => 1]);
+        $actor = Actor::factory()->for($project)->create(['weight' => 4]);
+        $foreign_actor = Actor::factory()->for(Project::factory())->create();
         $editor = Account::factory()->create();
-
         $this->attachCollaboration($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
-        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
-            'features' => [
-                ['id' => $feature->sqid, 'weight' => 22],
-            ],
+        $url = '/api/projects/' . $project->sqid . '/actors/reorder';
+        $this->postJson($url, ['actors' => [$actor->sqid, $actor->sqid]])->assertUnprocessable();
+        $this->assertSame(4, $actor->fresh()->weight);
+        $this->postJson($url, ['actors' => [$foreign_actor->sqid, $actor->sqid]])->assertOk();
+        $this->assertSame(1, $actor->fresh()->weight);
+        $this->assertNull($foreign_actor->fresh()->weight);
+    }
+
+    public function test_move_then_reorder_requirements(): void
+    {
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(2)->for($project)->create();
+        $first = Requirement::factory()->for($features[0])->create(['weight' => 7]);
+        $second = Requirement::factory()->for($features[0])->create(['weight' => 7]);
+        $omitted = Requirement::factory()->for($features[1])->create(['weight' => 7]);
+        $untouched = Requirement::factory()->for($features[0])->create(['weight' => 7]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->postJson('/api/projects/' . $project->sqid . '/requirements/move', ['requirements' => [
+            ['id' => $second->sqid, 'feature_id' => $features[1]->sqid],
+            ['id' => $first->sqid, 'feature_id' => $features[1]->sqid],
+        ]])->assertOk();
+        $this->postJson('/api/features/' . $features[1]->sqid . '/requirements/reorder', [
+            'requirements' => [$second->sqid, $first->sqid],
+        ])->assertOk();
+        $this->assertSame($features[1]->id, $first->fresh()->feature_id);
+        $this->assertSame(1, $first->fresh()->weight);
+        $this->assertSame(0, $second->fresh()->weight);
+        $this->assertNull($omitted->fresh()->weight);
+        $this->assertSame(7, $untouched->fresh()->weight);
+    }
+
+    public function test_move_requirements_applies_only_scoped_moves(): void
+    {
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(2)->for($project)->create();
+        $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
+        $omitted = Requirement::factory()->for($features[0])->create(['weight' => 7]);
+        $foreign_feature = Feature::factory()->for(Project::factory())->create();
+        $foreign = Requirement::factory()->for($foreign_feature)->create(['weight' => 9]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $url = '/api/projects/' . $project->sqid . '/requirements/move';
+        $this->postJson($url, ['requirements' => [
+            ['id' => $requirement->sqid, 'feature_id' => $features[1]->sqid, 'weight' => 3],
+        ]])->assertUnprocessable();
+        $this->assertSame($features[0]->id, $requirement->fresh()->feature_id);
+
+        $this->postJson($url, ['requirements' => [
+            ['id' => $foreign->sqid, 'feature_id' => $features[1]->sqid],
+            ['id' => $requirement->sqid, 'feature_id' => $features[1]->sqid],
+        ]])->assertOk()->assertJsonPath('data.0.id', $requirement->sqid)
+            ->assertJsonCount(1, 'data');
+
+        $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
+        $this->assertSame(5, $requirement->fresh()->weight);
+        $this->assertSame($requirement->title, $requirement->fresh()->title);
+        $this->assertSame(7, $omitted->fresh()->weight);
+        $this->assertSame(9, $foreign->fresh()->weight);
+
+        $this->postJson($url, ['requirements' => [
+            ['id' => $requirement->sqid, 'feature_id' => $foreign_feature->sqid],
+        ]])->assertOk();
+        $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
+        $this->assertSame(5, $requirement->fresh()->weight);
+
+    }
+
+    public function test_reorder_requirements_only_changes_features_containing_listed_requirements(): void
+    {
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(3)->for($project)->create();
+        $first = Requirement::factory()->for($features[0])->create(['weight' => 8]);
+        $second = Requirement::factory()->for($features[0])->create(['weight' => 8]);
+        $omitted = Requirement::factory()->for($features[0])->create(['weight' => 8]);
+        $other = Requirement::factory()->for($features[1])->create(['weight' => 8]);
+        $untouched = Requirement::factory()->for($features[2])->create(['weight' => 8]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->postJson('/api/features/' . $features[0]->sqid . '/requirements/reorder', [
+            'requirements' => [$second->sqid, $first->sqid],
         ])->assertOk();
 
-        $this->assertDatabaseHas('features', [
-            'id' => $feature->id,
-            'weight' => 22,
-        ]);
+        $this->assertSame(0, $second->fresh()->weight);
+        $this->assertSame(1, $first->fresh()->weight);
+        $this->assertSame(8, $other->fresh()->weight);
+        $this->assertNull($omitted->fresh()->weight);
+        $this->assertSame(8, $untouched->fresh()->weight);
+    }
+
+    public function test_reorder_actions_accept_lists_longer_than_255(): void
+    {
+        $ids = range(1, 257);
+        foreach ([
+            [new \App\Actions\Actors\ReorderActors(), 'actors', $ids],
+            [new \App\Actions\Features\ReorderFeatures(), 'features', $ids],
+            [new \App\Actions\Requirements\ReorderRequirements(), 'requirements', $ids],
+        ] as [$action, $key, $items]) {
+            $this->assertFalse(\Validator::make([$key => $items], $action->rules())->fails());
+        }
     }
 
     public function test_archived_projects_reject_project_and_child_updates(): void
@@ -444,9 +531,9 @@ class AccountProjectsTest extends TestCase
             'name' => 'After',
         ])->assertForbidden();
 
-        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
+        $this->postJson('/api/projects/' . $project->sqid . '/features/reorder', [
             'features' => [
-                ['id' => $feature->sqid, 'weight' => 22],
+                $feature->sqid,
             ],
         ])->assertForbidden();
 

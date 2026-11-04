@@ -4,6 +4,8 @@ namespace App\Actions\Features;
 
 use App\Models\Project;
 use Illuminate\Auth\Access\Response as GateResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
@@ -18,12 +20,17 @@ class ReorderFeatures
         return Gate::inspect('update', $request->route('project'));
     }
 
+    public static function routes(Router $router): void
+    {
+        $router->post('projects/{project}/features/reorder', static::class)
+            ->middleware('sqids:features.*');
+    }
+
     public function rules(): array
     {
         return [
-            'features' => ['nullable', 'array'],
-            'features.*.id' => ['required', 'integer', 'min:0'],
-            'features.*.weight' => ['required', 'integer', 'min:0', 'max:250'],
+            'features' => ['present', 'array'],
+            'features.*' => ['required', 'integer', 'min:0', 'distinct'],
         ];
     }
 
@@ -32,8 +39,14 @@ class ReorderFeatures
         return DB::transaction(function () use ($project, $validated) {
             $project->loadMissing('features');
 
-            foreach ($validated['features'] ?? [] as $feature) {
-                $project->features->find($feature['id'])->update($feature);
+            $weights = array_flip($validated['features']);
+
+            foreach ($project->features as $feature) {
+                $feature->fill(['weight' => $weights[$feature->id] ?? null]);
+                
+                if ($feature->isDirty()) {
+                    $feature->save();
+                }
             }
 
             return $project->features->map(fn ($feature) => [
@@ -42,4 +55,9 @@ class ReorderFeatures
             ])->toArray();
         });
     }
+    public function asController(ActionRequest $request, Project $project): JsonResource
+    {
+        return new JsonResource($this->handle($project, $request->validated()));
+    }
+
 }

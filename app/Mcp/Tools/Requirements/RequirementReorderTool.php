@@ -23,11 +23,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('requirement-reorder')]
 #[Description(
     'Sets the display order of all requirements in one feature. '
-    . 'Provide every current requirement ID under that parent exactly once in the desired order. '
-    . 'Missing, duplicate, foreign or deleted IDs are rejected before any write. '
+    . 'Provide requirement IDs under that parent in the desired order. '
+    . 'Omitted siblings have their weights cleared; foreign or deleted IDs are ignored and duplicates are rejected. '
     . 'Read the current siblings immediately before calling. '
     . 'Changes only ordering weights and preserves IDs, content and child items. '
-    . 'Maximum 251 siblings (weights 0 through 250). '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
 )]
@@ -37,7 +36,7 @@ class RequirementReorderTool extends Tool
     {
         $validated = $request->validate([
             'feature_id' => ['required', 'string'],
-            'ids' => ['present', 'array', 'max:251'],
+            'ids' => ['present', 'array'],
             'ids.*' => ['required', 'string', 'distinct:strict'],
         ]);
         $feature_id = $request->decodeSqid('feature_id');
@@ -54,16 +53,13 @@ class RequirementReorderTool extends Tool
 
         DB::transaction(function () use ($feature, $ids) {
             $items = $feature->requirements()->lockForUpdate()->get()->keyBy('sqid');
-            if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
-                throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
-            }
-            $project = $feature->project;
-            $project->setRelation('requirements', $items->values());
-            $requirements = [];
-            foreach (array_values($ids) as $weight => $id) {
-                $requirements[] = ['id' => $items[$id]->id, 'feature_id' => $feature->id, 'weight' => $weight];
-            }
-            (new ReorderRequirements())->handle($project, ['requirements' => $requirements]);
+            $feature->setRelation('requirements', $items->values());
+            $requirements = collect($ids)
+                ->filter(fn ($id) => $items->has($id))
+                ->map(fn ($id) => $items[$id]->id)
+                ->values()->all();
+
+            (new ReorderRequirements())->handle($feature, ['requirements' => $requirements]);
         });
 
         return Response::structured(['success' => true]);
@@ -73,7 +69,7 @@ class RequirementReorderTool extends Tool
     {
         return [
             'feature_id' => $schema->string()->description('Opaque ID of the feature whose requirements should be reordered.')->required(),
-            'ids' => $schema->array()->items($schema->string())->unique()->max(251)->description('Every current sibling ID exactly once in desired display order. An empty array is valid only when there are no siblings.')->required(),
+            'ids' => $schema->array()->items($schema->string())->unique()->description('Sibling IDs in desired display order. Omitted siblings have their weights cleared.')->required(),
         ];
     }
 }

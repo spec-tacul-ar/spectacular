@@ -4,6 +4,8 @@ namespace App\Actions\Actors;
 
 use App\Models\Project;
 use Illuminate\Auth\Access\Response as GateResponse;
+use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
@@ -18,12 +20,17 @@ class ReorderActors
         return Gate::inspect('update', $request->route('project'));
     }
 
+    public static function routes(Router $router): void
+    {
+        $router->post('projects/{project}/actors/reorder', static::class)
+            ->middleware('sqids:actors.*');
+    }
+
     public function rules(): array
     {
         return [
-            'actors' => ['nullable', 'array'],
-            'actors.*.id' => ['required', 'integer', 'min:0'],
-            'actors.*.weight' => ['required', 'integer', 'min:0', 'max:250'],
+            'actors' => ['present', 'array'],
+            'actors.*' => ['required', 'integer', 'min:0', 'distinct'],
         ];
     }
 
@@ -32,8 +39,14 @@ class ReorderActors
         return DB::transaction(function () use ($project, $validated) {
             $project->loadMissing('actors');
 
-            foreach ($validated['actors'] ?? [] as $actor) {
-                $project->actors->find($actor['id'])->update($actor);
+            $weights = array_flip($validated['actors']);
+
+            foreach ($project->actors as $actor) {
+                $actor->fill(['weight' => $weights[$actor->id] ?? null]);
+
+                if ($actor->isDirty()) {
+                    $actor->save();
+                }
             }
 
             return $project->actors->map(fn ($actor) => [
@@ -42,4 +55,9 @@ class ReorderActors
             ])->toArray();
         });
     }
+    public function asController(ActionRequest $request, Project $project): JsonResource
+    {
+        return new JsonResource($this->handle($project, $request->validated()));
+    }
+
 }

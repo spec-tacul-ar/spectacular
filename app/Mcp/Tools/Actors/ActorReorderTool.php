@@ -23,11 +23,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('actor-reorder')]
 #[Description(
     'Sets the display order of all actors in one project. '
-    . 'Provide every current actor ID under that parent exactly once in the desired order. '
-    . 'Missing, duplicate, foreign or deleted IDs are rejected before any write. '
+    . 'Provide actor IDs under that parent in the desired order. '
+    . 'Omitted siblings have their weights cleared; foreign or deleted IDs are ignored and duplicates are rejected. '
     . 'Read the current siblings immediately before calling. '
     . 'Changes only ordering weights and preserves IDs, content and child items. '
-    . 'Maximum 251 siblings (weights 0 through 250). '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
 )]
@@ -35,11 +34,19 @@ class ActorReorderTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {
+        // Check the user can access this project.
+        // Convert the sqid IDs to integer IDs
+        // Run it through the ReorderActors action.
+        // Return success on completion.
+
         $validated = $request->validate([
             'project_id' => ['required', 'string'],
-            'ids' => ['present', 'array', 'max:251'],
+            'ids' => ['present', 'array'],
             'ids.*' => ['required', 'string', 'distinct:strict'],
         ]);
+
+        //
+
         $project_id = $request->decodeSqid('project_id');
         $project = $project_id === null ? null : Project::find($project_id);
         if (!$project) {
@@ -54,14 +61,8 @@ class ActorReorderTool extends Tool
 
         DB::transaction(function () use ($project, $ids) {
             $items = $project->actors()->lockForUpdate()->get()->keyBy('sqid');
-            if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
-                throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
-            }
             $project->setRelation('actors', $items->values());
-            $actors = [];
-            foreach (array_values($ids) as $weight => $id) {
-                $actors[] = ['id' => $items[$id]->id, 'weight' => $weight];
-            }
+            $actors = array_map(fn ($id) => $items[$id]->id, array_values(array_intersect($ids, $items->keys()->all())));
             (new ReorderActors())->handle($project, ['actors' => $actors]);
         });
 
@@ -72,7 +73,7 @@ class ActorReorderTool extends Tool
     {
         return [
             'project_id' => $schema->string()->description('Opaque ID of the project whose actors should be reordered.')->required(),
-            'ids' => $schema->array()->items($schema->string())->unique()->max(251)->description('Every current sibling ID exactly once in desired display order. An empty array is valid only when there are no siblings.')->required(),
+            'ids' => $schema->array()->items($schema->string())->unique()->description('Sibling IDs in desired display order. Omitted siblings have their weights cleared.')->required(),
         ];
     }
 }

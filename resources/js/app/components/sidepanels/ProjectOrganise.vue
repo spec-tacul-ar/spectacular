@@ -13,6 +13,7 @@
                 <legend class="text-xl mb-2">Users</legend>
 
                 <Draggable 
+                    :disabled="is_waiting"
                     v-model="actors" 
                     group="actors" 
                     item-key="id"
@@ -36,6 +37,7 @@
                 <legend class="text-xl mb-2">Features and requirements</legend>
 
                 <Draggable
+                    :disabled="is_waiting"
                     v-model="features"
                     group="features" 
                     item-key="id"
@@ -58,6 +60,7 @@
                             </div>
                             <div :class="expanded.includes(element.id) ? '' : 'hidden'">
                                 <Draggable
+                                    :disabled="is_waiting"
                                     v-model="element.requirements" 
                                     group="requirements" 
                                     item-key="id"
@@ -106,11 +109,11 @@ export default {
     computed: {
         form() {
             return {
-                'actors': this.actors.map((actor, index) => ({id: actor.id, weight: index})),
-                'features': this.features.map((feature, index) => ({id: feature.id, weight: index})),
-                'requirements': this.features.map(feature => {
-                    return feature.requirements.map((requirement, index) => ({feature_id: feature.id, id: requirement.id, weight: index}));
-                }).flat(),
+                'actors': this.actors.map(actor => actor.id),
+                'features': this.features.map(feature => ({
+                    id: feature.id,
+                    requirements: feature.requirements.map(requirement => requirement.id),
+                })),
             };
         },
     },
@@ -130,27 +133,63 @@ export default {
             'features': features,
             'is_waiting': false,
             'original': null,
+            'locations': Object.fromEntries(features.flatMap(feature =>
+                feature.requirements.map(requirement => [requirement.id, feature.id])
+            )),
+            'orders': Object.fromEntries(features.map(feature =>
+                [feature.id, feature.requirements.map(requirement => requirement.id)]
+            )),
         };
     },
     methods: {
-        submit() {
+        async submit() {
+            if (this.is_waiting) {
+                return;
+            }
+
             this.errors = {};
             this.is_waiting = true;
 
-            this.api.post('projects/' + this.project_id + '/organise', this.form)
-                .then((result) => {
-                    Feature.repository().saveMany(result.data.features);
-                    Requirement.repository().saveMany(result.data.requirements);
-                    Actor.repository().saveMany(result.data.actors);
+            try {
+                const moves = this.form.features.flatMap(feature => feature.requirements
+                    .filter(id => this.locations[id] !== feature.id)
+                    .map(id => ({ id, feature_id: feature.id })));
 
-                    this.setCleanForm();
+                if (moves.length) {
+                    const result = await this.api.post(`projects/${this.project_id}/requirements/move`, { requirements: moves });
+                    Requirement.repository().saveMany(result.data);
+                }
 
-                    this.$router.push({ name: 'projects.show', params: {project_id: this.project_id}});
+                for (const feature of this.form.features) {
+                    const remaining = this.orders[feature.id].filter(id => feature.requirements.includes(id));
+                    if (remaining.length === feature.requirements.length && remaining.every((id, index) => id === feature.requirements[index])) {
+                        continue;
+                    }
 
-                    useAlertsStore().push('Project saved.');
-                })
-                .catch(error => this.errors = error.body.errors ?? {})
-                .finally(() => this.is_waiting = false);
+                    const result = await this.api.post(`features/${feature.id}/requirements/reorder`, {
+                        requirements: feature.requirements,
+                    });
+                    Requirement.repository().saveMany(result.data);
+                }
+
+                const actors = await this.api.post(`projects/${this.project_id}/actors/reorder`, {
+                    actors: this.form.actors,
+                });
+                Actor.repository().saveMany(actors.data);
+
+                const features = await this.api.post(`projects/${this.project_id}/features/reorder`, {
+                    features: this.form.features.map(feature => feature.id),
+                });
+                Feature.repository().saveMany(features.data);
+
+                this.setCleanForm();
+                this.$router.push({ name: 'projects.show', params: {project_id: this.project_id}});
+                useAlertsStore().push('Project saved.');
+            } catch (error) {
+                this.errors = error.body?.errors ?? {};
+            } finally {
+                this.is_waiting = false;
+            }
         },
         toggleFeature(id) {
             const index = this.expanded.indexOf(id);

@@ -439,11 +439,14 @@ class SpecificationAuthoringTest extends TestCase
         $server->tool(ActorReorderTool::class, ['project_id' => $fixture['project']->sqid, 'ids' => [$other->sqid, $actor->sqid]])->assertOk();
         $this->assertSame(0, $other->fresh()->weight);
         $this->assertSame(1, $actor->fresh()->weight);
-        foreach ([[$actor->sqid], [$actor->sqid, $actor->sqid], [$actor->sqid, 'invalid'], []] as $ids) {
+        foreach ([[$actor->sqid, $actor->sqid]] as $ids) {
             $server->tool(ActorReorderTool::class, ['project_id' => $fixture['project']->sqid, 'ids' => $ids])->assertHasErrors();
             $this->assertSame(0, $other->fresh()->weight);
             $this->assertSame(1, $actor->fresh()->weight);
         }
+        $server->tool(ActorReorderTool::class, ['project_id' => $fixture['project']->sqid, 'ids' => [$actor->sqid]])->assertOk();
+        $this->assertSame(0, $actor->fresh()->weight);
+        $this->assertNull($other->fresh()->weight);
     }
 
     public function test_each_reorder_tool_uses_the_correct_parent_collection(): void
@@ -459,6 +462,11 @@ class SpecificationAuthoringTest extends TestCase
             $server->tool($this->toolClass('Reorder', $type), [$parent_field => $parent->sqid, 'ids' => [$other->sqid, $item->sqid]])->assertOk();
             $this->assertSame(0, $other->fresh()->weight);
             $this->assertSame(1, $item->fresh()->weight);
+            if ($type !== 'task') {
+                $server->tool($this->toolClass('Reorder', $type), [$parent_field => $parent->sqid, 'ids' => [$item->sqid]])->assertOk();
+                $this->assertSame(0, $item->fresh()->weight);
+                $this->assertNull($other->fresh()->weight);
+            }
         }
     }
 

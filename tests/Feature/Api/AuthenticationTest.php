@@ -114,11 +114,10 @@ class AuthenticationTest extends TestCase
             'projects.browse' => ['GET', '/api/projects'],
             'projects.delete' => ['POST', '/api/projects/{project}/delete'],
             'projects.edit' => ['POST', '/api/projects/{project}/edit', ['name' => 'Roadmap Updated']],
-            'projects.organise' => ['POST', '/api/projects/{project}/organise', [
-                'features' => [],
-                'requirements' => [],
-                'actors' => [],
-            ]],
+            'actors.reorder' => ['POST', '/api/projects/{project}/actors/reorder', ['actors' => []]],
+            'features.reorder' => ['POST', '/api/projects/{project}/features/reorder', ['features' => []]],
+            'requirements.move' => ['POST', '/api/projects/{project}/requirements/move', ['requirements' => []]],
+            'requirements.reorder' => ['POST', '/api/features/{feature}/requirements/reorder', ['requirements' => []]],
             'projects.read' => ['GET', '/api/projects/{project}'],
             'projects.readmark' => ['POST', '/api/projects/{project}/readmark'],
             'requirements.add' => ['POST', '/api/requirements', [
