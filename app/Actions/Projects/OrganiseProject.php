@@ -2,6 +2,9 @@
 
 namespace App\Actions\Projects;
 
+use App\Actions\Actors\ReorderActors;
+use App\Actions\Features\ReorderFeatures;
+use App\Actions\Requirements\ReorderRequirements;
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,6 +17,12 @@ use App\Models\Project;
 class OrganiseProject
 {
     use AsAction;
+
+    public function __construct(
+        private ReorderActors $reorder_actors,
+        private ReorderFeatures $reorder_features,
+        private ReorderRequirements $reorder_requirements,
+    ) {}
 
     public function authorize(ActionRequest $request): GateResponse
     {
@@ -29,16 +38,9 @@ class OrganiseProject
     public function rules(): array
     {
         return [
-            'actors' => ['nullable', 'array'],
-            'actors.*.id' => ['required', 'integer', 'min:0'],
-            'actors.*.weight' => ['required', 'integer', 'min:0', 'max:250'],
-            'features' => ['nullable', 'array'],
-            'features.*.id' => ['required', 'integer', 'min:0'],
-            'features.*.weight' => ['required', 'integer', 'min:0', 'max:250'],
-            'requirements' => ['nullable', 'array'],
-            'requirements.*.feature_id' => ['required', 'integer', 'min:0'],
-            'requirements.*.id' => ['required', 'integer', 'min:0'],
-            'requirements.*.weight' => ['required', 'integer', 'min:0', 'max:250'],
+            ...$this->reorder_actors->rules(),
+            ...$this->reorder_features->rules(),
+            ...$this->reorder_requirements->rules(),
         ];
     }
 
@@ -47,36 +49,14 @@ class OrganiseProject
         $project->load(['actors', 'features', 'requirements']);
 
         return DB::transaction(function () use ($project, $validated) {
-            foreach ($validated['actors'] ?? [] as $actor) {
-                $project->actors->find($actor['id'])->update($actor);
-            }
-
-            foreach ($validated['features'] ?? [] as $feature) {
-                $project->features->find($feature['id'])->update($feature);
-            }
-
-            foreach ($validated['requirements'] ?? [] as $requirement) {
-                if ($project->features->contains($requirement['feature_id'])) {
-                    $project->requirements->find($requirement['id'])->update($requirement);
-                }
-            }
+            $actors = $this->reorder_actors->handle($project, $validated);
+            $features = $this->reorder_features->handle($project, $validated);
+            $requirements = $this->reorder_requirements->handle($project, $validated);
 
             return [
-                'actors' => $project->actors->map(fn($actor) => [
-                    'id' => $actor->sqid,
-                    'weight' => $actor->weight,
-                ])->toArray(),
-
-                'features' => $project->features->map(fn($feature) => [
-                    'id' => $feature->sqid,
-                    'weight' => $feature->weight,
-                ])->toArray(),
-
-                'requirements' => $project->requirements->map(fn($requirement) => [
-                    'id' => $requirement->sqid,
-                    'feature_id' => $requirement->feature_sqid,
-                    'weight' => $requirement->weight,
-                ])->toArray(),
+                'actors' => $actors,
+                'features' => $features,
+                'requirements' => $requirements,
             ];
         });
     }

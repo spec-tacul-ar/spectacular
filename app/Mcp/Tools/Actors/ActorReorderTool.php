@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Actors;
 
+use App\Actions\Actors\ReorderActors;
 use App\Models\Project;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -56,9 +57,12 @@ class ActorReorderTool extends Tool
             if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
                 throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
             }
+            $project->setRelation('actors', $items->values());
+            $actors = [];
             foreach (array_values($ids) as $weight => $id) {
-                $items[$id]->update(['weight' => $weight]);
+                $actors[] = ['id' => $items[$id]->id, 'weight' => $weight];
             }
+            (new ReorderActors())->handle($project, ['actors' => $actors]);
         });
 
         return Response::structured(['success' => true]);

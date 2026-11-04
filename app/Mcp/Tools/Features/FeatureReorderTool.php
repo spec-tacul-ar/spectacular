@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Features;
 
+use App\Actions\Features\ReorderFeatures;
 use App\Models\Project;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -56,9 +57,12 @@ class FeatureReorderTool extends Tool
             if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
                 throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
             }
+            $project->setRelation('features', $items->values());
+            $features = [];
             foreach (array_values($ids) as $weight => $id) {
-                $items[$id]->update(['weight' => $weight]);
+                $features[] = ['id' => $items[$id]->id, 'weight' => $weight];
             }
+            (new ReorderFeatures())->handle($project, ['features' => $features]);
         });
 
         return Response::structured(['success' => true]);

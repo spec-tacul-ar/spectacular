@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Requirements;
 
+use App\Actions\Requirements\ReorderRequirements;
 use App\Models\Feature;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
@@ -56,9 +57,13 @@ class RequirementReorderTool extends Tool
             if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
                 throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
             }
+            $project = $feature->project;
+            $project->setRelation('requirements', $items->values());
+            $requirements = [];
             foreach (array_values($ids) as $weight => $id) {
-                $items[$id]->update(['weight' => $weight]);
+                $requirements[] = ['id' => $items[$id]->id, 'feature_id' => $feature->id, 'weight' => $weight];
             }
+            (new ReorderRequirements())->handle($project, ['requirements' => $requirements]);
         });
 
         return Response::structured(['success' => true]);
