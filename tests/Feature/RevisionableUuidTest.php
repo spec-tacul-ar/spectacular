@@ -78,11 +78,13 @@ class RevisionableUuidTest extends TestCase
         $this->assertArrayNotHasKey('sqid', $raw);
         $this->assertArrayNotHasKey('project_sqid', $raw);
 
-        $obfuscated = $feature->obfuscateIdentifiers($raw);
+        $obfuscated = $feature->toObfuscatedArray();
 
         $this->assertSame($feature->sqid, $obfuscated['id']);
         $this->assertSame($project->sqid, $obfuscated['project_id']);
         $this->assertArrayNotHasKey('sqid', $obfuscated);
         $this->assertArrayNotHasKey('project_sqid', $obfuscated);
+        $this->assertSame(['project_id' => $project->sqid], $feature->toObfuscatedArray(['project_id']));
+        $this->assertSame([], $feature->toObfuscatedArray([]));
     }
 }

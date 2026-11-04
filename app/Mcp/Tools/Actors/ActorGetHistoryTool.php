@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Mcp\Tools\Actors;
+
+use App\Models\Actor;
+use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Laravel\Mcp\Request;
+use Laravel\Mcp\Response;
+use Laravel\Mcp\ResponseFactory;
+use Laravel\Mcp\Server\Attributes\Description;
+use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tool;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
+
+#[IsReadOnly]
+#[Name('actor-get-history')]
+#[Description('Returns actor revisions, optionally restricted to entries strictly after an ISO 8601 timestamp. History entries contain previous field values, timestamp, author account and AI flag. Use project-list-accounts to attribute authors. This tool is read-only.')]
+class ActorGetHistoryTool extends Tool
+{
+    public function handle(Request $request): Response|ResponseFactory
+    {
+        $validated = $request->validate([
+            'id' => ['required', 'string'],
+            'since' => ['nullable', 'date', 'before_or_equal:now'],
+        ]);
+
+        $actor = (new Actor())->resolveSoftDeletableRouteBinding($validated['id']);
+
+        if (!$actor || !$request->user()->can('view', $actor)) {
+            return Response::error('This actor cannot be found.');
+        }
+
+        return Response::structured([
+            'id' => $actor->sqid,
+            'history' => $actor->getHistorySince($validated['since'] ?? null),
+        ]);
+    }
+
+    public function schema(JsonSchema $schema): array
+    {
+        return [
+            'id' => $schema->string()->description('The opaque actor ID.')->required(),
+            'since' => $schema->string()->description('Optional ISO 8601 timestamp, no later than now; return revisions strictly after this time.')->nullable(),
+        ];
+    }
+}

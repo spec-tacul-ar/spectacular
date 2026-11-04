@@ -4,6 +4,7 @@ namespace App\Models\Traits;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Sqids\SqidsInterface;
 
@@ -62,8 +63,14 @@ trait HasSqid
         );
     }
 
-    public function obfuscateIdentifiers(array $attributes): array
+    public function toObfuscatedArray(?array $fields = null): array
     {
+        $attributes = $this->toArray();
+
+        if ($fields !== null) {
+            $attributes = Arr::only($attributes, $fields);
+        }
+
         foreach ($attributes as $key => $value) {
             if ($key === $this->getKeyName()) {
                 $attributes[$key] = $this->sqid;
@@ -75,13 +82,14 @@ trait HasSqid
                 continue;
             }
 
-            $sqidKey = Str::replaceEnd('_id', '_sqid', $key);
+            $sqid_key = Str::replaceEnd('_id', '_sqid', $key);
 
-            if ($this->hasCast($sqidKey)) {
-                $attributes[$key] = $this->{$sqidKey};
+            if ($this->hasCast($sqid_key)) {
+                $attributes[$key] = $this->{$sqid_key};
             }
         }
 
         return $attributes;
     }
+
 }

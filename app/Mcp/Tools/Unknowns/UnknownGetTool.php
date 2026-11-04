@@ -19,9 +19,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Fetch the parent requirement before acting with requirement-get and consult the full specification for the relevant product context. '
     . 'Do not invent an answer or implement work under a draft parent. '
     . 'Once the user or established evidence provides an answer, unknown-resolve appends that clarification and removes the question. '
-    . 'Supply since to include revisions strictly after an ISO 8601 checkpoint; omit it for current state only. '
-    . 'History entries identify their timestamp, author account and AI flag, and contain previous field values. '
-    . 'Use project-list-accounts to attribute authors. '
+    . 'Use unknown-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
     . 'This tool is read-only; it cannot alter the specification, feedback or history.',
 )]
@@ -34,7 +32,6 @@ class UnknownGetTool extends Tool
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
-            'since' => ['nullable', 'date'],
         ]);
 
         $unknown = (new Unknown())->resolveSoftDeletableRouteBinding($validated['id']);
@@ -43,27 +40,7 @@ class UnknownGetTool extends Tool
             return Response::error('This unknown cannot be found.');
         }
 
-        if (!empty($validated['since'])) {
-            $unknown->loadHistory();
-        }
-
-        $data = $unknown->obfuscateIdentifiers($unknown->toArray());
-
-        if (!empty($validated['since'])) {
-            $history = $unknown->history
-                ->where('timestamp', '>', $validated['since'])
-                ->map(fn($revision) => [
-                    'timestamp' => $revision['timestamp'],
-                    'account_id' => $revision['account_id'] ?? null,
-                    'is_ai' => $revision['is_ai'] ?? false,
-                    'data' => (clone $unknown)->forceFill($revision['data'])->obfuscateIdentifiers($revision['data']),
-                ])
-                ->values();
-
-            $data['history'] = $history;
-        }
-
-        return Response::structured($data);
+        return Response::structured($unknown->toObfuscatedArray());
     }
 
     /**
@@ -79,9 +56,6 @@ class UnknownGetTool extends Tool
                 ->description('The opaque unknown ID from a specification read, create or changes tool.')
                 ->required(),
 
-            'since' => $schema->string()
-                ->description("An optional ISO 8601 timestamp. When provided, the response includes revisions after this time in history; omit it when only the entity's current state is needed.")
-                ->nullable(),
 
         ];
     }

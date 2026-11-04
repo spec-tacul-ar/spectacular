@@ -8,6 +8,7 @@ use DateTime;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Collection;
 use LogicException;
 
 trait Revisionable
@@ -68,6 +69,24 @@ trait Revisionable
         return $this;
     }
 
+    public function getHistorySince(?string $since = null): Collection
+    {
+        $this->loadHistory();
+
+        return $this->history
+            ->when($since !== null, fn($history) => $history->where('timestamp', '>', $since))
+            ->map(fn($revision) => [
+                'timestamp' => $revision['timestamp'],
+                'account_id' => $revision['account_id'] ?? null,
+                'is_ai' => $revision['is_ai'] ?? false,
+                'data' => (new static())
+                    ->setRawAttributes($revision['data'])
+                    ->setAppends([])
+                    ->toObfuscatedArray(),
+            ])
+            ->values();
+    }
+
     public function rollBack(DateTime $timestamp, $with = [])
     {
         if ($timestamp < $this->created_at) {
@@ -115,7 +134,7 @@ trait Revisionable
         }
 
         if ($this->created_at->isAfter($timestamp)) {
-            return $this->obfuscateIdentifiers($this->toArray());
+            return $this->toObfuscatedArray();
         }
 
         $fields = $this->history
@@ -125,7 +144,7 @@ trait Revisionable
             ->unique()
             ->toArray();
 
-        return $this->obfuscateIdentifiers($this->only($fields));
+        return $this->toObfuscatedArray($fields);
     }
 
     /**

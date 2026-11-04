@@ -55,6 +55,26 @@ class HistoryTest extends TestCase
         $this->assertFalse($revision['is_ai']);
     }
 
+    public function test_history_serializes_only_historical_attributes_with_model_casts(): void
+    {
+        $project = Project::factory()->create();
+        $feature = Feature::factory()->for($project)->create();
+        $requirement = Requirement::factory()->for($feature)->create();
+        $requirement->saveRevision([
+            'feature_id' => $feature->id,
+            'is_draft' => 0,
+            'completed_at' => '2026-01-01 12:00:00',
+            'blocked_reason' => null,
+        ]);
+
+        $this->assertSame([
+            'feature_id' => $feature->sqid,
+            'is_draft' => false,
+            'completed_at' => '2026-01-01T12:00:00.000000Z',
+            'blocked_reason' => null,
+        ], $requirement->getHistorySince()->last()['data']);
+    }
+
     public function test_history_is_removed_from_queries(): void
     {
         $project = Project::factory()->create(['name' => 'Old Name']);

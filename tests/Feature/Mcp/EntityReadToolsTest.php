@@ -5,13 +5,20 @@ namespace Tests\Feature\Mcp;
 use App\Enums\Role;
 use Tests\Support\DirectSpecificationsServer as SpecificationsServer;
 use App\Mcp\Tools\Actors\ActorGetTool;
+use App\Mcp\Tools\Actors\ActorGetHistoryTool;
 use App\Mcp\Tools\Assignments\AssignmentGetTool;
+use App\Mcp\Tools\Assignments\AssignmentGetHistoryTool;
 use App\Mcp\Tools\Features\FeatureGetTool;
+use App\Mcp\Tools\Features\FeatureGetHistoryTool;
 use App\Mcp\Tools\Projects\ProjectGetTool;
 use App\Mcp\Tools\Projects\ProjectGetDetailsTool;
+use App\Mcp\Tools\Projects\ProjectGetHistoryTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
+use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
 use App\Mcp\Tools\Tasks\TaskGetTool;
+use App\Mcp\Tools\Tasks\TaskGetHistoryTool;
 use App\Mcp\Tools\Unknowns\UnknownGetTool;
+use App\Mcp\Tools\Unknowns\UnknownGetHistoryTool;
 use App\Models\Account;
 use App\Models\Actor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,10 +62,27 @@ class EntityReadToolsTest extends TestCase
             $catalog = json_decode($response->json('result.content.0.text'), true);
             $this->assertSame($tool['name'], $catalog['tools'][0]['name']);
             $this->assertTrue($tool['annotations']['readOnlyHint']);
-            $this->assertSame(['id', 'since'], array_keys($tool['inputSchema']['properties']));
+            $this->assertSame(['id'], array_keys($tool['inputSchema']['properties']));
             $this->assertSame(['id'], $tool['inputSchema']['required']);
-            $this->assertStringContainsString('History entries', $tool['description']);
+            $this->assertStringContainsString('get-history', $tool['description']);
             $this->assertStringContainsString('read-only', $tool['description']);
+        }
+    }
+
+    public function test_history_tools_are_discoverable(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $this->actingAsAccount($fixture['account'], ['mcp:use']);
+        foreach ($this->historyTools() as $class => $fixture_key) {
+            $tool = app($class)->toArray();
+            $response = $this->postJson('/mcp/specifications', [
+                'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                'params' => ['name' => 'search_tools', 'arguments' => ['query' => $tool['name']]],
+            ])->assertOk();
+            $catalog = json_decode($response->json('result.content.0.text'), true);
+            $this->assertSame($tool['name'], $catalog['tools'][0]['name']);
+            $this->assertTrue($tool['annotations']['readOnlyHint']);
+            $this->assertSame(['id', 'since'], array_keys($tool['inputSchema']['properties']));
         }
     }
 
@@ -111,7 +135,7 @@ class EntityReadToolsTest extends TestCase
             $server = SpecificationsServer::actingAs($fixture['account']);
             $server->tool($class, ['id' => 'invalid-id'])->assertHasErrors();
             $server->tool($class, [])->assertHasErrors(['id']);
-            $server->tool($class, ['id' => $fixture[$fixture_key]->sqid, 'since' => 'invalid-date'])->assertHasErrors(['since']);
+
         }
     }
 
@@ -123,12 +147,13 @@ class EntityReadToolsTest extends TestCase
         $first_actor = Actor::factory()->for($fixture['project'])->create();
         $second_actor = Actor::factory()->for($fixture['project'])->create();
         $this->travel(1)->minutes();
-        foreach ($this->tools() as $class => $fixture_key) {
+        foreach ($this->historyTools() as $class => $fixture_key) {
             $fixture[$fixture_key]->update($fixture_key === 'assignment' ? ['actor_id' => $first_actor->id] : ['name' => 'First revision']);
         }
         $since = now()->toISOString();
         $this->travel(1)->minutes();
-        foreach ($this->tools() as $class => $fixture_key) {
+        foreach ($this->historyTools() as $class => $fixture_key) {
+            $server = SpecificationsServer::actingAs($fixture['account']);
             $item = $fixture[$fixture_key];
             $item->update($fixture_key === 'assignment' ? ['actor_id' => $second_actor->id] : ['name' => 'Second revision']);
             $server->tool($class, ['id' => $item->sqid, 'since' => $since])->assertOk()
@@ -140,8 +165,27 @@ class EntityReadToolsTest extends TestCase
                     ->where('history.0.data.' . ($fixture_key === 'assignment' ? 'actor_id' : 'name'), $fixture_key === 'assignment' ? $first_actor->sqid : 'First revision')
                     ->has('history.0.timestamp')
                     ->etc());
+            $server->tool($class, ['id' => $item->sqid])->assertOk()
+                ->assertStructuredContent(fn(AssertableJson $json) => $json->count('history', $item->newQuery()->withHistory()->findOrFail($item->id)->history->count())->etc());
+            $server->tool($class, ['id' => $item->sqid, 'since' => 'invalid-date'])->assertHasErrors(['since']);
+            $server->tool($class, ['id' => $item->sqid, 'since' => now()->addMinute()->toISOString()])->assertHasErrors(['since']);
+            $server->tool($class, ['id' => $item->sqid, 'since' => now()->toISOString()])->assertOk();
+            SpecificationsServer::actingAs(Account::factory()->create())->tool($class, ['id' => $item->sqid])->assertHasErrors();
             $this->assertSame($fixture_key === 'assignment' ? $second_actor->id : 'Second revision', $item->fresh()->getAttribute($fixture_key === 'assignment' ? 'actor_id' : 'name'));
         }
+    }
+
+    private function historyTools(): array
+    {
+        return [
+            ActorGetHistoryTool::class => 'projectActor',
+            AssignmentGetHistoryTool::class => 'assignment',
+            FeatureGetHistoryTool::class => 'feature',
+            ProjectGetHistoryTool::class => 'project',
+            RequirementGetHistoryTool::class => 'requirement',
+            TaskGetHistoryTool::class => 'task',
+            UnknownGetHistoryTool::class => 'unknown',
+        ];
     }
 
     private function tools(): array

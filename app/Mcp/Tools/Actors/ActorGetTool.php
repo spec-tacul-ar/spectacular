@@ -18,9 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Returns one product user role, including its name, plain-text summary and specification ID. '
     . 'Roles such as Waiters or Managers describe product users, not accounts or project collaborators. '
     . 'Use this for focused inspection of a role mentioned in a delta; use project-get for the full specification and its requirement assignments. '
-    . 'Supply since to include revisions strictly after an ISO 8601 checkpoint; omit it for current state only. '
-    . 'History entries identify their timestamp, author account and AI flag, and contain previous field values. '
-    . 'Use project-list-accounts to attribute authors. '
+    . 'Use actor-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
     . 'This tool is read-only; it cannot alter the specification, feedback or history.',
 )]
@@ -33,7 +31,6 @@ class ActorGetTool extends Tool
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
-            'since' => ['nullable', 'date'],
         ]);
 
         $actor = (new Actor())->resolveSoftDeletableRouteBinding($validated['id']);
@@ -42,27 +39,7 @@ class ActorGetTool extends Tool
             return Response::error('This actor cannot be found.');
         }
 
-        if (!empty($validated['since'])) {
-            $actor->loadHistory();
-        }
-
-        $data = $actor->obfuscateIdentifiers($actor->toArray());
-
-        if (!empty($validated['since'])) {
-            $history = $actor->history
-                ->where('timestamp', '>', $validated['since'])
-                ->map(fn($revision) => [
-                    'timestamp' => $revision['timestamp'],
-                    'account_id' => $revision['account_id'] ?? null,
-                    'is_ai' => $revision['is_ai'] ?? false,
-                    'data' => (clone $actor)->forceFill($revision['data'])->obfuscateIdentifiers($revision['data']),
-                ])
-                ->values();
-
-            $data['history'] = $history;
-        }
-
-        return Response::structured($data);
+        return Response::structured($actor->toObfuscatedArray());
     }
 
     /**
@@ -78,9 +55,6 @@ class ActorGetTool extends Tool
                 ->description('The opaque actor ID from a specification read, create or changes tool.')
                 ->required(),
 
-            'since' => $schema->string()
-                ->description("An optional ISO 8601 timestamp. When provided, the response includes revisions after this time in history; omit it when only the entity's current state is needed.")
-                ->nullable(),
 
         ];
     }

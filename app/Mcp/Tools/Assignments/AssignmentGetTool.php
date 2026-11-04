@@ -19,9 +19,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'This is not assignment of implementation work to a collaborator or account. '
     . 'Use actor-get to inspect the role and fetch the parent requirement before acting with requirement-get. '
     . 'Do not implement work for a draft parent requirement; consult the full specification for its blockers and unknowns. '
-    . 'Supply since to include revisions strictly after an ISO 8601 checkpoint; omit it for current state only. '
-    . 'History entries identify their timestamp, author account and AI flag, and contain previous field values. '
-    . 'Use project-list-accounts to attribute authors. '
+    . 'Use assignment-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
     . 'This tool is read-only; it cannot alter the specification, feedback or history.',
 )]
@@ -34,7 +32,6 @@ class AssignmentGetTool extends Tool
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
-            'since' => ['nullable', 'date'],
         ]);
 
         $assignment = (new Assignment())->resolveSoftDeletableRouteBinding($validated['id']);
@@ -43,27 +40,7 @@ class AssignmentGetTool extends Tool
             return Response::error('This assignment cannot be found.');
         }
 
-        if (!empty($validated['since'])) {
-            $assignment->loadHistory();
-        }
-
-        $data = $assignment->obfuscateIdentifiers($assignment->toArray());
-
-        if (!empty($validated['since'])) {
-            $history = $assignment->history
-                ->where('timestamp', '>', $validated['since'])
-                ->map(fn($revision) => [
-                    'timestamp' => $revision['timestamp'],
-                    'account_id' => $revision['account_id'] ?? null,
-                    'is_ai' => $revision['is_ai'] ?? false,
-                    'data' => (clone $assignment)->forceFill($revision['data'])->obfuscateIdentifiers($revision['data']),
-                ])
-                ->values();
-
-            $data['history'] = $history;
-        }
-
-        return Response::structured($data);
+        return Response::structured($assignment->toObfuscatedArray());
     }
 
     /**
@@ -79,9 +56,6 @@ class AssignmentGetTool extends Tool
                 ->description('The opaque assignment ID from a specification read, create or changes tool.')
                 ->required(),
 
-            'since' => $schema->string()
-                ->description("An optional ISO 8601 timestamp. When provided, the response includes revisions after this time in history; omit it when only the entity's current state is needed.")
-                ->nullable(),
 
         ];
     }

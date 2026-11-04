@@ -18,9 +18,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Returns one capability group, including its name, description and specification ID. '
     . 'Use it to inspect context and boundaries for a changed feature; use project-get for its requirements and the full product context. '
     . 'Description fields are returned as stored HTML; write tools accept HTML. '
-    . 'Supply since to include revisions strictly after an ISO 8601 checkpoint; omit it for current state only. '
-    . 'History entries identify their timestamp, author account and AI flag, and contain previous field values. '
-    . 'Use project-list-accounts to attribute authors. '
+    . 'Use feature-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
     . 'This tool is read-only; it cannot alter the specification, feedback or history.',
 )]
@@ -33,7 +31,6 @@ class FeatureGetTool extends Tool
     {
         $validated = $request->validate([
             'id' => ['required', 'string'],
-            'since' => ['nullable', 'date'],
         ]);
 
         $feature = (new Feature())->resolveSoftDeletableRouteBinding($validated['id']);
@@ -42,27 +39,7 @@ class FeatureGetTool extends Tool
             return Response::error('This feature cannot be found.');
         }
 
-        if (!empty($validated['since'])) {
-            $feature->loadHistory();
-        }
-
-        $data = $feature->obfuscateIdentifiers($feature->toArray());
-
-        if (!empty($validated['since'])) {
-            $history = $feature->history
-                ->where('timestamp', '>', $validated['since'])
-                ->map(fn($revision) => [
-                    'timestamp' => $revision['timestamp'],
-                    'account_id' => $revision['account_id'] ?? null,
-                    'is_ai' => $revision['is_ai'] ?? false,
-                    'data' => (clone $feature)->forceFill($revision['data'])->obfuscateIdentifiers($revision['data']),
-                ])
-                ->values();
-
-            $data['history'] = $history;
-        }
-
-        return Response::structured($data);
+        return Response::structured($feature->toObfuscatedArray());
     }
 
     /**
@@ -78,9 +55,6 @@ class FeatureGetTool extends Tool
                 ->description('The opaque feature ID from a specification read, create or changes tool.')
                 ->required(),
 
-            'since' => $schema->string()
-                ->description("An optional ISO 8601 timestamp. When provided, the response includes revisions after this time in history; omit it when only the entity's current state is needed.")
-                ->nullable(),
 
         ];
     }

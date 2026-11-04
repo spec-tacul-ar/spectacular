@@ -6,19 +6,23 @@ use App\Mcp\Tools\Actors\ActorCreateTool;
 use App\Mcp\Tools\Actors\ActorDeleteTool;
 use App\Mcp\Tools\Actors\ActorEditTool;
 use App\Mcp\Tools\Actors\ActorGetTool;
+use App\Mcp\Tools\Actors\ActorGetHistoryTool;
 use App\Mcp\Tools\Actors\ActorReorderTool;
 use App\Mcp\Tools\Assignments\AssignmentCreateTool;
 use App\Mcp\Tools\Assignments\AssignmentDeleteTool;
 use App\Mcp\Tools\Assignments\AssignmentGetTool;
+use App\Mcp\Tools\Assignments\AssignmentGetHistoryTool;
 use App\Mcp\Tools\Features\FeatureCreateTool;
 use App\Mcp\Tools\Features\FeatureDeleteTool;
 use App\Mcp\Tools\Features\FeatureEditTool;
 use App\Mcp\Tools\Features\FeatureGetTool;
+use App\Mcp\Tools\Features\FeatureGetHistoryTool;
 use App\Mcp\Tools\Features\FeatureReorderTool;
 use App\Mcp\Tools\Projects\ProjectCreateTool;
 use App\Mcp\Tools\Projects\ProjectEditTool;
 use App\Mcp\Tools\Projects\ProjectGetChangesTool;
 use App\Mcp\Tools\Projects\ProjectGetDetailsTool;
+use App\Mcp\Tools\Projects\ProjectGetHistoryTool;
 use App\Mcp\Tools\Projects\ProjectGetTool;
 use App\Mcp\Tools\Projects\ProjectListAccountsTool;
 use App\Mcp\Tools\Projects\ProjectListTool;
@@ -26,6 +30,7 @@ use App\Mcp\Tools\Requirements\RequirementCreateTool;
 use App\Mcp\Tools\Requirements\RequirementDeleteTool;
 use App\Mcp\Tools\Requirements\RequirementEditTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
+use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
 use App\Mcp\Tools\Requirements\RequirementMoveTool;
 use App\Mcp\Tools\Requirements\RequirementReorderTool;
 use App\Mcp\Tools\Requirements\RequirementSetCompletionTool;
@@ -33,12 +38,14 @@ use App\Mcp\Tools\Tasks\TaskCreateTool;
 use App\Mcp\Tools\Tasks\TaskDeleteTool;
 use App\Mcp\Tools\Tasks\TaskEditTool;
 use App\Mcp\Tools\Tasks\TaskGetTool;
+use App\Mcp\Tools\Tasks\TaskGetHistoryTool;
 use App\Mcp\Tools\Tasks\TaskMoveTool;
 use App\Mcp\Tools\Tasks\TaskReorderTool;
 use App\Mcp\Tools\Unknowns\UnknownCreateTool;
 use App\Mcp\Tools\Unknowns\UnknownDeleteTool;
 use App\Mcp\Tools\Unknowns\UnknownEditTool;
 use App\Mcp\Tools\Unknowns\UnknownGetTool;
+use App\Mcp\Tools\Unknowns\UnknownGetHistoryTool;
 use App\Mcp\Tools\Unknowns\UnknownMoveTool;
 use App\Mcp\Tools\Unknowns\UnknownResolveTool;
 use Laravel\Mcp\Server;
@@ -78,22 +85,27 @@ class SpecificationsServer extends Server
             ActorDeleteTool::class,
             ActorEditTool::class,
             ActorGetTool::class,
+            ActorGetHistoryTool::class,
             ActorReorderTool::class,
             AssignmentCreateTool::class,
             AssignmentDeleteTool::class,
             AssignmentGetTool::class,
+            AssignmentGetHistoryTool::class,
             FeatureCreateTool::class,
             FeatureDeleteTool::class,
             FeatureEditTool::class,
             FeatureGetTool::class,
+            FeatureGetHistoryTool::class,
             FeatureReorderTool::class,
             ProjectCreateTool::class,
             ProjectEditTool::class,
             ProjectGetDetailsTool::class,
+            ProjectGetHistoryTool::class,
             RequirementCreateTool::class,
             RequirementDeleteTool::class,
             RequirementEditTool::class,
             RequirementGetTool::class,
+            RequirementGetHistoryTool::class,
             RequirementMoveTool::class,
             RequirementReorderTool::class,
             RequirementSetCompletionTool::class,
@@ -101,12 +113,14 @@ class SpecificationsServer extends Server
             TaskDeleteTool::class,
             TaskEditTool::class,
             TaskGetTool::class,
+            TaskGetHistoryTool::class,
             TaskMoveTool::class,
             TaskReorderTool::class,
             UnknownCreateTool::class,
             UnknownDeleteTool::class,
             UnknownEditTool::class,
             UnknownGetTool::class,
+            UnknownGetHistoryTool::class,
             UnknownMoveTool::class,
             UnknownResolveTool::class,
         ],
