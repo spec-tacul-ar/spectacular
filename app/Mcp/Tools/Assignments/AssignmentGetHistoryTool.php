@@ -32,7 +32,7 @@ class AssignmentGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $assignment->sqid,
-            'history' => $assignment->getHistorySince($validated['since'] ?? null),
+            'history' => $assignment->getHistory($validated['since'] ?? null),
         ]);
     }
 

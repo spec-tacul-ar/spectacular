@@ -32,7 +32,7 @@ class ProjectGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $project->sqid,
-            'history' => $project->getHistorySince($validated['since'] ?? null),
+            'history' => $project->getHistory($validated['since'] ?? null),
         ]);
     }
 

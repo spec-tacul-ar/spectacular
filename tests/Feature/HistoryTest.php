@@ -72,7 +72,25 @@ class HistoryTest extends TestCase
             'is_draft' => false,
             'completed_at' => '2026-01-01T12:00:00.000000Z',
             'blocked_reason' => null,
-        ], $requirement->getHistorySince()->last()['data']);
+        ], $requirement->getHistory()->last()['data']);
+    }
+
+    public function test_history_compares_checkpoints_as_instants_across_timezones(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00');
+        $project = Project::factory()->create(['name' => 'Original']);
+        $project->update(['name' => 'First']);
+        $this->travel(1)->minutes();
+        $project->update(['name' => 'Second']);
+
+        foreach (['2026-01-01T10:00:00Z', '2026-01-01T12:00:00+02:00', '2026-01-01T05:00:00-05:00'] as $since) {
+            $history = $project->getHistory($since);
+            $this->assertCount(1, $history);
+            $this->assertSame('First', $history->first()['data']['name']);
+        }
+
+        $this->assertCount(2, $project->getHistory('2026-01-01T11:59:59.999999+02:00'));
+        $this->assertCount(0, $project->getHistory('2026-01-01T12:01:00+02:00'));
     }
 
     public function test_history_is_removed_from_queries(): void

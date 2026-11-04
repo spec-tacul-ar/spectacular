@@ -32,7 +32,7 @@ class UnknownGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $unknown->sqid,
-            'history' => $unknown->getHistorySince($validated['since'] ?? null),
+            'history' => $unknown->getHistory($validated['since'] ?? null),
         ]);
     }
 

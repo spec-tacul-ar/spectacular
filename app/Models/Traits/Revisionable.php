@@ -4,6 +4,7 @@ namespace App\Models\Traits;
 
 use App\Casts\CompressedCollection;
 use App\Models\Scopes\WithoutHistoryScope;
+use Carbon\CarbonImmutable;
 use DateTime;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
@@ -69,9 +70,13 @@ trait Revisionable
         return $this;
     }
 
-    public function getHistorySince(?string $since = null): Collection
+    public function getHistory(?string $since = null): Collection
     {
         $this->loadHistory();
+        
+        if ($since !== null) {
+            $since = CarbonImmutable::parse($since)->utc()->toISOString();
+        }
 
         return $this->history
             ->when($since !== null, fn($history) => $history->where('timestamp', '>', $since))

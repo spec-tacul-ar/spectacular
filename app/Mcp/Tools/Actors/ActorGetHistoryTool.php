@@ -32,7 +32,7 @@ class ActorGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $actor->sqid,
-            'history' => $actor->getHistorySince($validated['since'] ?? null),
+            'history' => $actor->getHistory($validated['since'] ?? null),
         ]);
     }
 

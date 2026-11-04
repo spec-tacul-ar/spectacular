@@ -32,7 +32,7 @@ class FeatureGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $feature->sqid,
-            'history' => $feature->getHistorySince($validated['since'] ?? null),
+            'history' => $feature->getHistory($validated['since'] ?? null),
         ]);
     }
 

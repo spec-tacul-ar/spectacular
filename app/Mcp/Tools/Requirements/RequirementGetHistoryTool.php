@@ -32,7 +32,7 @@ class RequirementGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $requirement->sqid,
-            'history' => $requirement->getHistorySince($validated['since'] ?? null),
+            'history' => $requirement->getHistory($validated['since'] ?? null),
         ]);
     }
 

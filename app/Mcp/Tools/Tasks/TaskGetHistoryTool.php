@@ -32,7 +32,7 @@ class TaskGetHistoryTool extends Tool
 
         return Response::structured([
             'id' => $task->sqid,
-            'history' => $task->getHistorySince($validated['since'] ?? null),
+            'history' => $task->getHistory($validated['since'] ?? null),
         ]);
     }
 
