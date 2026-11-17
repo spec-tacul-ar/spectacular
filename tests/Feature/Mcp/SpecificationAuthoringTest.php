@@ -16,7 +16,6 @@ use App\Mcp\Tools\Projects\ProjectGetChangesTool;
 use App\Mcp\Tools\Projects\ProjectCreateTool;
 use App\Mcp\Tools\Requirements\RequirementCreateTool;
 use App\Mcp\Tools\Requirements\RequirementEditTool;
-use App\Mcp\Tools\Requirements\RequirementMoveTool;
 use App\Mcp\Tools\Tasks\TaskEditTool;
 use App\Mcp\Tools\Unknowns\UnknownResolveTool;
 use App\Models\Account;
@@ -141,7 +140,8 @@ class SpecificationAuthoringTest extends TestCase
                 $tool = app($this->toolClass($operation, $type))->toArray();
                 $schema = $tool['inputSchema']['properties'];
                 $target = $operation === 'Edit' ? 'id' : ($type === 'project' ? null : $this->parentField($type));
-                $this->assertSame($fields, array_values(array_diff(array_keys($schema), array_filter([$target]))));
+                $expectedFields = $type === 'requirement' && $operation === 'Edit' ? ['feature_id', ...$fields] : $fields;
+                $this->assertSame($expectedFields, array_values(array_diff(array_keys($schema), array_filter([$target]))));
                 $this->assertArrayNotHasKey('type', $schema);
                 if ($operation === 'Create') {
                     $this->assertContains($type === 'assignment' ? 'actor_id' : 'name', $tool['inputSchema']['required']);
@@ -293,7 +293,8 @@ class SpecificationAuthoringTest extends TestCase
                     if (in_array($type, ['requirement', 'task', 'unknown'])) {
                         $parent_field = $this->parentField($type);
                         $parent_type = str_replace('_id', '', $parent_field);
-                        $server->tool($this->toolClass('Move', $type), ['id' => $item->sqid, $parent_field => $fixture[$parent_type]->sqid])->assertHasErrors();
+                        $operation = $type === 'requirement' ? 'Edit' : 'Move';
+                        $server->tool($this->toolClass($operation, $type), ['id' => $item->sqid, $parent_field => $fixture[$parent_type]->sqid])->assertHasErrors();
                     }
                     if (in_array($type, ['actor', 'feature', 'requirement', 'task'])) {
                         $parent_field = $this->parentField($type);
@@ -367,7 +368,7 @@ class SpecificationAuthoringTest extends TestCase
         }
         $this->assertSame($fixture['requirement']->name, $fixture['requirement']->fresh()->name);
         $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'tasks' => 'Forbidden'])->assertHasErrors();
-        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => 'Forbidden'])->assertOk();
+        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => 'Forbidden'])->assertHasErrors();
         $this->assertSame($fixture['feature']->id, $fixture['requirement']->fresh()->feature_id);
         $server->tool(TaskEditTool::class, ['id' => 'invalid-id', 'name' => 'Forbidden'])->assertHasErrors(['Item not found or cannot be edited.']);
         $server->tool(TaskEditTool::class, ['id' => $fixture['task']->sqid])->assertOk();
@@ -413,16 +414,21 @@ class SpecificationAuthoringTest extends TestCase
 
     public function test_moves_preserve_identity_and_children_and_reject_other_specifications(): void
     {
+        $this->travelTo('2026-08-18 10:00:00');
         $fixture = $this->createProjectFixture();
         $feature = Feature::factory()->for($fixture['project'])->create();
+        Requirement::factory()->for($feature)->create(['weight' => 3]);
         $server = SpecificationsServer::actingAs($fixture['account']);
-        $server->tool(RequirementMoveTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => $feature->sqid])->assertOk();
+        $this->travelTo('2026-08-18 10:01:00');
+        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => $feature->sqid])->assertOk();
         $requirement = $fixture['requirement']->fresh();
         $this->assertSame($feature->id, $requirement->feature_id);
+        $this->assertTrue($fixture['feature']->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($feature->fresh()->activity_at->equalTo(now()));
         $this->assertSame($fixture['requirement']->reference, $requirement->reference);
         $this->assertSame(1, $requirement->tasks()->count());
         $other = $this->createProjectFixture(account: $fixture['account']);
-        $server->tool(RequirementMoveTool::class, ['id' => $requirement->sqid, 'feature_id' => $other['feature']->sqid])->assertHasErrors(['same specification']);
+        $server->tool(RequirementEditTool::class, ['id' => $requirement->sqid, 'feature_id' => $other['feature']->sqid])->assertHasErrors(['must belong']);
         $destination = Requirement::factory()->for($feature)->create();
         foreach (['task', 'unknown'] as $type) {
             $server->tool($this->toolClass('Move', $type), ['id' => $fixture[$type]->sqid, $this->parentField($type) => $destination->sqid])->assertOk();

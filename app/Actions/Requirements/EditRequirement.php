@@ -49,7 +49,7 @@ class EditRequirement
             'actor_ids.*' => ['integer', new SharesRelation(Actor::class, 'feature_id', 'project.features'), new Authorised('update', Actor::class)],
             'blocked_reason' => ['sometimes', 'nullable', 'string', 'max:250'],
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
-            'feature_id' => ['bail', 'required', 'integer', new Authorised('update', Feature::class)],
+            'feature_id' => ['bail', 'required', 'integer', new Authorised('update', Feature::class), new SharesRelation(Feature::class, 'id', 'project.requirements')],
             'is_draft' => ['sometimes', 'boolean'],
             'name' => ['sometimes', 'required', 'string', 'max:250'],
             'source' => ['sometimes', 'nullable', 'string', 'max:250'],
@@ -83,6 +83,7 @@ class EditRequirement
     {
         return DB::transaction(function () use ($requirement, $validated) {
             $requirement = $requirement->newQuery()->lockForUpdate()->findOrFail($requirement->id);
+            
             Gate::authorize('update', $requirement);
 
             if (!empty($validated['is_draft']) && !$requirement->is_draft && $requirement->is_complete) {
@@ -91,7 +92,19 @@ class EditRequirement
                 ]);
             }
 
-            $requirement->update($validated);
+            $requirement->loadMissing('feature');
+
+            $requirement->fill($validated);
+
+            if ($requirement->isDirty('feature_id')) {
+                if (!array_key_exists('weight', $validated)) {
+                    $requirement->weight = null;
+                }
+                $requirement->feature->trackActivity();
+                $requirement->unsetRelation('feature');
+            }
+
+            $requirement->save();
 
             if (array_key_exists('actor_ids', $validated)) {
                 $requirement->assignments->whereNotIn('actor_id', $validated['actor_ids'])->each->delete();

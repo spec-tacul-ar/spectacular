@@ -72,6 +72,7 @@ class AuthorizationEdgeCasesTest extends TestCase
 
         $editor = Account::factory()->create();
         $this->attachCollaboration($editor, $sourceProject, Role::EDITOR);
+        $this->attachCollaboration($editor, $targetProject, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 

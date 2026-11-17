@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Edits a capability’s name or description. '
     . 'Read the current feature first and preserve established motivation, boundaries and exclusions. '
     . 'Requirements and their child items remain in place. '
-    . 'Use requirement-move to move stories and requirement-reorder to arrange them. '
+    . 'Use requirement-edit to move stories and requirement-reorder to arrange them. '
     . 'Supplying a description replaces its current content. '
     . 'Provide HTML for descriptions. '
     . 'Include existing content you want to retain. '

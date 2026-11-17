@@ -42,6 +42,7 @@ class MoveRequirements
             $feature_ids = $project->features()->pluck('id');
 
             $requirements = $project->requirements()
+                ->with('feature')
                 ->whereKey(array_column($validated['requirements'], 'id'))
                 ->get()
                 ->keyBy('id');
@@ -51,7 +52,14 @@ class MoveRequirements
                 ->whereIn('feature_id', $feature_ids)
                 ->map(function ($item) use ($requirements) {
                     $requirement = $requirements[$item['id']];
+                    
                     $requirement->fill($item);
+
+                    if ($requirement->isDirty('feature_id')) {
+                        $requirement->weight = null;
+                        $requirement->feature->trackActivity();
+                        $requirement->unsetRelation('feature');
+                    }
 
                     if ($requirement->isDirty()) {
                         $requirement->save();
@@ -60,6 +68,7 @@ class MoveRequirements
                     return [
                         'id' => $requirement->sqid,
                         'feature_id' => $requirement->feature_sqid,
+                        'weight' => $requirement->weight,
                     ];
                 })
                 ->values()

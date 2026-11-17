@@ -46,9 +46,13 @@ class RequirementEditTool extends Tool
             throw ValidationException::withMessages(['id' => 'Item not found or cannot be edited.']);
         }
 
+        $feature_id = $request->has('feature_id')
+            ? $request->decodeSqid('feature_id')
+            : $requirement->feature_id;
+
         $request->merge([
             'id' => $requirement->id,
-            'feature_id' => $requirement->feature_id,
+            'feature_id' => $feature_id,
         ]);
 
         $action = new EditRequirement();
@@ -65,6 +69,7 @@ class RequirementEditTool extends Tool
     {
         return [
             'id' => $schema->string()->description('Opaque ID of the current requirement from a read tool.')->required(),
+            'feature_id' => $schema->string()->description('Destination feature ID within the same specification.'),
             'name' => $schema->string()->description('Only the action phrase, e.g. take orders; up to 250 characters. Never include Waiters can: actor assignments generate the full title. Keep the behaviour small enough to implement in about a day.'),
             'description' => $schema->string()->nullable()->description('Observable behaviour, interactions, acceptance criteria, motivation and explicit exclusions. Preserve established facts and record unresolved questions as unknowns. Provide HTML, limited to 10000 characters. On edits this replaces the entire description; include existing content you want to retain. Null clears it.'),
             'source' => $schema->string()->nullable()->description('Traceable provenance, e.g. Project kickoff meeting or Email from Jane, 14 Jan 2026; up to 250 characters. Preserve earlier provenance when adding more. Null clears it.'),

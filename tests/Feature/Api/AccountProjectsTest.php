@@ -370,6 +370,30 @@ class AccountProjectsTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('locale');
     }
 
+    public function test_organise_project_moves_and_orders_items_in_one_request(): void
+    {
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(2)->for($project)->create();
+        $requirement = Requirement::factory()->for($features[0])->create();
+        $actor = Actor::factory()->for($project)->create();
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
+            'actors' => [['id' => $actor->sqid, 'weight' => 2]],
+            'features' => [['id' => $features[1]->sqid, 'weight' => 0]],
+            'requirements' => [['id' => $requirement->sqid, 'feature_id' => $features[1]->sqid, 'weight' => 3]],
+        ])->assertOk()->assertJsonFragment([
+            'id' => $requirement->sqid, 'feature_id' => $features[1]->sqid, 'weight' => 3,
+        ]);
+
+        $this->assertSame(2, $actor->fresh()->weight);
+        $this->assertSame(0, $features[1]->fresh()->weight);
+        $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
+        $this->assertSame(3, $requirement->fresh()->weight);
+    }
+
     public function test_reorder_endpoints_allow_editors_and_forbid_viewers(): void
     {
         $project = Project::factory()->create();
@@ -444,6 +468,32 @@ class AccountProjectsTest extends TestCase
         $this->assertSame(7, $untouched->fresh()->weight);
     }
 
+    public function test_edit_and_bulk_move_track_activity_on_both_features(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(2)->for($project)->create();
+        $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->travelTo('2026-08-18 10:01:00');
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/edit', [
+            'feature_id' => $features[1]->sqid,
+        ])->assertOk();
+        $this->assertNull($requirement->fresh()->weight);
+        $this->assertTrue($features[0]->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($features[1]->fresh()->activity_at->equalTo(now()));
+
+        $this->travelTo('2026-08-18 10:02:00');
+        $this->postJson('/api/projects/' . $project->sqid . '/requirements/move', [
+            'requirements' => [['id' => $requirement->sqid, 'feature_id' => $features[0]->sqid]],
+        ])->assertOk();
+        $this->assertTrue($features[0]->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($features[1]->fresh()->activity_at->equalTo(now()));
+    }
+
     public function test_move_requirements_applies_only_scoped_moves(): void
     {
         $project = Project::factory()->create();
@@ -466,10 +516,11 @@ class AccountProjectsTest extends TestCase
             ['id' => $foreign->sqid, 'feature_id' => $features[1]->sqid],
             ['id' => $requirement->sqid, 'feature_id' => $features[1]->sqid],
         ]])->assertOk()->assertJsonPath('data.0.id', $requirement->sqid)
+            ->assertJsonPath('data.0.weight', null)
             ->assertJsonCount(1, 'data');
 
         $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
-        $this->assertSame(5, $requirement->fresh()->weight);
+        $this->assertNull($requirement->fresh()->weight);
         $this->assertSame($requirement->title, $requirement->fresh()->title);
         $this->assertSame(7, $omitted->fresh()->weight);
         $this->assertSame(9, $foreign->fresh()->weight);
@@ -478,8 +529,24 @@ class AccountProjectsTest extends TestCase
             ['id' => $requirement->sqid, 'feature_id' => $foreign_feature->sqid],
         ]])->assertOk();
         $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
-        $this->assertSame(5, $requirement->fresh()->weight);
+        $this->assertNull($requirement->fresh()->weight);
 
+    }
+
+    public function test_edit_move_preserves_an_explicit_weight(): void
+    {
+        $project = Project::factory()->create();
+        $features = Feature::factory()->count(2)->for($project)->create();
+        $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/edit', [
+            'feature_id' => $features[1]->sqid,
+            'weight' => 3,
+        ])->assertOk();
+        $this->assertSame(3, $requirement->fresh()->weight);
     }
 
     public function test_reorder_requirements_only_changes_features_containing_listed_requirements(): void

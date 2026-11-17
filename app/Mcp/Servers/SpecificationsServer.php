@@ -31,7 +31,6 @@ use App\Mcp\Tools\Requirements\RequirementDeleteTool;
 use App\Mcp\Tools\Requirements\RequirementEditTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
-use App\Mcp\Tools\Requirements\RequirementMoveTool;
 use App\Mcp\Tools\Requirements\RequirementReorderTool;
 use App\Mcp\Tools\Requirements\RequirementSetCompletionTool;
 use App\Mcp\Tools\Tasks\TaskCreateTool;
@@ -106,7 +105,6 @@ class SpecificationsServer extends Server
             RequirementEditTool::class,
             RequirementGetTool::class,
             RequirementGetHistoryTool::class,
-            RequirementMoveTool::class,
             RequirementReorderTool::class,
             RequirementSetCompletionTool::class,
             TaskCreateTool::class,

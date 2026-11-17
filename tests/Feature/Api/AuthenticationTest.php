@@ -117,6 +117,7 @@ class AuthenticationTest extends TestCase
             'actors.reorder' => ['POST', '/api/projects/{project}/actors/reorder', ['actors' => []]],
             'features.reorder' => ['POST', '/api/projects/{project}/features/reorder', ['features' => []]],
             'requirements.move' => ['POST', '/api/projects/{project}/requirements/move', ['requirements' => []]],
+            'projects.organise' => ['POST', '/api/projects/{project}/organise', []],
             'requirements.reorder' => ['POST', '/api/features/{feature}/requirements/reorder', ['requirements' => []]],
             'projects.read' => ['GET', '/api/projects/{project}'],
             'projects.readmark' => ['POST', '/api/projects/{project}/readmark'],
