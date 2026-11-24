@@ -55,9 +55,18 @@ class OrganiseProject
                 $project->features->find($feature['id'])->update($feature);
             }
 
-            foreach ($validated['requirements'] ?? [] as $requirement) {
-                if ($project->features->contains($requirement['feature_id'])) {
-                    $project->requirements->find($requirement['id'])->update($requirement);
+            foreach ($validated['requirements'] ?? [] as $item) {
+                if ($project->features->contains($item['feature_id'])) {
+                    $requirement = $project->requirements->find($item['id']);
+                    $requirement->loadMissing('feature');
+                    $requirement->fill($item);
+
+                    if ($requirement->isDirty('feature_id')) {
+                        $requirement->feature->trackActivity();
+                        $requirement->unsetRelation('feature');
+                    }
+
+                    $requirement->save();
                 }
             }
 
