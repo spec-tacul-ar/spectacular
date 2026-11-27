@@ -78,7 +78,17 @@ class Requirement extends Model
             }
         });
 
-        static::saved(function ($requirement) {
+        static::created(function ($requirement) {
+            if ($requirement->activity_at !== null && $requirement->wasChanged('completed_at')) {
+                $requirement->handleActivity();
+
+                return;
+            }
+
+            $requirement->trackActivity();
+        });
+
+        static::updated(function ($requirement) {
             if ($requirement->activity_at !== null && $requirement->wasChanged('completed_at')) {
                 $requirement->handleActivity();
 

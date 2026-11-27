@@ -35,7 +35,8 @@ class Actor extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::saved(fn($actor) => $actor->project->trackActivity());
+        static::created(fn($actor) => $actor->project->trackActivity());
+        static::updated(fn($actor) => $actor->project->trackActivity());
         static::deleted(fn($actor) => $actor->project->trackActivity());
 
         static::deleting(function ($actor) {

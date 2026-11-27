@@ -34,7 +34,8 @@ class Task extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::saved(fn($task) => $task->requirement->trackActivity());
+        static::created(fn($task) => $task->requirement->trackActivity());
+        static::updated(fn($task) => $task->requirement->trackActivity());
         static::deleted(fn($task) => $task->requirement->trackActivity());
     }
 

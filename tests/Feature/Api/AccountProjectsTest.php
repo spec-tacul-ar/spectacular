@@ -370,6 +370,29 @@ class AccountProjectsTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('locale');
     }
 
+    public function test_organise_preserves_completion_of_an_unchanged_requirement(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $project = Project::factory()->create();
+        $feature = Feature::factory()->for($project)->create();
+        $requirement = Requirement::factory()->for($feature)->create(['weight' => 0]);
+        $editor = Account::factory()->create();
+        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($editor);
+
+        $this->travelTo('2026-08-18 10:01:00');
+        $requirement->complete();
+        $activity = $requirement->fresh()->activity_at;
+
+        $this->travelTo('2026-08-18 10:02:00');
+        $this->postJson('/api/projects/' . $project->sqid . '/organise', [
+            'requirements' => [['id' => $requirement->sqid, 'feature_id' => $feature->sqid, 'weight' => 0]],
+        ])->assertOk();
+
+        $this->assertTrue($requirement->fresh()->is_complete);
+        $this->assertTrue($requirement->fresh()->activity_at->equalTo($activity));
+    }
+
     public function test_organise_move_tracks_activity_on_both_features(): void
     {
         $this->travelTo('2026-08-18 10:00:00');

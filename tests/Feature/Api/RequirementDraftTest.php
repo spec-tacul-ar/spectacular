@@ -14,6 +14,33 @@ class RequirementDraftTest extends TestCase
     use BuildsApiFixtures;
     use RefreshDatabase;
 
+    public function test_unchanged_requirement_and_children_do_not_update_activity(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $this->actingAsAccount($fixture['account']);
+        $this->travelTo('2026-08-18 10:01:00');
+        $fixture['requirement']->fresh()->complete();
+        $activity = $fixture['requirement']->fresh()->activity_at;
+
+        $payload = [
+            'name' => $fixture['requirement']->name,
+            'actor_ids' => [$fixture['projectActor']->sqid],
+            'tasks' => [['id' => $fixture['task']->sqid, 'name' => $fixture['task']->name, 'is_complete' => false]],
+            'unknowns' => [['id' => $fixture['unknown']->sqid, 'name' => $fixture['unknown']->name]],
+        ];
+        $this->travelTo('2026-08-18 10:02:00');
+        $url = '/api/requirements/' . $fixture['requirement']->sqid . '/edit';
+        $this->postJson($url, $payload)->assertOk();
+        $this->assertTrue($fixture['requirement']->fresh()->is_complete);
+        $this->assertTrue($fixture['requirement']->fresh()->activity_at->equalTo($activity));
+
+        $payload['tasks'][0]['name'] = 'Changed task';
+        $this->postJson($url, $payload)->assertOk();
+        $this->assertSame('Changed task', $fixture['task']->fresh()->name);
+        $this->assertFalse($fixture['requirement']->fresh()->is_complete);
+    }
+
     public function test_requirements_can_be_created_as_drafts(): void
     {
         $fixture = $this->createProjectFixture();

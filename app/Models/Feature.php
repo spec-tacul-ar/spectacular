@@ -34,7 +34,8 @@ class Feature extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::saved(fn($feature) => $feature->trackActivity());
+        static::created(fn($feature) => $feature->trackActivity());
+        static::updated(fn($feature) => $feature->trackActivity());
         static::deleted(function ($feature) {
             if (! $feature->isForceDeleting()) {
                 $feature->trackActivity();

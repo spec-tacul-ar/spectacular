@@ -307,6 +307,24 @@ class SpecificationAuthoringTest extends TestCase
         }
     }
 
+    public function test_requirement_no_op_edit_preserves_completion(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $this->travelTo('2026-08-18 10:01:00');
+        $fixture['requirement']->fresh()->complete();
+        $activity = $fixture['requirement']->fresh()->activity_at;
+
+        $this->travelTo('2026-08-18 10:02:00');
+        SpecificationsServer::actingAs($fixture['account'])->tool(RequirementEditTool::class, [
+            'id' => $fixture['requirement']->sqid,
+            'name' => $fixture['requirement']->name,
+        ])->assertOk();
+
+        $this->assertTrue($fixture['requirement']->fresh()->is_complete);
+        $this->assertTrue($fixture['requirement']->fresh()->activity_at->equalTo($activity));
+    }
+
     public function test_editor_can_write_and_draft_editing_is_allowed_but_completed_drafts_are_rejected(): void
     {
         $this->travelTo('2026-01-01 00:00:00');
