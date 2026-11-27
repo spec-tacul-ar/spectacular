@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Znck\Eloquent\Relations\BelongsToThrough;
 use Znck\Eloquent\Traits\BelongsToThrough as HasBelongsToThrough;
 
-class Task extends Model
+class Criterion extends Model
 {
     use HasFactory;
     use Traits\BroadcastsActivity;
@@ -34,9 +34,9 @@ class Task extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::created(fn($task) => $task->requirement->trackActivity());
-        static::updated(fn($task) => $task->requirement->trackActivity());
-        static::deleted(fn($task) => $task->requirement->trackActivity());
+        static::created(fn($criterion) => $criterion->requirement->trackActivity());
+        static::updated(fn($criterion) => $criterion->requirement->trackActivity());
+        static::deleted(fn($criterion) => $criterion->requirement->trackActivity());
     }
 
     /* Relations */

@@ -50,10 +50,10 @@
                 </FilterSwitch>
 
                 <FilterSwitch
-                    :value="filters.statuses.has_tasks"
-                    @change="filters.setFilter('statuses', 'has_tasks', $event)">
+                    :value="filters.statuses.has_criteria"
+                    @change="filters.setFilter('statuses', 'has_criteria', $event)">
 
-                    Has tasks
+                    Has acceptance criteria
                 </FilterSwitch>
 
                 <FilterSwitch

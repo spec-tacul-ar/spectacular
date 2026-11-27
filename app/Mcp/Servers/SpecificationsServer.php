@@ -12,6 +12,13 @@ use App\Mcp\Tools\Assignments\AssignmentCreateTool;
 use App\Mcp\Tools\Assignments\AssignmentDeleteTool;
 use App\Mcp\Tools\Assignments\AssignmentGetTool;
 use App\Mcp\Tools\Assignments\AssignmentGetHistoryTool;
+use App\Mcp\Tools\Criteria\CriterionCreateTool;
+use App\Mcp\Tools\Criteria\CriterionDeleteTool;
+use App\Mcp\Tools\Criteria\CriterionEditTool;
+use App\Mcp\Tools\Criteria\CriterionGetTool;
+use App\Mcp\Tools\Criteria\CriterionGetHistoryTool;
+use App\Mcp\Tools\Criteria\CriterionMoveTool;
+use App\Mcp\Tools\Criteria\CriterionReorderTool;
 use App\Mcp\Tools\Features\FeatureCreateTool;
 use App\Mcp\Tools\Features\FeatureDeleteTool;
 use App\Mcp\Tools\Features\FeatureEditTool;
@@ -33,13 +40,6 @@ use App\Mcp\Tools\Requirements\RequirementGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
 use App\Mcp\Tools\Requirements\RequirementReorderTool;
 use App\Mcp\Tools\Requirements\RequirementSetCompletionTool;
-use App\Mcp\Tools\Tasks\TaskCreateTool;
-use App\Mcp\Tools\Tasks\TaskDeleteTool;
-use App\Mcp\Tools\Tasks\TaskEditTool;
-use App\Mcp\Tools\Tasks\TaskGetTool;
-use App\Mcp\Tools\Tasks\TaskGetHistoryTool;
-use App\Mcp\Tools\Tasks\TaskMoveTool;
-use App\Mcp\Tools\Tasks\TaskReorderTool;
 use App\Mcp\Tools\Unknowns\UnknownCreateTool;
 use App\Mcp\Tools\Unknowns\UnknownDeleteTool;
 use App\Mcp\Tools\Unknowns\UnknownEditTool;
@@ -58,9 +58,9 @@ use Laravel\Mcp\Server\Tools\ToolSearch;
 #[Instructions(
     'Use this server to understand the intended product behaviour before planning, implementing, reviewing, or reporting progress. '
     . 'Start with the full specification, then use its generated_at timestamp to request incremental changes during longer work. '
-    . 'A requirement is actionable only when is_draft is false. Draft requirements and their tasks are tentative, subject to change, and may only hint at future direction; do not plan, implement, or mark them complete. '
+    . 'A requirement is actionable only when is_draft is false. Draft requirements and their criteria are tentative, subject to change, and may only hint at future direction; do not plan, implement, or mark them complete. '
     . 'Before acting on a requirement, surface any blocked_reason or unknowns that affect the work; do not invent answers to unresolved unknowns. '
-    . 'Tasks are implementation steps, and their completion does not mean the parent requirement is complete. '
+    . 'Criteria describe acceptance conditions; their completion does not mean the parent requirement is complete. '
     . 'Only mark a requirement complete after its stated behaviour has been implemented and verified. '
     . 'When the user asks to author or revise a specification, you may edit draft requirements as specification content; the restriction on drafts applies to implementation work. '
     . 'Use search_tools to discover individual entity operations and execute_tools to invoke them. '
@@ -90,6 +90,13 @@ class SpecificationsServer extends Server
             AssignmentDeleteTool::class,
             AssignmentGetTool::class,
             AssignmentGetHistoryTool::class,
+            CriterionCreateTool::class,
+            CriterionDeleteTool::class,
+            CriterionEditTool::class,
+            CriterionGetTool::class,
+            CriterionGetHistoryTool::class,
+            CriterionMoveTool::class,
+            CriterionReorderTool::class,
             FeatureCreateTool::class,
             FeatureDeleteTool::class,
             FeatureEditTool::class,
@@ -107,13 +114,6 @@ class SpecificationsServer extends Server
             RequirementGetHistoryTool::class,
             RequirementReorderTool::class,
             RequirementSetCompletionTool::class,
-            TaskCreateTool::class,
-            TaskDeleteTool::class,
-            TaskEditTool::class,
-            TaskGetTool::class,
-            TaskGetHistoryTool::class,
-            TaskMoveTool::class,
-            TaskReorderTool::class,
             UnknownCreateTool::class,
             UnknownDeleteTool::class,
             UnknownEditTool::class,

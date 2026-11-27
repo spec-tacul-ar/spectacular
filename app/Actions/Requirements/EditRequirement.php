@@ -12,7 +12,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 use App\Http\Resources\RequirementResource;
 use App\Models\Feature;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use App\Models\Actor;
 use App\Rules\Authorised;
@@ -30,7 +30,7 @@ class EditRequirement
     public static function routes(Router $router): void
     {
         $router->post('requirements/{requirement}/edit', static::class)
-            ->middleware('sqids:feature_id,actor_ids.*,unknowns.*.id,tasks.*.id');
+            ->middleware('sqids:actor_ids.*,criteria.*.id,feature_id,unknowns.*.id');
     }
 
     public function prepareForValidation(ActionRequest $request): void
@@ -53,18 +53,18 @@ class EditRequirement
             'is_draft' => ['sometimes', 'boolean'],
             'name' => ['sometimes', 'required', 'string', 'max:250'],
             'source' => ['sometimes', 'nullable', 'string', 'max:250'],
-            'tasks' => ['sometimes', 'array'],
-            'tasks.*.id' => [
+            'criteria' => ['sometimes', 'array'],
+            'criteria.*.id' => [
                 'sometimes',
                 'bail',
                 'required',
                 'integer',
-                new Authorised('update', Task::class),
-                new SharesRelation(Task::class, 'id', 'requirement'),
+                new Authorised('update', Criterion::class),
+                new SharesRelation(Criterion::class, 'id', 'requirement'),
             ],
-            'tasks.*.is_complete' => ['nullable', 'boolean'],
-            'tasks.*.name' => ['required', 'string', 'max:250'],
-            'tasks.*.weight' => ['nullable', 'integer', 'min:0', 'max:250'],
+            'criteria.*.is_complete' => ['sometimes', 'boolean'],
+            'criteria.*.name' => ['required', 'string', 'max:250'],
+            'criteria.*.weight' => ['nullable', 'integer', 'min:0', 'max:250'],
             'unknowns' => ['sometimes', 'array'],
             'unknowns.*.id' => [
                 'sometimes',
@@ -83,7 +83,7 @@ class EditRequirement
     {
         return DB::transaction(function () use ($requirement, $validated) {
             $requirement = $requirement->newQuery()->lockForUpdate()->findOrFail($requirement->id);
-            
+
             Gate::authorize('update', $requirement);
 
             if (!empty($validated['is_draft']) && !$requirement->is_draft && $requirement->is_complete) {
@@ -131,24 +131,22 @@ class EditRequirement
                 $requirement->load('unknowns');
             }
 
-            if (array_key_exists('tasks', $validated)) {
-                $remainingKeys = array_column($validated['tasks'], 'id');
+            if (array_key_exists('criteria', $validated)) {
+                $remainingKeys = array_column($validated['criteria'], 'id');
 
-                if ($remainingKeys) {
-                    $requirement->tasks->except($remainingKeys)->each->delete();
-                }
+                $requirement->criteria->except($remainingKeys)->each->delete();
 
-                foreach ($validated['tasks'] as $task) {
-                    $requirement->tasks()->updateOrCreate(
-                        ['id' => $task['id'] ?? null],
-                        $task,
+                foreach ($validated['criteria'] as $criterion) {
+                    $requirement->criteria()->updateOrCreate(
+                        ['id' => $criterion['id'] ?? null],
+                        $criterion,
                     );
                 }
 
-                $requirement->load('tasks');
+                $requirement->load('criteria');
             }
 
-            return $requirement;
+            return $requirement->refresh();
         });
     }
 

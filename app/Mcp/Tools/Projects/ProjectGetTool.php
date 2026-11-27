@@ -15,8 +15,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 #[Name('project-get')]
 #[Description(
-    'Returns the complete current specification: project context, actors, features, requirements, assignments, tasks, blockers, and unknowns. '
-    . 'Read it before planning or implementation. A requirement is actionable only when is_draft is false. Draft requirements and their tasks are tentative, may change, and only hint at future direction; do not work on them. '
+    'Returns the complete current specification: project context, actors, features, requirements, assignments, criteria, blockers, and unknowns. '
+    . 'Read it before planning or implementation. A requirement is actionable only when is_draft is false. Draft requirements and their criteria are tentative, may change, and only hint at future direction; do not work on them. '
     . 'Surface relevant blocked_reason and unknowns instead of guessing, and retain generated_at as the checkpoint for project-get-changes.',
 )]
 class ProjectGetTool extends Tool
@@ -42,7 +42,7 @@ class ProjectGetTool extends Tool
             'features',
             'features.requirements',
             'features.requirements.assignments',
-            'features.requirements.tasks',
+            'features.requirements.criteria',
             'features.requirements.unknowns',
         ]);
 
@@ -76,10 +76,10 @@ class ProjectGetTool extends Tool
                         'id' => $assignment->sqid,
                         'actor_id' => $assignment->actor_sqid,
                     ]),
-                    'tasks' => $requirement->tasks->map(fn($task) => [
-                        'id' => $task->sqid,
-                        'name' => $task->name,
-                        'is_complete' => $task->is_complete,
+                    'criteria' => $requirement->criteria->map(fn($criterion) => [
+                        'id' => $criterion->sqid,
+                        'name' => $criterion->name,
+                        'is_complete' => $criterion->is_complete,
                     ]),
                     'unknowns' => $requirement->unknowns->map(fn($unknown) => [
                         'id' => $unknown->sqid,

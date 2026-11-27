@@ -18,9 +18,9 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description(
     'Returns changes to a specification after a generated_at checkpoint. Use it to refresh previously fetched context. '
     . 'Existing entities contain only fields changed since that time, new entities are returned in full, and deleted entities contain deleted_at. '
-    . 'When a parent is deleted, discard its cached descendants even if they have no individual deletion records in the delta. Feature deletion removes its requirements and their assignments, tasks and unknowns; requirement deletion removes those child items; actor deletion removes its assignments. '
+    . 'When a parent is deleted, discard its cached descendants even if they have no individual deletion records in the delta. Feature deletion removes its requirements and their assignments, criteria and unknowns; requirement deletion removes those child items; actor deletion removes its assignments. '
     . 'Changes to draft requirements and their child items are included, but remain non-actionable. Treat the result as a delta, not a complete specification. '
-    . 'Before acting on any requirement, task, assignment, or unknown in the result, fetch or consult its parent requirement and re-check draft status, blockers, and unknowns.',
+    . 'Before acting on a criterion, assignment, or unknown in the result, fetch or consult its parent requirement and re-check draft status, blockers, and unknowns.',
 )]
 class ProjectGetChangesTool extends Tool
 {
@@ -46,7 +46,7 @@ class ProjectGetChangesTool extends Tool
             return Response::text('The project has no changes since the provided timestamp.');
         }
 
-        $relations = ['actors', 'assignments', 'features', 'requirements', 'tasks', 'unknowns'];
+        $relations = ['actors', 'assignments', 'criteria', 'features', 'requirements', 'unknowns'];
 
         $changes = [];
 

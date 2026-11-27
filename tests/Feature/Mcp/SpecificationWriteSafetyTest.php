@@ -39,7 +39,7 @@ class SpecificationWriteSafetyTest extends TestCase
         $this->assertNotEmpty($prior);
 
         $entity = ucfirst($type);
-        $tool = 'App\\Mcp\\Tools\\' . $entity . 's\\' . $entity . 'DeleteTool';
+        $tool = 'App\\Mcp\\Tools\\' . str($entity)->plural() . '\\' . $entity . 'DeleteTool';
         SpecificationsServer::actingAs($fixture['account'])->tool($tool, ['id' => $item->sqid])->assertOk();
 
         $deleted = $item->newQuery()->withTrashed()->withHistory()->findOrFail($item->id);
@@ -53,14 +53,14 @@ class SpecificationWriteSafetyTest extends TestCase
 
     public static function deletionTypes(): array
     {
-        return array_map(fn($type) => [$type], ['actor', 'feature', 'requirement', 'task', 'unknown', 'assignment']);
+        return array_map(fn($type) => [$type], ['actor', 'feature', 'requirement', 'criterion', 'unknown', 'assignment']);
     }
 
     public function test_cascading_deletion_preserves_descendant_revisions(): void
     {
         $fixture = $this->createProjectFixture();
         $prior = [];
-        foreach (['feature', 'requirement', 'task', 'unknown', 'assignment'] as $key) {
+        foreach (['feature', 'requirement', 'criterion', 'unknown', 'assignment'] as $key) {
             $item = $fixture[$key];
             $item->update($key === 'assignment'
                 ? ['actor_id' => Actor::factory()->for($fixture['project'])->create()->id]
@@ -184,7 +184,7 @@ class SpecificationWriteSafetyTest extends TestCase
                 'source' => null,
                 'blocked_reason' => null,
                 'actor_ids' => [$fixture['projectActor']->sqid],
-                'tasks' => [['id' => $fixture['task']->sqid, 'name' => $fixture['task']->name, 'is_complete' => false]],
+                'criteria' => [['id' => $fixture['criterion']->sqid, 'name' => $fixture['criterion']->name, 'is_complete' => false]],
                 'unknowns' => [['id' => $fixture['unknown']->sqid, 'name' => $fixture['unknown']->name]],
             ])->assertOk();
         }
@@ -211,13 +211,13 @@ class SpecificationWriteSafetyTest extends TestCase
                     if ($type === 'feature') {
                         $fixture['requirement']->delete();
                     } else {
-                        foreach (['assignment', 'task', 'unknown'] as $key) {
+                        foreach (['assignment', 'criterion', 'unknown'] as $key) {
                             $fixture[$key]->delete();
                         }
                     }
                 }
                 $initial = [];
-                foreach (['projects', 'actors', 'features', 'requirements', 'assignments', 'tasks', 'unknowns'] as $relation) {
+                foreach (['projects', 'actors', 'features', 'requirements', 'assignments', 'criteria', 'unknowns'] as $relation) {
                     $initial[$relation] = $relation === 'projects'
                         ? [$fixture['project']->toResource()->resolve()]
                         : $fixture['project']->{$relation}()->get()->map(fn($item) => $item->withoutRelations()->toResource()->resolve())->all();

@@ -6,7 +6,7 @@ use App\Http\Resources\ProjectResource;
 use App\Models\Actor;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -27,10 +27,10 @@ class RevisionableUuidTest extends TestCase
         $assignment = $requirement->assignments()->create([
             'actor_id' => $actor->id,
         ]);
-        $task = Task::factory()->for($requirement)->create();
+        $criterion = Criterion::factory()->for($requirement)->create();
         $unknown = Unknown::factory()->for($requirement)->create();
 
-        foreach ([$project, $actor, $feature, $requirement, $assignment, $task, $unknown] as $model) {
+        foreach ([$project, $actor, $feature, $requirement, $assignment, $criterion, $unknown] as $model) {
             $this->assertIsInt($model->getKey());
             $this->assertNotNull($model->uuid);
         }
@@ -44,7 +44,7 @@ class RevisionableUuidTest extends TestCase
         $project = $fixture['project']->fresh()->load([
             'actors',
             'features.requirements.assignments',
-            'features.requirements.tasks',
+            'features.requirements.criteria',
             'features.requirements.unknowns',
         ]);
 
@@ -62,7 +62,7 @@ class RevisionableUuidTest extends TestCase
         $this->assertArrayNotHasKey('uuid', $data['features'][0]);
         $this->assertArrayNotHasKey('uuid', $data['features'][0]['requirements'][0]);
         $this->assertArrayNotHasKey('uuid', $data['features'][0]['requirements'][0]['assignments'][0]);
-        $this->assertArrayNotHasKey('uuid', $data['features'][0]['requirements'][0]['tasks'][0]);
+        $this->assertArrayNotHasKey('uuid', $data['features'][0]['requirements'][0]['criteria'][0]);
         $this->assertArrayNotHasKey('uuid', $data['features'][0]['requirements'][0]['unknowns'][0]);
     }
 

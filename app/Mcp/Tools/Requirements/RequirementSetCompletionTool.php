@@ -4,12 +4,10 @@ namespace App\Mcp\Tools\Requirements;
 
 use App\Actions\Requirements\CompleteRequirement;
 use App\Actions\Requirements\ReopenRequirement;
-
 use App\Models\Requirement;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -26,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('requirement-set-completion')]
 #[Description(
     'Marks an unblocked requirement complete or reopens it. Call this only after checking the current requirement and only when the user-authorized work has been implemented and verified. '
-    . 'Do not use it to advance a draft requirement: completing one clears its draft status. Task completion alone does not establish requirement completion.',
+    . 'Do not use it to advance a draft requirement: completing one clears its draft status. Criterion completion alone does not establish requirement completion.',
 )]
 class RequirementSetCompletionTool extends Tool
 {

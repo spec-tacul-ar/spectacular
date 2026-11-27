@@ -38,7 +38,7 @@
                     "source": null,
                     "reference": 1,
                     "weight": 0,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1
@@ -53,7 +53,7 @@
                     "source": null,
                     "reference": 3,
                     "weight": 1,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1,
@@ -70,7 +70,7 @@
                     "source": null,
                     "reference": 2,
                     "weight": 2,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1
@@ -85,7 +85,7 @@
                     "source": null,
                     "reference": 4,
                     "weight": 3,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1,
@@ -110,7 +110,7 @@
                     "source": null,
                     "reference": 5,
                     "weight": 0,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         3
@@ -125,7 +125,7 @@
                     "source": null,
                     "reference": 6,
                     "weight": 1,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         2,
@@ -141,7 +141,7 @@
                     "source": null,
                     "reference": 7,
                     "weight": 2,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         2
@@ -156,7 +156,7 @@
                     "source": null,
                     "reference": 8,
                     "weight": 3,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1
@@ -179,7 +179,7 @@
                     "source": null,
                     "reference": 9,
                     "weight": 0,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1,
@@ -195,7 +195,7 @@
                     "source": null,
                     "reference": 10,
                     "weight": 1,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1
@@ -210,7 +210,7 @@
                     "source": null,
                     "reference": 11,
                     "weight": 2,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         2
@@ -225,7 +225,7 @@
                     "source": null,
                     "reference": 12,
                     "weight": 3,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1
@@ -236,7 +236,7 @@
         {
             "id": 4,
             "name": "Menu",
-            "description": "<p>Lucia's has a modest menu grouped into four categories: Drinks, Starters, Mains and Dessert.</p>",
+            "description": "<p>Lucia's has a modest menu grouped into four categories: Drinks, Starters, Mains and Dessert.</p><p>A seeder should create a modest menu automatically.</p>",
             "weight": 3,
             "requirements": [
                 {
@@ -248,14 +248,7 @@
                     "source": null,
                     "reference": 13,
                     "weight": null,
-                    "tasks": [
-                        {
-                            "id": 1,
-                            "name": "Create a seeder that creates a modest menu automatically.",
-                            "is_complete": false,
-                            "weight": 0
-                        }
-                    ],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1,
@@ -272,7 +265,7 @@
                     "source": null,
                     "reference": 14,
                     "weight": null,
-                    "tasks": [],
+                    "criteria": [],
                     "unknowns": [],
                     "actor_ids": [
                         1

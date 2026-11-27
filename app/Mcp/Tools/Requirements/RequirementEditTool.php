@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 #[Name('requirement-edit')]
 #[Description(
-    'Edits only supplied user-story fields; existing assignments, tasks and unknowns remain in place. '
+    'Edits only supplied user-story fields; existing assignments, criteria and unknowns remain in place. '
     . 'To move a requirement, provide feature_id for a feature in the same specification. '
     . 'Moving clears its display weight; use requirement-reorder to set its position in the destination. '
     . 'Read the current requirement first. '
@@ -30,7 +30,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Null blocked_reason unblocks. '
     . 'Completed requirements must be reopened before becoming drafts. '
     . 'Edits can invalidate completion. '
-    . 'Use requirement-set-completion for verified completion, and the dedicated assignment/task/unknown tools to change child items. '
+    . 'Use requirement-set-completion for verified completion, and the dedicated assignment/criterion/unknown tools to change child items. '
     . 'Supplying a description replaces its current content. '
     . 'Provide HTML for descriptions. '
     . 'Include existing content you want to retain. '
@@ -76,7 +76,7 @@ class RequirementEditTool extends Tool
             'description' => $schema->string()->nullable()->description('Observable behaviour, interactions, acceptance criteria, motivation and explicit exclusions. Preserve established facts and record unresolved questions as unknowns. Provide HTML, limited to 10000 characters. On edits this replaces the entire description; include existing content you want to retain. Null clears it.'),
             'source' => $schema->string()->nullable()->description('Traceable provenance, e.g. Project kickoff meeting or Email from Jane, 14 Jan 2026; up to 250 characters. Preserve earlier provenance when adding more. Null clears it.'),
             'blocked_reason' => $schema->string()->nullable()->description('A concrete delivery obstacle, e.g. API keys provided by client do not work; up to 250 characters. Use unknowns for unanswered product questions. Null unblocks. Setting a blocker reopens completed work.'),
-            'is_draft' => $schema->boolean()->description('True for tentative or future scope; false for actionable requirements. Defaults to false. Specification authors may edit drafts, but agents must not implement drafts or their tasks. Reopen a completed requirement before marking it draft.'),
+            'is_draft' => $schema->boolean()->description('True for tentative or future scope; false for actionable requirements. Defaults to false. Specification authors may edit drafts, but agents must not implement drafts or their criteria. Reopen a completed requirement before marking it draft.'),
         ];
     }
 }

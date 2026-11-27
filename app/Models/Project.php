@@ -78,6 +78,11 @@ class Project extends Model
         return $this->hasMany(Collaboration::class);
     }
 
+    public function criteria(): HasManyDeep
+    {
+        return $this->hasManyDeep(Criterion::class, [Feature::class, Requirement::class]);
+    }
+
     public function features(): HasMany
     {
         return $this->hasMany(Feature::class)->chaperone();
@@ -96,11 +101,6 @@ class Project extends Model
     public function unknowns(): HasManyDeep
     {
         return $this->hasManyDeep(Unknown::class, [Feature::class, Requirement::class]);
-    }
-
-    public function tasks(): HasManyDeep
-    {
-        return $this->hasManyDeep(Task::class, [Feature::class, Requirement::class]);
     }
 
     /* Scopes */
@@ -176,10 +176,10 @@ class Project extends Model
             'features.*.requirements.*.source' => ['nullable', 'string'],
             'features.*.requirements.*.reference' => ['nullable'],
             'features.*.requirements.*.weight' => ['nullable', 'integer'],
-            'features.*.requirements.*.tasks' => ['sometimes', 'array'],
-            'features.*.requirements.*.tasks.*.name' => ['required', 'string'],
-            'features.*.requirements.*.tasks.*.is_complete' => ['boolean'],
-            'features.*.requirements.*.tasks.*.weight' => ['nullable', 'integer'],
+            'features.*.requirements.*.criteria' => ['sometimes', 'array'],
+            'features.*.requirements.*.criteria.*.name' => ['required', 'string', 'max:250'],
+            'features.*.requirements.*.criteria.*.is_complete' => ['boolean'],
+            'features.*.requirements.*.criteria.*.weight' => ['nullable', 'integer'],
             'features.*.requirements.*.unknowns' => ['sometimes', 'array'],
             'features.*.requirements.*.unknowns.*.name' => ['required', 'string'],
             'features.*.requirements.*.actor_ids' => ['sometimes', 'array'],
@@ -219,11 +219,11 @@ class Project extends Model
                         'weight' => $requirement_data['weight'] ?? null,
                     ]);
 
-                    foreach ($requirement_data['tasks'] ?? [] as $task_data) {
-                        $requirement_model->tasks()->create([
-                            'name' => $task_data['name'],
-                            'is_complete' => $task_data['is_complete'] ?? false,
-                            'weight' => $task_data['weight'] ?? null,
+                    foreach ($requirement_data['criteria'] ?? [] as $criterion_data) {
+                        $requirement_model->criteria()->create([
+                            'name' => $criterion_data['name'],
+                            'is_complete' => $criterion_data['is_complete'] ?? false,
+                            'weight' => $criterion_data['weight'] ?? null,
                         ]);
                     }
 

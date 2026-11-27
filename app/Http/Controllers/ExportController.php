@@ -15,7 +15,7 @@ class ExportController
             'features.requirements',
             'features.requirements.actors',
             'features.requirements.assignments.actor',
-            'features.requirements.tasks',
+            'features.requirements.criteria',
             'features.requirements.unknowns',
         ]);
 
@@ -102,15 +102,15 @@ class ExportController
                             'source' => $requirement->source,
                             'reference' => $requirement->reference,
                             'weight' => $requirement->weight,
-                            'tasks' => $requirement->tasks
+                            'criteria' => $requirement->criteria
                                 ->sortBy('created_at')
                                 ->sortBy('weight')
                                 ->values()
-                                ->map(fn($task) => [
-                                    'id' => $task->uuid,
-                                    'name' => $task->name,
-                                    'is_complete' => (bool) $task->is_complete,
-                                    'weight' => $task->weight,
+                                ->map(fn($criterion) => [
+                                    'id' => $criterion->uuid,
+                                    'name' => $criterion->name,
+                                    'is_complete' => (bool) $criterion->is_complete,
+                                    'weight' => $criterion->weight,
                                 ])
                                 ->all(),
                             'unknowns' => $requirement->unknowns

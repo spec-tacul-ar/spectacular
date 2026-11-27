@@ -1,10 +1,9 @@
 <?php
 
-namespace App\Mcp\Tools\Tasks;
+namespace App\Mcp\Tools\Criteria;
 
-use App\Actions\Tasks\DeleteTask;
-
-use App\Models\Task;
+use App\Actions\Criteria\DeleteCriterion;
+use App\Models\Criterion;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
@@ -20,9 +19,9 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Name('task-delete')]
+#[Name('criterion-delete')]
 #[Description(
-    'Soft-deletes a current task and records its removal while retaining prior revisions. '
+    'Soft-deletes a current criterion and records its removal while retaining prior revisions. '
     . 'The parent requirement and its other children remain in place. '
     . 'Removal changes requirement activity and can invalidate completion. '
     . 'Comments and feedback are retained. '
@@ -31,17 +30,17 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
 )]
-class TaskDeleteTool extends Tool
+class CriterionDeleteTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {
-        $task = Task::find($request->decodeSqid('id'));
+        $criterion = Criterion::find($request->decodeSqid('id'));
 
-        if (!$task || !$request->user()->can('delete', $task)) {
+        if (!$criterion || !$request->user()->can('delete', $criterion)) {
             throw ValidationException::withMessages(['id' => 'Item not found or cannot be deleted.']);
         }
 
-        (new DeleteTask())->handle($task);
+        (new DeleteCriterion())->handle($criterion);
 
         return Response::structured(['success' => true]);
     }
@@ -49,7 +48,7 @@ class TaskDeleteTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->string()->description('Opaque ID of the current task to soft-delete.')->required(),
+            'id' => $schema->string()->description('Opaque ID of the current criterion to soft-delete.')->required(),
         ];
     }
 }

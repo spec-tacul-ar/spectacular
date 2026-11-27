@@ -46,6 +46,12 @@ php artisan serve
 
 To upgrade, simply grab the latest code and run `composer setup` again.
 
+### Migrating to v3
+
+Back up your database before upgrading. The migration appends existing visible tasks and their completion status to each requirement's description, then removes the task records and their history. Acceptance criteria start empty. This migration cannot be rolled back; restore the backup if necessary.
+
+Existing task-based API, MCP, and project import integrations must be updated to use criteria. Descriptions over 10,000 characters must be shortened before further edits. On MySQL or MariaDB, a combined description that exceeds the `TEXT` column limit (65,535 bytes) causes the migration to fail; shorten the source description or task list before retrying.
+
 ### Migrating to v2
 
 If you previously used Spectacular as a solo user, create or register the account that should own your existing projects, then assign any legacy solo projects to it:

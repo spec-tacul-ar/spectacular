@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools\Features;
 
 use App\Actions\Features\DeleteFeature;
-
 use App\Models\Feature;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('feature-delete')]
 #[Description(
     'Soft-deletes a current feature and records its removal while retaining prior revisions. '
-    . 'Its requirements and their assignments, tasks and unknowns are also soft-deleted. '
+    . 'Its requirements and their assignments, criteria and unknowns are also soft-deleted. '
     . 'Review the full affected scope before removing a feature. '
     . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '

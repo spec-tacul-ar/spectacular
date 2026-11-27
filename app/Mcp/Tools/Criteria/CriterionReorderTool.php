@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Mcp\Tools\Tasks;
+namespace App\Mcp\Tools\Criteria;
 
 use App\Models\Requirement;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -19,10 +19,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Name('task-reorder')]
+#[Name('criterion-reorder')]
 #[Description(
-    'Sets the display order of all tasks in one requirement. '
-    . 'Provide every current task ID under that parent exactly once in the desired order. '
+    'Sets the display order of all criteria in one requirement. '
+    . 'Provide every current criterion ID under that parent exactly once in the desired order. '
     . 'Missing, duplicate, foreign or deleted IDs are rejected before any write. '
     . 'Read the current siblings immediately before calling. '
     . 'Changes only ordering weights and preserves IDs, content and child items. '
@@ -30,7 +30,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
 )]
-class TaskReorderTool extends Tool
+class CriterionReorderTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -52,7 +52,7 @@ class TaskReorderTool extends Tool
         $ids = $validated['ids'];
 
         DB::transaction(function () use ($requirement, $ids) {
-            $items = $requirement->tasks()->lockForUpdate()->get()->keyBy('sqid');
+            $items = $requirement->criteria()->lockForUpdate()->get()->keyBy('sqid');
             if (count($items) !== count($ids) || array_diff($ids, $items->keys()->all())) {
                 throw ValidationException::withMessages(['ids' => 'Provide every current sibling ID exactly once.']);
             }
@@ -67,7 +67,7 @@ class TaskReorderTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'requirement_id' => $schema->string()->description('Opaque ID of the requirement whose tasks should be reordered.')->required(),
+            'requirement_id' => $schema->string()->description('Opaque ID of the requirement whose criteria should be reordered.')->required(),
             'ids' => $schema->array()->items($schema->string())->unique()->max(251)->description('Every current sibling ID exactly once in desired display order. An empty array is valid only when there are no siblings.')->required(),
         ];
     }

@@ -59,7 +59,7 @@ try {
         Model.repository('features').save({ id: 'orders', project_id: 'project', name: 'Orders' });
         Model.repository('requirements').save({ id: 'take-orders', feature_id: 'orders', name: 'take orders' });
         Model.repository('assignments').save({ id: 'assignment', actor_id: 'waiters', requirement_id: 'take-orders' });
-        Model.repository('tasks').save({ id: 'task', requirement_id: 'take-orders', name: 'Build the form' });
+        Model.repository('criteria').save({ id: 'criterion', requirement_id: 'take-orders', name: 'Build the form' });
         Model.repository('unknowns').save({ id: 'unknown', requirement_id: 'take-orders', name: 'Which tables?' });
     }
 
@@ -82,10 +82,10 @@ try {
     await test('individual removal events update the visible specification', () => {
         seed();
         const requirement = Model.repository('requirements').find('take-orders');
-        Model.repository('tasks').delete('task');
+        Model.repository('criteria').delete('criterion');
         Model.repository('unknowns').delete('unknown');
         Model.repository('assignments').delete('assignment');
-        assert.equal(requirement.tasks.count(), 0);
+        assert.equal(requirement.criteria.count(), 0);
         assert.equal(requirement.unknowns.count(), 0);
         assert.equal(requirement.title, 'Users can take orders');
         Model.repository('actors').delete('waiters');
@@ -95,12 +95,12 @@ try {
     await test('parent removal clears cached descendants and tolerates later child events', () => {
         seed();
         Model.repository('features').delete('orders');
-        for (const repository of ['features', 'requirements', 'assignments', 'tasks', 'unknowns']) {
+        for (const repository of ['features', 'requirements', 'assignments', 'criteria', 'unknowns']) {
             assert.equal(Model.repository(repository).collection.count(), 0);
         }
         Model.repository('requirements').delete('take-orders');
         Model.repository('assignments').delete('assignment');
-        Model.repository('tasks').delete('task');
+        Model.repository('criteria').delete('criterion');
         Model.repository('unknowns').delete('unknown');
         assert.equal(Model.repository('projects').find('project').features.count(), 0);
     });

@@ -24,10 +24,10 @@
 {{----}}{{----}}{{----}}{{ $requirement->is_blocked ? "\n" . '**[' . __('Blocked', locale: $project->locale) . '] ' . Str::escapeMarkdown($requirement->blocked_reason) . '**' . "\n" : '' }}
 {{----}}{{----}}{{----}}{{ $requirement->description ? Str::htmlToMarkdown($requirement->description) . "\n" : '' }}
 {{----}}{{----}}{{----}}{{ $requirement->source ? '*' . __('Source', locale: $project->locale) . ': ' . Str::escapeMarkdown($requirement->source) . '*' . "\n" : '' }}
-{{----}}{{----}}{{----}}@if ($requirement->tasks->isNotEmpty())
-{{----}}{{----}}{{----}}{{----}}##### {{ Str::escapeMarkdown(__('Tasks', locale: $project->locale)) }}
-{{----}}{{----}}{{----}}{{----}}@foreach ($requirement->tasks as $task)
-{{----}}{{----}}{{----}}{{----}}{{----}}* {{ Str::escapeMarkdown($task->name) }}{{ $task->is_complete ? ' [' . __('Complete', locale: $project->locale) . ']' : null }}
+{{----}}{{----}}{{----}}@if ($requirement->criteria->isNotEmpty())
+{{----}}{{----}}{{----}}{{----}}##### {{ Str::escapeMarkdown(__('Acceptance Criteria', locale: $project->locale)) }}
+{{----}}{{----}}{{----}}{{----}}@foreach ($requirement->criteria as $criterion)
+{{----}}{{----}}{{----}}{{----}}{{----}}* {{ Str::escapeMarkdown($criterion->name) }}{{ $criterion->is_complete ? ' [' . __('Complete', locale: $project->locale) . ']' : null }}
 {{----}}{{----}}{{----}}{{----}}@endforeach
 {{----}}{{----}}{{----}}{{----}}
 {{----}}{{----}}{{----}}@endif

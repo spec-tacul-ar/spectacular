@@ -1,13 +1,13 @@
 <?php
 
-namespace App\Actions\Tasks;
+namespace App\Actions\Criteria;
 
+use App\Models\Criterion;
 use App\Models\Requirement;
-use App\Models\Task;
 use App\Rules\Authorised;
 use Lorisleiva\Actions\Concerns\AsAction;
 
-class CreateTask
+class CreateCriterion
 {
     use AsAction;
 
@@ -20,11 +20,11 @@ class CreateTask
         ];
     }
 
-    public function handle(array $validated): Task
+    public function handle(array $validated): Criterion
     {
-        $requirement = Requirement::withMax('tasks', 'weight')->findOrFail($validated['requirement_id']);
-        $validated['weight'] = min(250, ($requirement->tasks_max_weight ?? -1) + 1);
+        $requirement = Requirement::withMax('criteria', 'weight')->findOrFail($validated['requirement_id']);
+        $validated['weight'] = min(250, ($requirement->criteria_max_weight ?? -1) + 1);
 
-        return Task::create($validated);
+        return Criterion::create($validated);
     }
 }

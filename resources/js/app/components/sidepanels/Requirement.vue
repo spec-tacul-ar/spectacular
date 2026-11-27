@@ -75,7 +75,7 @@
             <div class="mb-4">
                 <FormRichText :id="elementId('description')" label="Description" :heading="5" :error="errors.description" v-model="form.description">
                     <template v-slot:help>
-                        <p class="font-semibold mb-4">Use this field to give more detail about this requirement and an acceptance criteria.</p>
+                        <p class="font-semibold mb-4">Use this field to give more detail about this requirement.</p>
                         <p class="mb-4">Try to include:</p>
                         <ul class="list-disc italic ml-6 mb-4">
                             <li>Motivation for why the user might need this ability.</li>
@@ -122,14 +122,14 @@
             </div>
 
             <fieldset class="mb-4">
-                <legend class="text-xl mb-2">Tasks</legend>
+                <legend class="text-xl mb-2">Acceptance Criteria</legend>
 
-                <p class="mb-4">Tasks are the real steps needed to complete the requirement.</p>
+                <p class="mb-4">Acceptance criteria describe the conditions that must be met for this requirement.</p>
 
                 <Draggable 
-                    v-model="form.tasks" 
-                    group="tasks" 
-                    item-key="id"
+                    v-model="form.criteria"
+                    group="criteria"
+                    :item-key="criterion => criterion.id ?? criterion._key"
                     tag="div"
                     handle=".handle"
                     class="space-y-4">
@@ -138,31 +138,31 @@
                         <div class="border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
                             <div class="flex">
                                 <div class="px-4 py-1 bg-gray-200 cursor-grab rounded-br-xl dark:bg-gray-800"><IconSet name="grip-horizontal" class="size-4 handle" /></div>
-                                <button type="button" class="ml-auto px-4 py-1 bg-red-400 rounded-bl-xl text-white dark:bg-red-950 dark:text-red-100 dark:hover:bg-red-900" v-on:click="removeTask(index)"><IconSet name="x-lg" /></button>
+                                <button type="button" aria-label="Remove acceptance criterion" class="ml-auto px-4 py-1 bg-red-400 rounded-bl-xl text-white dark:bg-red-950 dark:text-red-100 dark:hover:bg-red-900" v-on:click="removeCriterion(index)"><IconSet name="x-lg" /></button>
                             </div>
 
                             <div class="p-4">
                                 <div class="mb-4">
-                                    <FormInput type="text" label="Name" :id="elementId('task_name_' + index)" v-model="element.name" required>
+                                    <FormInput type="text" label="Name" :id="elementId('criterion_name_' + index)" v-model="element.name" :error="errors['criteria.' + index + '.name']" maxlength="250" required>
                                         <template v-slot:help v-if="index === 0">
                                             <p>Examples:</p>
                                             <ul class="list-disc italic ml-6">
-                                                <li>Create a new database.</li>
-                                                <li>Import existing users data the new database.</li>
-                                                <li>Point the legacy systems to the new database.</li>
+                                                <li>Existing users can sign in with their current credentials.</li>
+                                                <li>Invalid credentials show an error message.</li>
+                                                <li>Signed-in users can access their account.</li>
                                             </ul>
                                         </template>
                                     </FormInput>
                                 </div>
                                 <div>
-                                    <FormInput type="checkbox" label="Task is complete" :id="elementId('task_is_complete_' + index)" v-model="element.is_complete" />
+                                    <FormInput type="checkbox" label="Acceptance criterion is complete" :id="elementId('criterion_is_complete_' + index)" v-model="element.is_complete" />
                                 </div>
                             </div>
                         </div>
                     </template>
                 </Draggable>
 
-                <button type="button" class="btn btn-primary btn-sm mt-2" v-on:click="addTask()">Add task</button>
+                <button type="button" class="btn btn-primary btn-sm mt-2" v-on:click="addCriterion()">Add acceptance criterion</button>
             </fieldset>
 
             <fieldset>
@@ -225,10 +225,11 @@ import UniqueId from '@/mixins/UniqueId';
 import ValidationMessages from '@/components/ValidationMessages.vue';
 import Assignment from '@/stores/models/Assignment';
 import Requirement from '@/stores/models/Requirement';
-import Task from '@/stores/models/Task';
+import Criterion from '@/stores/models/Criterion';
 import Unknown from '@/stores/models/Unknown';
 import { useAlertsStore } from '@/stores';
 import { inject } from 'vue';
+import { nanoid } from 'nanoid';
 
 export default {
     inject: ['api'],
@@ -285,10 +286,10 @@ export default {
                 name: this.requirement?.name,
                 unknowns: this.requirement ? this.requirement.unknowns.all().map(unknown => ({ ...unknown })) : [],
                 source: this.requirement?.source,
-                tasks: this.requirement ? this.requirement.tasks.all().map((task) => ({ ...task })).sort((a, b) => (a.weight > b.weight) ? 1 : -1) : [],
+                criteria: this.requirement ? this.requirement.criteria.all().map((criterion) => ({ ...criterion })).sort((a, b) => (a.weight > b.weight) ? 1 : -1) : [],
             },
             deleted_unknown_id: [],
-            deleted_task_ids: [],
+            deleted_criterion_ids: [],
             errors: {},
             is_waiting: false
         };
@@ -303,8 +304,8 @@ export default {
         addUnknown() {
             this.form.unknowns.push({'name': ''});
         },
-        addTask() {
-            this.form.tasks.push({'name': '', 'is_complete': false});
+        addCriterion() {
+            this.form.criteria.push({'_key': nanoid(), 'name': '', 'is_complete': false});
         },
         removeUnknown(index) {
             if (this.form.unknowns[index].id) {
@@ -313,12 +314,12 @@ export default {
 
             this.form.unknowns.splice(index, 1);
         },
-        removeTask(index) {
-            if (this.form.tasks[index].id) {
-                this.deleted_task_ids.push(this.form.tasks[index].id);
+        removeCriterion(index) {
+            if (this.form.criteria[index].id) {
+                this.deleted_criterion_ids.push(this.form.criteria[index].id);
             }
 
-            this.form.tasks.splice(index, 1);
+            this.form.criteria.splice(index, 1);
         },
         scrollToRequirement() {
             document.getElementById('requirement_' + this.requirement_id).scrollIntoView(true);
@@ -328,9 +329,10 @@ export default {
             this.is_waiting = true;
 
             const endpoint = this.is_creating ? 'requirements' : 'requirements/' + this.requirement_id + '/edit';
-            const data = this.is_creating ? {...this.form} : this.form;
-
-            data.tasks.forEach((task, index) => task.weight = index);
+            const data = {
+                ...this.form,
+                criteria: this.form.criteria.map(({ id, name, is_complete }, weight) => ({ id, name, is_complete, weight })),
+            };
 
             if (!data.is_blocked) {
                 data.blocked_reason = null;
@@ -349,7 +351,7 @@ export default {
                     if (this.requirement) {
                         // TODO: Are these not working? deleted_unknown_id should be plural?
                         Unknown.repository().deleteMany(this.deleted_unknown_id);
-                        Task.repository().deleteMany(this.deleted_task_ids);
+                        Criterion.repository().deleteMany(this.deleted_criterion_ids);
 
                         const actor_ids = requirement.assignments.map(assignment => assignment.actor_id);
                         const deleted_assignments = this.requirement.assignments.whereNotIn('actor_id', actor_ids).pluck('id').all();
@@ -366,7 +368,7 @@ export default {
                         this.form.name = '';
                         this.form.unknowns = [];
                         this.form.source = '';
-                        this.form.tasks = [];
+                        this.form.criteria = [];
 
                         document.getElementById('sidepanel').scrollTo(0, 0);
                     }

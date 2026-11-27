@@ -12,7 +12,7 @@ use App\Models\Account;
 use App\Models\Comment;
 use App\Models\Collaboration;
 use App\Models\Invitation;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 
 class TestSeeder extends Seeder
@@ -58,7 +58,7 @@ class TestSeeder extends Seeder
                             ->count($this->faker->numberBetween(1, 5))
                             ->for($feature)
                             ->afterCreating(function (Requirement $requirement) {
-                                Task::factory()
+                                Criterion::factory()
                                     ->count($this->faker->numberBetween(1, 3))
                                     ->for($requirement)
                                     ->create();
@@ -80,9 +80,9 @@ class TestSeeder extends Seeder
             )
             ->create();
 
-        $project->tasks
+        $project->criteria
             ->values()
-            ->each(fn($task) => $task->update([
+            ->each(fn($criterion) => $criterion->update([
                 'is_complete' => $this->faker->boolean(),
             ]));
 

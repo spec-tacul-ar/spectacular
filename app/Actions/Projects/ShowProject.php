@@ -34,7 +34,7 @@ class ShowProject
                 'features',
                 'features.requirements',
                 'features.requirements.assignments',
-                'features.requirements.tasks',
+                'features.requirements.criteria',
                 'features.requirements.unknowns',
             ]);
         }

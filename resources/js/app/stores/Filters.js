@@ -16,6 +16,9 @@ export default class Filters {
             // TODO Validate schema so dodgy localStorage values can't break the site.
 
             Object.assign(this, stored);
+
+            // Legacy tasks are moved into requirement descriptions, not criteria.
+            delete this.statuses.has_tasks;
         } catch {
             localStorage.removeItem(key);
         }

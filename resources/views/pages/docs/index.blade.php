@@ -12,7 +12,7 @@
 
         <h2 id="methodology">Methodology</h2>
 
-        <p>The process starts by capturing what needs to be built in clear, structured language anyone can understand. You document the users, main features and functions of the problem. These can be broken down into individual tasks for developers and AI agents to complete.</p>
+        <p>The process starts by capturing what needs to be built in clear, structured language anyone can understand. You document the users, main features and functions of the problem. Acceptance criteria describe the observable outcomes that each requirement must satisfy.</p>
 
         <p>You won't get it right the first time; the key is to iteratively remove ambiguity. Developers can assist by adding Unknowns for a manager to address. Over time, scope is cemented. When change inevitably arrives, the specification is updated and the product is changed to fit it.</p>
 

@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Mcp\Tools\Tasks;
+namespace App\Mcp\Tools\Criteria;
 
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -20,18 +20,18 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Name('task-move')]
+#[Name('criterion-move')]
 #[Description(
-    'Moves a task into another requirement within the same active specification. '
+    'Moves a criterion into another requirement within the same active specification. '
     . 'Existing IDs, content and revisions are retained; a new revision records the parent change. '
-    . 'It appends to destination display order; use task-reorder afterwards. '
+    . 'It appends to destination display order; use criterion-reorder afterwards. '
     . 'Cross-specification moves are forbidden. '
     . 'Both source and destination require edit access. '
     . 'Moving changes activity on both parents and can invalidate completion. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
 )]
-class TaskMoveTool extends Tool
+class CriterionMoveTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -39,13 +39,13 @@ class TaskMoveTool extends Tool
             'id' => ['required', 'string'],
             'requirement_id' => ['required', 'string'],
         ]);
-        $task_id = $request->decodeSqid('id');
-        $task = $task_id === null ? null : Task::find($task_id);
-        if (!$task) {
+        $criterion_id = $request->decodeSqid('id');
+        $criterion = $criterion_id === null ? null : Criterion::find($criterion_id);
+        if (!$criterion) {
             throw ValidationException::withMessages(['id' => 'Item not found or cannot be edited.']);
         }
 
-        if (!$request->user()->can('update', $task)) {
+        if (!$request->user()->can('update', $criterion)) {
             throw ValidationException::withMessages(['id' => 'Item not found or cannot be edited.']);
         }
 
@@ -58,15 +58,15 @@ class TaskMoveTool extends Tool
         if (!$request->user()->can('update', $requirement)) {
             throw ValidationException::withMessages(['id' => 'Item not found or cannot be edited.']);
         }
-        if ($task->project->id !== $requirement->project->id) {
+        if ($criterion->project->id !== $requirement->project->id) {
             throw ValidationException::withMessages(['requirement_id' => 'Items can only be moved within the same specification.']);
         }
-        $old_requirement = $task->requirement;
+        $old_requirement = $criterion->requirement;
         if (!$old_requirement->is($requirement)) {
-            DB::transaction(function () use ($task, $requirement, $old_requirement) {
-                $task->requirement()->associate($requirement);
-                $task->weight = min(250, ($requirement->tasks()->max('weight') ?? -1) + 1);
-                $task->save();
+            DB::transaction(function () use ($criterion, $requirement, $old_requirement) {
+                $criterion->requirement()->associate($requirement);
+                $criterion->weight = min(250, ($requirement->criteria()->max('weight') ?? -1) + 1);
+                $criterion->save();
                 $old_requirement->trackActivity();
             });
         }
@@ -76,7 +76,7 @@ class TaskMoveTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->string()->description('Opaque ID of the current task to move.')->required(),
+            'id' => $schema->string()->description('Opaque ID of the current criterion to move.')->required(),
             'requirement_id' => $schema->string()->description('Destination requirement ID in the same specification.')->required(),
         ];
     }

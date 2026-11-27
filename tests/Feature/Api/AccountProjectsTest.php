@@ -7,7 +7,7 @@ use App\Models\Account;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use App\Models\Unknown;
 use App\Models\Actor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,9 +89,9 @@ class AccountProjectsTest extends TestCase
         $openRequirement = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
         $staleRequirement = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
 
-        Task::factory()->for($blockedRequirement)->create(['is_complete' => true]);
-        Task::factory()->for($openRequirement)->create(['is_complete' => false]);
-        Task::factory()->for($staleRequirement)->create(['is_complete' => true]);
+        Criterion::factory()->for($blockedRequirement)->create(['is_complete' => true]);
+        Criterion::factory()->for($openRequirement)->create(['is_complete' => false]);
+        Criterion::factory()->for($staleRequirement)->create(['is_complete' => true]);
         Unknown::factory()->for($blockedRequirement)->create();
 
         $openRequirement->forceFill([
@@ -115,10 +115,10 @@ class AccountProjectsTest extends TestCase
         $response->assertJsonPath('data.0.non_draft_requirements_count', 3);
         $response->assertJsonPath('data.0.blocked_requirements_count', 1);
         $response->assertJsonPath('data.0.unknowns_count', 1);
-        $response->assertJsonPath('data.0.tasks_count', 3);
+        $response->assertJsonPath('data.0.criteria_count', 3);
         $response->assertJsonPath('data.0.completed_requirements_count', 1);
-        $response->assertJsonMissingPath('data.0.requirements_with_tasks_count');
-        $response->assertJsonMissingPath('data.0.requirements_all_tasks_complete_count');
+        $response->assertJsonMissingPath('data.0.requirements_with_criteria_count');
+        $response->assertJsonMissingPath('data.0.requirements_all_criteria_complete_count');
         $response->assertJsonPath('data.0.read_at', $readmark->read_at->toJSON());
         $response->assertJsonPath('data.0.collaborations.0.account_id', $account->sqid);
         $response->assertJsonMissingPath('data.0.collaborations.0.account_name');
@@ -132,12 +132,12 @@ class AccountProjectsTest extends TestCase
         $this->actingAsAccount($fixture['account']);
 
         foreach ([false, true] as $is_draft) {
-            foreach ([false, true] as $tasks_complete) {
+            foreach ([false, true] as $criteria_complete) {
                 $requirement = Requirement::factory()->for($fixture['feature'])->create([
                     'is_draft' => $is_draft,
                     'blocked_reason' => null,
                 ]);
-                Task::factory()->for($requirement)->create(['is_complete' => $tasks_complete]);
+                Criterion::factory()->for($requirement)->create(['is_complete' => $criteria_complete]);
             }
         }
 
@@ -148,8 +148,8 @@ class AccountProjectsTest extends TestCase
             ->assertJsonPath('data.0.requirements_count', 6)
             ->assertJsonPath('data.0.non_draft_requirements_count', 4)
             ->assertJsonPath('data.0.completed_requirements_count', 1)
-            ->assertJsonMissingPath('data.0.requirements_with_tasks_count')
-            ->assertJsonMissingPath('data.0.requirements_all_tasks_complete_count');
+            ->assertJsonMissingPath('data.0.requirements_with_criteria_count')
+            ->assertJsonMissingPath('data.0.requirements_all_criteria_complete_count');
 
         $fixture['requirement']->update(['is_draft' => true]);
 
@@ -164,11 +164,11 @@ class AccountProjectsTest extends TestCase
         $fixture = $this->createProjectFixture();
         $this->actingAsAccount($fixture['account']);
         $fixture['requirement']->update(['is_draft' => true]);
-        $fixture['task']->update(['is_complete' => true]);
+        $fixture['criterion']->update(['is_complete' => true]);
 
         $this->getJson('/api/projects')->assertOk()
             ->assertJsonPath('data.0.requirements_count', 1)
-            ->assertJsonPath('data.0.tasks_count', 1)
+            ->assertJsonPath('data.0.criteria_count', 1)
             ->assertJsonPath('data.0.non_draft_requirements_count', 0)
             ->assertJsonPath('data.0.completed_requirements_count', 0);
     }
@@ -306,7 +306,7 @@ class AccountProjectsTest extends TestCase
         $response->assertJsonPath('data.features.0.id', $fixture['feature']->sqid);
         $response->assertJsonPath('data.features.0.requirements.0.id', $fixture['requirement']->sqid);
         $response->assertJsonPath('data.features.0.requirements.0.assignments.0.actor_id', $fixture['projectActor']->sqid);
-        $response->assertJsonPath('data.features.0.requirements.0.tasks.0.id', $fixture['task']->sqid);
+        $response->assertJsonPath('data.features.0.requirements.0.criteria.0.id', $fixture['criterion']->sqid);
         $response->assertJsonPath('data.features.0.requirements.0.unknowns.0.id', $fixture['unknown']->sqid);
         $response->assertJsonMissingPath('data.collaborations.0.account_name');
         $response->assertJsonPath('data.read_at', $fixture['collaboration']->fresh()->read_at->toJSON());
@@ -695,7 +695,7 @@ class AccountProjectsTest extends TestCase
         $this->assertDatabaseMissing('features', ['id' => $fixture['feature']->id]);
         $this->assertDatabaseMissing('requirements', ['id' => $fixture['requirement']->id]);
         $this->assertDatabaseMissing('assignments', ['id' => $fixture['assignment']->id]);
-        $this->assertDatabaseMissing('tasks', ['id' => $fixture['task']->id]);
+        $this->assertDatabaseMissing('criteria', ['id' => $fixture['criterion']->id]);
         $this->assertDatabaseMissing('unknowns', ['id' => $fixture['unknown']->id]);
         $this->assertDatabaseMissing('actors', ['id' => $fixture['projectActor']->id]);
     }

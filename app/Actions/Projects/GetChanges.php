@@ -42,7 +42,7 @@ class GetChanges
             return $changes;
         }
 
-        $relations = ['actors', 'assignments', 'features', 'requirements', 'tasks', 'unknowns'];
+        $relations = ['actors', 'assignments', 'criteria', 'features', 'requirements', 'unknowns'];
 
         foreach ($relations as $relation) {
             $changes[$relation] = $project->{$relation}()

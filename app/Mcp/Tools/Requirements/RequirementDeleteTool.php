@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools\Requirements;
 
 use App\Actions\Requirements\DeleteRequirement;
-
 use App\Models\Requirement;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -23,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('requirement-delete')]
 #[Description(
     'Soft-deletes a current requirement and records its removal while retaining prior revisions. '
-    . 'Its assignments, tasks and unknowns are also soft-deleted. '
+    . 'Its assignments, criteria and unknowns are also soft-deleted. '
     . 'Review the full affected scope before removing a requirement. '
     . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '

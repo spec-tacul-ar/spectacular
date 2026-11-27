@@ -40,9 +40,9 @@ class CreateRequirement
             'is_draft' => ['sometimes', 'boolean'],
             'name' => ['required', 'string', 'max:250'],
             'source' => ['nullable', 'string', 'max:250'],
-            'tasks' => ['nullable', 'array'],
-            'tasks.*.is_complete' => ['nullable', 'boolean'],
-            'tasks.*.name' => ['required', 'string', 'max:250'],
+            'criteria' => ['nullable', 'array'],
+            'criteria.*.is_complete' => ['sometimes', 'boolean'],
+            'criteria.*.name' => ['required', 'string', 'max:250'],
             'unknowns' => ['nullable', 'array'],
             'unknowns.*.name' => ['required', 'string', 'max:250'],
         ];
@@ -66,17 +66,17 @@ class CreateRequirement
             $requirement->unknowns()->createMany($validated['unknowns']);
         }
 
-        if (!empty($validated['tasks'])) {
-            $tasks = collect($validated['tasks'])
+        if (!empty($validated['criteria'])) {
+            $criteria = collect($validated['criteria'])
                 ->values()
-                ->map(fn(array $task, int $index) => [...$task, 'weight' => $index])
+                ->map(fn(array $criterion, int $index) => [...$criterion, 'weight' => $index])
                 ->all();
 
-            $requirement->tasks()->createMany($tasks);
+            $requirement->criteria()->createMany($criteria);
         }
 
         // We have to fetch a new copy because the reference is set after create.
-        return $requirement->fresh(['assignments', 'unknowns', 'tasks']);
+        return $requirement->fresh(['assignments', 'criteria', 'unknowns']);
     }
 
     public function asController(ActionRequest $request): RequirementResource

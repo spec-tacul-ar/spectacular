@@ -79,15 +79,15 @@
                                             </div>
                                         @endif
 
-                                        @if ($requirement->tasks->isNotEmpty())
-                                            <div class="tasks">
-                                                <h5>{{ __('Tasks', locale: $project->locale) }}</h5>
+                                        @if ($requirement->criteria->isNotEmpty())
+                                            <div class="criteria">
+                                                <h5>{{ __('Acceptance Criteria', locale: $project->locale) }}</h5>
 
                                                 <ul>
-                                                    @foreach ($requirement->tasks as $task)
+                                                    @foreach ($requirement->criteria as $criterion)
                                                         <li>
-                                                            {{ $task->name }}
-                                                            @if ($task->is_complete)
+                                                            {{ $criterion->name }}
+                                                            @if ($criterion->is_complete)
                                                                 <span class="status status-complete">{{ __('Complete', locale: $project->locale) }}</span>
                                                             @endif
                                                         </li>

@@ -26,7 +26,7 @@ class RequirementDraftTest extends TestCase
         $payload = [
             'name' => $fixture['requirement']->name,
             'actor_ids' => [$fixture['projectActor']->sqid],
-            'tasks' => [['id' => $fixture['task']->sqid, 'name' => $fixture['task']->name, 'is_complete' => false]],
+            'criteria' => [['id' => $fixture['criterion']->sqid, 'name' => $fixture['criterion']->name, 'is_complete' => false]],
             'unknowns' => [['id' => $fixture['unknown']->sqid, 'name' => $fixture['unknown']->name]],
         ];
         $this->travelTo('2026-08-18 10:02:00');
@@ -35,9 +35,9 @@ class RequirementDraftTest extends TestCase
         $this->assertTrue($fixture['requirement']->fresh()->is_complete);
         $this->assertTrue($fixture['requirement']->fresh()->activity_at->equalTo($activity));
 
-        $payload['tasks'][0]['name'] = 'Changed task';
+        $payload['criteria'][0]['name'] = 'Changed criterion';
         $this->postJson($url, $payload)->assertOk();
-        $this->assertSame('Changed task', $fixture['task']->fresh()->name);
+        $this->assertSame('Changed criterion', $fixture['criterion']->fresh()->name);
         $this->assertFalse($fixture['requirement']->fresh()->is_complete);
     }
 
@@ -68,15 +68,15 @@ class RequirementDraftTest extends TestCase
         $this->assertSame('updated action', $fixture['requirement']->fresh()->name);
         $this->assertSame($originalDescription, $fixture['requirement']->fresh()->description);
         $this->assertDatabaseHas('assignments', ['id' => $fixture['assignment']->id, 'deleted_at' => null]);
-        $this->assertDatabaseHas('tasks', ['id' => $fixture['task']->id, 'deleted_at' => null]);
+        $this->assertDatabaseHas('criteria', ['id' => $fixture['criterion']->id, 'deleted_at' => null]);
         $this->assertDatabaseHas('unknowns', ['id' => $fixture['unknown']->id, 'deleted_at' => null]);
 
         $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/edit', [
             'name' => '',
         ])->assertUnprocessable()->assertJsonValidationErrors('name');
         $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/edit', [
-            'tasks' => [['is_complete' => true]],
-        ])->assertUnprocessable()->assertJsonValidationErrors('tasks.0.name');
+            'criteria' => [['is_complete' => true]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('criteria.0.name');
     }
 
     public function test_draft_can_be_toggled_when_editing(): void
@@ -94,14 +94,14 @@ class RequirementDraftTest extends TestCase
         }
     }
 
-    public function test_create_and_edit_allow_drafts_with_completed_tasks(): void
+    public function test_create_and_edit_allow_drafts_with_completed_criteria(): void
     {
         $fixture = $this->createProjectFixture();
         $this->actingAsAccount($fixture['account']);
         $payload = [
             ...$this->editPayload($fixture),
             'is_draft' => true,
-            'tasks' => [['name' => 'Finished task', 'is_complete' => true]],
+            'criteria' => [['name' => 'Finished criterion', 'is_complete' => true]],
         ];
 
         $this->postJson('/api/requirements', $payload)
@@ -114,12 +114,12 @@ class RequirementDraftTest extends TestCase
         $this->assertDatabaseCount('requirements', 2);
     }
 
-    public function test_editing_can_preserve_or_remove_an_existing_draft_after_tasks_are_completed(): void
+    public function test_editing_can_preserve_or_remove_an_existing_draft_after_criteria_are_completed(): void
     {
         $fixture = $this->createProjectFixture();
         $this->actingAsAccount($fixture['account']);
         $fixture['requirement']->update(['is_draft' => true]);
-        $fixture['task']->update(['is_complete' => true]);
+        $fixture['criterion']->update(['is_complete' => true]);
 
         foreach ([true, false] as $isDraft) {
             $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/edit', [
@@ -139,10 +139,10 @@ class RequirementDraftTest extends TestCase
             'description' => null,
             'source' => null,
             'unknowns' => [],
-            'tasks' => [[
-                'id' => $fixture['task']->sqid,
-                'name' => $fixture['task']->name,
-                'is_complete' => $fixture['task']->is_complete,
+            'criteria' => [[
+                'id' => $fixture['criterion']->sqid,
+                'name' => $fixture['criterion']->name,
+                'is_complete' => $fixture['criterion']->is_complete,
             ]],
         ];
     }
@@ -201,7 +201,7 @@ class RequirementDraftTest extends TestCase
         $this->travelBack();
     }
 
-    public function test_api_completion_clears_draft_and_preserves_activity_and_tasks(): void
+    public function test_api_completion_clears_draft_and_preserves_activity_and_criteria(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
         $fixture = $this->createProjectFixture(Role::EDITOR);
@@ -217,7 +217,7 @@ class RequirementDraftTest extends TestCase
             ->assertJsonPath('data.completed_at', now()->toJSON());
 
         $this->assertTrue($fixture['requirement']->fresh()->is_complete);
-        $this->assertFalse($fixture['task']->fresh()->is_complete);
+        $this->assertFalse($fixture['criterion']->fresh()->is_complete);
         $this->travelBack();
     }
 
@@ -237,22 +237,22 @@ class RequirementDraftTest extends TestCase
         $this->assertSame($activity_at, $requirement->activity_at->toJSON());
     }
 
-    public function test_draft_can_be_removed_after_tasks_are_completed(): void
+    public function test_draft_can_be_removed_after_criteria_are_completed(): void
     {
         $fixture = $this->createProjectFixture();
         $this->actingAsAccount($fixture['account']);
         $fixture['requirement']->update(['is_draft' => true]);
-        $fixture['task']->update(['is_complete' => true]);
+        $fixture['criterion']->update(['is_complete' => true]);
 
         $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/draft', ['is_draft' => false])
             ->assertOk()->assertJsonPath('data.is_draft', false);
     }
 
-    public function test_requirements_without_tasks_can_be_drafts(): void
+    public function test_requirements_without_criteria_can_be_drafts(): void
     {
         $fixture = $this->createProjectFixture();
         $this->actingAsAccount($fixture['account']);
-        $fixture['task']->delete();
+        $fixture['criterion']->delete();
 
         $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/draft', ['is_draft' => true])
             ->assertOk()->assertJsonPath('data.is_draft', true);

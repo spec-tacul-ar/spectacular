@@ -5,7 +5,7 @@ namespace Tests\Feature;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -38,7 +38,7 @@ class RequirementCompletionTest extends TestCase
         $requirement = Requirement::factory()
             ->for(Feature::factory()->for(Project::factory()))
             ->create(['blocked_reason' => null]);
-        $task = Task::factory()->for($requirement)->create(['is_complete' => true]);
+        $criterion = Criterion::factory()->for($requirement)->create(['is_complete' => true]);
 
         $this->assertFalse($requirement->fresh()->is_complete);
 
@@ -57,7 +57,7 @@ class RequirementCompletionTest extends TestCase
         $this->assertTrue($completed->completed_at->isAfter($completed->activity_at));
 
         $this->travelTo('2026-08-18 10:02:00');
-        $task->update(['is_complete' => false]);
+        $criterion->update(['is_complete' => false]);
 
         $this->assertFalse($requirement->fresh()->is_complete);
 
@@ -84,7 +84,7 @@ class RequirementCompletionTest extends TestCase
         $this->travelBack();
     }
 
-    public function test_completing_a_draft_without_tasks_clears_draft_in_one_save(): void
+    public function test_completing_a_draft_without_criteria_clears_draft_in_one_save(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
         $requirement = Requirement::factory()
@@ -100,7 +100,7 @@ class RequirementCompletionTest extends TestCase
         $this->assertTrue($requirement->is_complete);
         $this->assertSame($activity_at, $requirement->activity_at->toJSON());
         $this->assertSame(now()->toJSON(), $requirement->completed_at->toJSON());
-        $this->assertSame(0, $requirement->tasks()->count());
+        $this->assertSame(0, $requirement->criteria()->count());
 
         $this->travelTo('2026-08-18 10:02:00');
         $requirement->update(['description' => 'More detail']);

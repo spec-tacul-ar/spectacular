@@ -16,7 +16,7 @@ use App\Mcp\Tools\Projects\ProjectGetChangesTool;
 use App\Mcp\Tools\Projects\ProjectCreateTool;
 use App\Mcp\Tools\Requirements\RequirementCreateTool;
 use App\Mcp\Tools\Requirements\RequirementEditTool;
-use App\Mcp\Tools\Tasks\TaskEditTool;
+use App\Mcp\Tools\Criteria\CriterionEditTool;
 use App\Mcp\Tools\Unknowns\UnknownResolveTool;
 use App\Models\Account;
 use App\Models\Actor;
@@ -130,7 +130,7 @@ class SpecificationAuthoringTest extends TestCase
             'actor' => ['name', 'summary'],
             'feature' => ['name', 'description'],
             'requirement' => ['name', 'description', 'source', 'blocked_reason', 'is_draft'],
-            'task' => ['name', 'is_complete'],
+            'criterion' => ['name', 'is_complete'],
             'unknown' => ['name'],
             'assignment' => ['actor_id'],
         ];
@@ -157,14 +157,14 @@ class SpecificationAuthoringTest extends TestCase
     {
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $server = SpecificationsServer::actingAs($fixture['account']);
-        foreach (['project', 'actor', 'feature', 'requirement', 'task', 'unknown'] as $type) {
+        foreach (['project', 'actor', 'feature', 'requirement', 'criterion', 'unknown'] as $type) {
             $item = $fixture[$type === 'actor' ? 'projectActor' : $type];
             $server->tool($this->toolClass('Edit', $type), ['id' => $item->sqid, 'name' => 'Updated name'])->assertOk();
             $this->assertSame('Updated name', $item->fresh()->name);
             $server->tool($this->toolClass('Edit', $type), ['id' => $item->sqid, 'history' => [], 'actor_id' => $fixture['projectActor']->sqid])->assertOk();
             $this->assertSame('Updated name', $item->fresh()->name);
         }
-        $this->assertSame(1, $fixture['requirement']->tasks()->count());
+        $this->assertSame(1, $fixture['requirement']->criteria()->count());
         $this->assertSame(1, $fixture['requirement']->unknowns()->count());
         $this->assertSame(1, $fixture['requirement']->assignments()->count());
     }
@@ -179,7 +179,7 @@ class SpecificationAuthoringTest extends TestCase
         $this->travel(1)->minutes();
         $fixture_feature = \App\Models\Feature::factory()->for($project)->create();
         $requirement = \App\Models\Requirement::factory()->for($fixture_feature)->create();
-        $task = \App\Models\Task::factory()->for($requirement)->create();
+        $criterion = \App\Models\Criterion::factory()->for($requirement)->create();
         $this->travel(1)->minutes();
         $server = SpecificationsServer::actingAs($account);
         $server->tool(FeatureDeleteTool::class, ['id' => $fixture_feature->sqid])->assertOk();
@@ -189,10 +189,10 @@ class SpecificationAuthoringTest extends TestCase
                 ->has('features.0.deleted_at')
                 ->missing('features.0.name')
                 ->count('requirements', 0)
-                ->count('tasks', 0)
+                ->count('criteria', 0)
                 ->etc());
         $this->assertSoftDeleted($requirement);
-        $this->assertSoftDeleted($task);
+        $this->assertSoftDeleted($criterion);
     }
 
     public function test_html_is_preserved_and_length_limits_are_enforced(): void
@@ -237,10 +237,10 @@ class SpecificationAuthoringTest extends TestCase
         $this->assertSame(1, $requirement->assignments()->count());
         $this->assertSame('Waiters can take orders', $requirement->fresh()->title);
 
-        foreach (['task' => 'Build the order form', 'unknown' => 'Can an order include multiple tables?'] as $type => $name) {
+        foreach (['criterion' => 'Build the order form', 'unknown' => 'Can an order include multiple tables?'] as $type => $name) {
             $server->tool($this->toolClass('Create', $type), [$this->parentField($type) => $requirement->sqid, 'name' => $name])->assertOk();
         }
-        $this->assertSame(1, $requirement->tasks()->count());
+        $this->assertSame(1, $requirement->criteria()->count());
         $this->assertSame(1, $requirement->unknowns()->count());
     }
 
@@ -257,7 +257,7 @@ class SpecificationAuthoringTest extends TestCase
         ])->assertOk();
         $requirement = Requirement::withHistory()->findOrFail($requirement->id);
         $this->assertSame('Kickoff meeting', $requirement->source);
-        $this->assertSame(1, $requirement->tasks()->count());
+        $this->assertSame(1, $requirement->criteria()->count());
         $this->assertSame(1, $requirement->unknowns()->count());
         $this->assertSame(1, $requirement->assignments()->count());
         $this->assertSame($before, array_slice($requirement->history->all(), 0, count($before)));
@@ -278,7 +278,7 @@ class SpecificationAuthoringTest extends TestCase
             }
             foreach ([$fixture['account'], Account::factory()->create()] as $account) {
                 $server = SpecificationsServer::actingAs($account);
-                foreach (['project', 'actor', 'feature', 'requirement', 'task', 'unknown', 'assignment'] as $type) {
+                foreach (['project', 'actor', 'feature', 'requirement', 'criterion', 'unknown', 'assignment'] as $type) {
                     $item = $fixture[$type === 'actor' ? 'projectActor' : $type];
                     if ($type !== 'project') {
                         $parent_field = $this->parentField($type);
@@ -290,13 +290,13 @@ class SpecificationAuthoringTest extends TestCase
                     if ($type !== 'assignment') {
                         $server->tool($this->toolClass('Edit', $type), ['id' => $item->sqid, 'name' => 'Hidden'])->assertHasErrors();
                     }
-                    if (in_array($type, ['requirement', 'task', 'unknown'])) {
+                    if (in_array($type, ['requirement', 'criterion', 'unknown'])) {
                         $parent_field = $this->parentField($type);
                         $parent_type = str_replace('_id', '', $parent_field);
                         $operation = $type === 'requirement' ? 'Edit' : 'Move';
                         $server->tool($this->toolClass($operation, $type), ['id' => $item->sqid, $parent_field => $fixture[$parent_type]->sqid])->assertHasErrors();
                     }
-                    if (in_array($type, ['actor', 'feature', 'requirement', 'task'])) {
+                    if (in_array($type, ['actor', 'feature', 'requirement', 'criterion'])) {
                         $parent_field = $this->parentField($type);
                         $parent_type = str_replace('_id', '', $parent_field);
                         $server->tool($this->toolClass('Reorder', $type), [$parent_field => $fixture[$parent_type]->sqid, 'ids' => [$item->sqid]])->assertHasErrors();
@@ -344,12 +344,12 @@ class SpecificationAuthoringTest extends TestCase
 
         $server->tool(RequirementEditTool::class, [
             'id' => $fixture['requirement']->sqid,
-            'tasks' => [['id' => $fixture['task']->id, 'name' => 'Changed task']],
+            'criteria' => [['id' => $fixture['criterion']->id, 'name' => 'Changed criterion']],
             'unknowns' => [['id' => $fixture['unknown']->id, 'name' => 'Changed question']],
             'actor_ids' => [],
         ])->assertOk();
 
-        $this->assertSame($fixture['task']->name, $fixture['task']->fresh()->name);
+        $this->assertSame($fixture['criterion']->name, $fixture['criterion']->fresh()->name);
         $this->assertSame($fixture['unknown']->name, $fixture['unknown']->fresh()->name);
         $this->assertDatabaseHas('assignments', ['id' => $fixture['assignment']->id, 'deleted_at' => null]);
     }
@@ -358,16 +358,16 @@ class SpecificationAuthoringTest extends TestCase
     {
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $other = Requirement::factory()->for($fixture['feature'])->create();
-        $task = \App\Models\Task::factory()->for($other)->create(['name' => 'Other task']);
+        $criterion = \App\Models\Criterion::factory()->for($other)->create(['name' => 'Other criterion']);
         $unknown = \App\Models\Unknown::factory()->for($other)->create(['name' => 'Other question']);
 
         SpecificationsServer::actingAs($fixture['account'])->tool(RequirementEditTool::class, [
             'id' => $fixture['requirement']->sqid,
-            'tasks' => [['id' => $task->id, 'name' => 'Hijacked task']],
+            'criteria' => [['id' => $criterion->id, 'name' => 'Hijacked criterion']],
             'unknowns' => [['id' => $unknown->id, 'name' => 'Hijacked question']],
         ])->assertHasErrors();
 
-        $this->assertSame('Other task', $task->fresh()->name);
+        $this->assertSame('Other criterion', $criterion->fresh()->name);
         $this->assertSame('Other question', $unknown->fresh()->name);
     }
 
@@ -385,12 +385,12 @@ class SpecificationAuthoringTest extends TestCase
             $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, $field => 'Forbidden'])->assertOk();
         }
         $this->assertSame($fixture['requirement']->name, $fixture['requirement']->fresh()->name);
-        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'tasks' => 'Forbidden'])->assertHasErrors();
+        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'criteria' => 'Forbidden'])->assertHasErrors();
         $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => 'Forbidden'])->assertHasErrors();
         $this->assertSame($fixture['feature']->id, $fixture['requirement']->fresh()->feature_id);
-        $server->tool(TaskEditTool::class, ['id' => 'invalid-id', 'name' => 'Forbidden'])->assertHasErrors(['Item not found or cannot be edited.']);
-        $server->tool(TaskEditTool::class, ['id' => $fixture['task']->sqid])->assertOk();
-        $this->assertSame(1, $fixture['requirement']->tasks()->count());
+        $server->tool(CriterionEditTool::class, ['id' => 'invalid-id', 'name' => 'Forbidden'])->assertHasErrors(['Item not found or cannot be edited.']);
+        $server->tool(CriterionEditTool::class, ['id' => $fixture['criterion']->sqid])->assertOk();
+        $this->assertSame(1, $fixture['requirement']->criteria()->count());
     }
 
     public function test_removals_retain_feedback_and_history_and_are_visible_in_deltas(): void
@@ -406,7 +406,7 @@ class SpecificationAuthoringTest extends TestCase
         $server->tool(ActorDeleteTool::class, ['id' => $fixture['projectActor']->sqid])->assertOk();
         $this->assertSoftDeleted($fixture['assignment']);
         $server->tool(FeatureDeleteTool::class, ['id' => $fixture['feature']->sqid])->assertOk();
-        foreach (['feature', 'requirement', 'task', 'unknown', 'assignment'] as $key) {
+        foreach (['feature', 'requirement', 'criterion', 'unknown', 'assignment'] as $key) {
             $this->assertSoftDeleted($fixture[$key]);
             $item = $fixture[$key]->newQuery()->withTrashed()->withHistory()->findOrFail($fixture[$key]->id);
             $this->assertTrue($item->history->last()['is_ai']);
@@ -415,7 +415,7 @@ class SpecificationAuthoringTest extends TestCase
             $this->assertDatabaseHas('comments', ['id' => $comment->id]);
         }
         $server->tool(ProjectGetChangesTool::class, ['id' => $fixture['project']->sqid, 'since' => $since])
-            ->assertOk()->assertStructuredContent(fn(AssertableJson $json) => $json->has('features.0.deleted_at')->count('requirements', 0)->count('tasks', 0)->count('unknowns', 0)->etc());
+            ->assertOk()->assertStructuredContent(fn(AssertableJson $json) => $json->has('features.0.deleted_at')->count('requirements', 0)->count('criteria', 0)->count('unknowns', 0)->etc());
         $server->tool(FeatureEditTool::class, ['id' => $fixture['feature']->sqid, 'name' => 'Resurrected'])->assertHasErrors();
     }
 
@@ -444,11 +444,11 @@ class SpecificationAuthoringTest extends TestCase
         $this->assertTrue($fixture['feature']->fresh()->activity_at->equalTo(now()));
         $this->assertTrue($feature->fresh()->activity_at->equalTo(now()));
         $this->assertSame($fixture['requirement']->reference, $requirement->reference);
-        $this->assertSame(1, $requirement->tasks()->count());
+        $this->assertSame(1, $requirement->criteria()->count());
         $other = $this->createProjectFixture(account: $fixture['account']);
         $server->tool(RequirementEditTool::class, ['id' => $requirement->sqid, 'feature_id' => $other['feature']->sqid])->assertHasErrors(['must belong']);
         $destination = Requirement::factory()->for($feature)->create();
-        foreach (['task', 'unknown'] as $type) {
+        foreach (['criterion', 'unknown'] as $type) {
             $server->tool($this->toolClass('Move', $type), ['id' => $fixture[$type]->sqid, $this->parentField($type) => $destination->sqid])->assertOk();
             $this->assertSame($destination->id, $fixture[$type]->fresh()->requirement_id);
         }
@@ -477,16 +477,16 @@ class SpecificationAuthoringTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
         $server = SpecificationsServer::actingAs($fixture['account']);
-        foreach (['actor', 'feature', 'requirement', 'task'] as $type) {
+        foreach (['actor', 'feature', 'requirement', 'criterion'] as $type) {
             $parent_field = $this->parentField($type);
             $parent_type = str_replace('_id', '', $parent_field);
             $parent = $fixture[$parent_type];
             $item = $fixture[$type === 'actor' ? 'projectActor' : $type];
-            $other = $parent->{$type . 's'}()->create(['name' => 'Second sibling']);
+            $other = $parent->{str($type)->plural()->toString()}()->create(['name' => 'Second sibling']);
             $server->tool($this->toolClass('Reorder', $type), [$parent_field => $parent->sqid, 'ids' => [$other->sqid, $item->sqid]])->assertOk();
             $this->assertSame(0, $other->fresh()->weight);
             $this->assertSame(1, $item->fresh()->weight);
-            if ($type !== 'task') {
+            if ($type !== 'criterion') {
                 $server->tool($this->toolClass('Reorder', $type), [$parent_field => $parent->sqid, 'ids' => [$item->sqid]])->assertOk();
                 $this->assertSame(0, $item->fresh()->weight);
                 $this->assertNull($other->fresh()->weight);
@@ -496,7 +496,7 @@ class SpecificationAuthoringTest extends TestCase
 
     public function test_each_delete_tool_soft_deletes_only_its_specification_scope(): void
     {
-        foreach (['actor', 'feature', 'requirement', 'task', 'unknown', 'assignment'] as $type) {
+        foreach (['actor', 'feature', 'requirement', 'criterion', 'unknown', 'assignment'] as $type) {
             $fixture = $this->createProjectFixture();
             $server = SpecificationsServer::actingAs($fixture['account']);
             if ($type === 'actor') {
@@ -509,7 +509,7 @@ class SpecificationAuthoringTest extends TestCase
             if ($type !== 'feature') {
                 $this->assertNotSoftDeleted($fixture['feature']);
             }
-            if (in_array($type, ['task', 'unknown', 'assignment', 'actor'])) {
+            if (in_array($type, ['criterion', 'unknown', 'assignment', 'actor'])) {
                 $this->assertNotSoftDeleted($fixture['requirement']);
             }
         }
@@ -532,15 +532,15 @@ class SpecificationAuthoringTest extends TestCase
     public function test_queued_events_keep_channels_and_payloads_after_parent_deletion(): void
     {
         $fixture = $this->createProjectFixture();
-        $saved = new ProjectItemSaved($fixture['requirement']->load('tasks', 'assignments', 'unknowns'));
-        $deleted = new ProjectItemDeleted($fixture['task']);
+        $saved = new ProjectItemSaved($fixture['requirement']->load('criteria', 'assignments', 'unknowns'));
+        $deleted = new ProjectItemDeleted($fixture['criterion']);
         $fixture['feature']->delete();
         foreach ([$saved, $deleted] as $event) {
             $event = unserialize(serialize($event));
             $this->assertSame('private-projects.' . $fixture['project']->sqid, $event->broadcastOn()[0]->name);
         }
-        $this->assertSame($fixture['task']->sqid, $deleted->broadcastWith()['id']);
-        $this->assertArrayNotHasKey('tasks', $saved->broadcastWith()['data']);
+        $this->assertSame($fixture['criterion']->sqid, $deleted->broadcastWith()['id']);
+        $this->assertArrayNotHasKey('criteria', $saved->broadcastWith()['data']);
         $this->assertArrayNotHasKey('assignments', $saved->broadcastWith()['data']);
         $this->assertArrayNotHasKey('unknowns', $saved->broadcastWith()['data']);
     }
@@ -549,7 +549,7 @@ class SpecificationAuthoringTest extends TestCase
         $entity = ucfirst($type);
         $name = $entity . $operation . 'Tool';
 
-        return 'App\\Mcp\\Tools\\' . $entity . 's\\' . $name;
+        return 'App\\Mcp\\Tools\\' . str($entity)->plural() . '\\' . $name;
     }
 
     private function parentField(string $type): string

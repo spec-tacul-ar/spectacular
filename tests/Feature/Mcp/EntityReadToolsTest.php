@@ -15,8 +15,8 @@ use App\Mcp\Tools\Projects\ProjectGetDetailsTool;
 use App\Mcp\Tools\Projects\ProjectGetHistoryTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
-use App\Mcp\Tools\Tasks\TaskGetTool;
-use App\Mcp\Tools\Tasks\TaskGetHistoryTool;
+use App\Mcp\Tools\Criteria\CriterionGetTool;
+use App\Mcp\Tools\Criteria\CriterionGetHistoryTool;
 use App\Mcp\Tools\Unknowns\UnknownGetTool;
 use App\Mcp\Tools\Unknowns\UnknownGetHistoryTool;
 use App\Models\Account;
@@ -183,7 +183,7 @@ class EntityReadToolsTest extends TestCase
             FeatureGetHistoryTool::class => 'feature',
             ProjectGetHistoryTool::class => 'project',
             RequirementGetHistoryTool::class => 'requirement',
-            TaskGetHistoryTool::class => 'task',
+            CriterionGetHistoryTool::class => 'criterion',
             UnknownGetHistoryTool::class => 'unknown',
         ];
     }
@@ -196,7 +196,7 @@ class EntityReadToolsTest extends TestCase
             FeatureGetTool::class => 'feature',
             ProjectGetDetailsTool::class => 'project',
             RequirementGetTool::class => 'requirement',
-            TaskGetTool::class => 'task',
+            CriterionGetTool::class => 'criterion',
             UnknownGetTool::class => 'unknown',
         ];
     }

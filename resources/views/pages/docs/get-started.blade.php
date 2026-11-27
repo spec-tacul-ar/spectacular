@@ -19,7 +19,7 @@
                 <li>Add the main user types. These are groups such as customers, administrators, staff, or API clients.</li>
                 <li>Add the main features. Keep them broad enough to organise related requirements.</li>
                 <li>Open the project and add requirements for the behaviours the product must support.</li>
-                <li>Use tasks for implementation steps and unknowns for decisions that still need an answer.</li>
+                <li>Use acceptance criteria for observable outcomes and unknowns for decisions that still need an answer.</li>
             </ol>
 
             <p><a href="/docs/projects">Read the Projects guide for more detailed instructions.</a></p>

@@ -3,11 +3,11 @@
 namespace App\Policies;
 
 use App\Models\Account;
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
-class TaskPolicy
+class CriterionPolicy
 {
     use HandlesAuthorization;
 
@@ -20,12 +20,12 @@ class TaskPolicy
      * Determine whether the Account can update the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Task  $task
+     * @param  \App\Models\Criterion  $criterion
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function view(Account $account, Task $task): Response
+    public function view(Account $account, Criterion $criterion): Response
     {
-        return $account->canView($task, 'features.requirements.tasks')
+        return $account->canView($criterion, 'features.requirements.criteria')
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -34,16 +34,16 @@ class TaskPolicy
      * Determine whether the Account can update the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Task  $task
+     * @param  \App\Models\Criterion  $criterion
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function update(Account $account, Task $task): Response
+    public function update(Account $account, Criterion $criterion): Response
     {
-        if ($this->view($account, $task)->denied()) {
+        if ($this->view($account, $criterion)->denied()) {
             return Response::denyAsNotFound();
         }
 
-        return $account->canEdit($task, 'features.requirements.tasks')
+        return $account->canEdit($criterion, 'features.requirements.criteria')
             ? Response::allow()
             : Response::deny();
     }
@@ -52,16 +52,16 @@ class TaskPolicy
      * Determine whether the Account can delete the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Task  $task
+     * @param  \App\Models\Criterion  $criterion
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function delete(Account $account, Task $task): Response
+    public function delete(Account $account, Criterion $criterion): Response
     {
-        if ($this->view($account, $task)->denied()) {
+        if ($this->view($account, $criterion)->denied()) {
             return Response::denyAsNotFound();
         }
 
-        return $account->canEdit($task, 'features.requirements.tasks')
+        return $account->canEdit($criterion, 'features.requirements.criteria')
             ? Response::allow()
             : Response::deny();
     }

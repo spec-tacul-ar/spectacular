@@ -17,8 +17,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description(
     'Returns one requirement with its action phrase, generated title, description, source, permanent reference, draft status, blocker and activity/completion timestamps. '
     . 'Inspect the current requirement before editing, implementing or reporting progress. '
-    . 'Draft requirements and their tasks must not be implemented. '
-    . 'Use project-get for complete context, including assignments, tasks and unresolved unknowns. '
+    . 'Draft requirements and their criteria must not be implemented. '
+    . 'Use project-get for complete context, including assignments, criteria and unresolved unknowns. '
     . 'Description fields are returned as stored HTML; write tools accept HTML. '
     . 'Use requirement-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '

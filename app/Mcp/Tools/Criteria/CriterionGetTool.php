@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Mcp\Tools\Tasks;
+namespace App\Mcp\Tools\Criteria;
 
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -13,17 +13,17 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Name('task-get')]
+#[Name('criterion-get')]
 #[Description(
-    'Returns one implementation step, including its name, completion flag and parent requirement ID. '
-    . 'Task completion does not establish requirement completion. '
-    . 'Fetch the parent requirement before acting with requirement-get; do not implement tasks under draft requirements. '
+    'Returns one acceptance condition, including its name, completion flag and parent requirement ID. '
+    . 'Criterion completion does not establish requirement completion. '
+    . 'Fetch the parent requirement before acting with requirement-get; do not implement criteria under draft requirements. '
     . 'Consult the full specification for blockers, unresolved unknowns and product acceptance criteria. '
-    . 'Use task-get-history to inspect revisions. '
+    . 'Use criterion-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
     . 'This tool is read-only; it cannot alter the specification, feedback or history.',
 )]
-class TaskGetTool extends Tool
+class CriterionGetTool extends Tool
 {
     /**
      * Handle the tool request.
@@ -34,13 +34,13 @@ class TaskGetTool extends Tool
             'id' => ['required', 'string'],
         ]);
 
-        $task = (new Task())->resolveSoftDeletableRouteBinding($validated['id']);
+        $criterion = (new Criterion())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$task || !$request->user()->can('view', $task)) {
-            return Response::error('This task cannot be found.');
+        if (!$criterion || !$request->user()->can('view', $criterion)) {
+            return Response::error('This criterion cannot be found.');
         }
 
-        return Response::structured($task->toObfuscatedArray());
+        return Response::structured($criterion->toObfuscatedArray());
     }
 
     /**
@@ -53,7 +53,7 @@ class TaskGetTool extends Tool
         return [
 
             'id' => $schema->string()
-                ->description('The opaque task ID from a specification read, create or changes tool.')
+                ->description('The opaque criterion ID from a specification read, create or changes tool.')
                 ->required(),
 
 

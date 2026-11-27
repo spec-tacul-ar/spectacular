@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Mcp\Tools\Tasks;
+namespace App\Mcp\Tools\Criteria;
 
-use App\Models\Task;
+use App\Models\Criterion;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -13,9 +13,9 @@ use Laravel\Mcp\Server\Tool;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
-#[Name('task-get-history')]
-#[Description('Returns task revisions, optionally restricted to entries strictly after an ISO 8601 timestamp. History entries contain previous field values, timestamp, author account and AI flag. Use project-list-accounts to attribute authors. This tool is read-only.')]
-class TaskGetHistoryTool extends Tool
+#[Name('criterion-get-history')]
+#[Description('Returns criterion revisions, optionally restricted to entries strictly after an ISO 8601 timestamp. History entries contain previous field values, timestamp, author account and AI flag. Use project-list-accounts to attribute authors. This tool is read-only.')]
+class CriterionGetHistoryTool extends Tool
 {
     public function handle(Request $request): Response|ResponseFactory
     {
@@ -24,22 +24,22 @@ class TaskGetHistoryTool extends Tool
             'since' => ['nullable', 'date', 'before_or_equal:now'],
         ]);
 
-        $task = (new Task())->resolveSoftDeletableRouteBinding($validated['id']);
+        $criterion = (new Criterion())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$task || !$request->user()->can('view', $task)) {
-            return Response::error('This task cannot be found.');
+        if (!$criterion || !$request->user()->can('view', $criterion)) {
+            return Response::error('This criterion cannot be found.');
         }
 
         return Response::structured([
-            'id' => $task->sqid,
-            'history' => $task->getHistory($validated['since'] ?? null),
+            'id' => $criterion->sqid,
+            'history' => $criterion->getHistory($validated['since'] ?? null),
         ]);
     }
 
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->string()->description('The opaque task ID.')->required(),
+            'id' => $schema->string()->description('The opaque criterion ID.')->required(),
             'since' => $schema->string()->description('Optional ISO 8601 timestamp, no later than now; return revisions strictly after this time.')->nullable(),
         ];
     }
