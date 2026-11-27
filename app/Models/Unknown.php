@@ -31,7 +31,8 @@ class Unknown extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn($unknown) => $unknown->requirement->trackActivity());
+        static::created(fn($unknown) => $unknown->requirement->trackActivity());
+        static::updated(fn($unknown) => $unknown->requirement->trackActivity());
         static::deleted(fn($unknown) => $unknown->requirement->trackActivity());
     }
 

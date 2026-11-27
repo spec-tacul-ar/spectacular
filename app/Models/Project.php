@@ -37,7 +37,8 @@ class Project extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn($requirement) => $requirement->trackActivity());
+        static::created(fn($project) => $project->trackActivity());
+        static::updated(fn($project) => $project->trackActivity());
 
         static::deleting(function ($project) {
             $project->comments->each->delete();

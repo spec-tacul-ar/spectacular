@@ -29,7 +29,8 @@ class Assignment extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn($assignment) => $assignment->requirement->trackActivity());
+        static::created(fn($assignment) => $assignment->requirement->trackActivity());
+        static::updated(fn($assignment) => $assignment->requirement->trackActivity());
         static::deleted(fn($assignment) => $assignment->requirement->trackActivity());
     }
 

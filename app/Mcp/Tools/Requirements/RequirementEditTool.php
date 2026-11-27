@@ -22,6 +22,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('requirement-edit')]
 #[Description(
     'Edits only supplied user-story fields; existing assignments, tasks and unknowns remain in place. '
+    . 'To move a requirement, provide feature_id for a feature in the same specification. '
+    . 'Moving clears its display weight; use requirement-reorder to set its position in the destination. '
     . 'Read the current requirement first. '
     . 'name is only the action phrase; actor assignments generate its title. '
     . 'Use source to preserve traceable provenance, blocked_reason for concrete obstacles and is_draft for tentative scope. '
@@ -69,7 +71,7 @@ class RequirementEditTool extends Tool
     {
         return [
             'id' => $schema->string()->description('Opaque ID of the current requirement from a read tool.')->required(),
-            'feature_id' => $schema->string()->description('Destination feature ID within the same specification.'),
+            'feature_id' => $schema->string()->description('Move the requirement to this feature in the same specification; its display weight is cleared.'),
             'name' => $schema->string()->description('Only the action phrase, e.g. take orders; up to 250 characters. Never include Waiters can: actor assignments generate the full title. Keep the behaviour small enough to implement in about a day.'),
             'description' => $schema->string()->nullable()->description('Observable behaviour, interactions, acceptance criteria, motivation and explicit exclusions. Preserve established facts and record unresolved questions as unknowns. Provide HTML, limited to 10000 characters. On edits this replaces the entire description; include existing content you want to retain. Null clears it.'),
             'source' => $schema->string()->nullable()->description('Traceable provenance, e.g. Project kickoff meeting or Email from Jane, 14 Jan 2026; up to 250 characters. Preserve earlier provenance when adding more. Null clears it.'),
