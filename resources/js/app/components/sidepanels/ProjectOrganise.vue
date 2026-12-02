@@ -1,6 +1,6 @@
 <template>
     <SidepanelLayout help="/docs/projects#organising">
-        <template #buttons>
+        <template v-if="actors.length || features.length" #buttons>
             <SpinnerButton type="submit" class="btn btn-primary" :loading="is_waiting" @click="submit">Save</SpinnerButton>
         </template>
 
@@ -9,8 +9,12 @@
 
             <p class="mb-4">Here you can reorganise the items in your specification.</p>
 
+            <p v-if="!actors.length && !features.length" class="mb-4 text-gray-500 dark:text-gray-400">There is nothing to rearrange yet. Add users or features to your project first.</p>
+
             <fieldset class="mb-4">
                 <legend class="text-xl mb-2">Users</legend>
+
+                <p v-if="!actors.length" class="italic text-gray-400 dark:text-gray-500">No user roles defined.</p>
 
                 <Draggable 
                     v-model="actors" 
@@ -35,6 +39,8 @@
             <fieldset class="mb-4">
                 <legend class="text-xl mb-2">Features and requirements</legend>
 
+                <p v-if="!features.length" class="italic text-gray-400 dark:text-gray-500">No features yet.</p>
+
                 <Draggable
                     v-model="features"
                     group="features" 
@@ -57,6 +63,8 @@
                                 </button>
                             </div>
                             <div :class="expanded.includes(element.id) ? '' : 'hidden'">
+                                <p v-if="!element.requirements.length" class="px-3 py-2 italic text-gray-400 dark:text-gray-500">No requirements yet.</p>
+
                                 <Draggable
                                     v-model="element.requirements" 
                                     group="requirements" 

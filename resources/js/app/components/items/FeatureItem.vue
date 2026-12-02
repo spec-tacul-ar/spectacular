@@ -1,6 +1,6 @@
 <template>
     <section
-        v-if="!is_filtered && !is_empty"
+        v-if="!feature.is_filtered"
         :id="'feature_' + feature.id"
         class="mb-4 bg-white p-8 py-4 shadow rounded-3xl print:p-0 print:shadow-none outline-2 duration-500 dark:bg-gray-900"
         :class="is_active || highlight ? 'outline-offset-3 outline-gray-800 dark:outline-gray-200' : 'outline-transparent'">
@@ -13,6 +13,13 @@
         <p class="italic text-gray-400 mb-4 dark:text-gray-500" v-else>{{ $t('No description', feature.project.locale) }}</p>
 
         <div class="space-y-8 mt-6">
+            <p v-if="feature.requirements.isEmpty()" class="italic text-gray-400 dark:text-gray-500">{{ $t('No requirements yet', feature.project.locale) }}</p>
+
+            <div v-else-if="requirements.isEmpty()" class="flex flex-wrap items-center gap-4 print:hidden" role="status">
+                <p class="text-gray-500 dark:text-gray-400">{{ $t('No requirements match your filters.', feature.project.locale) }}</p>
+                <button type="button" class="btn btn-primary-outline btn-sm" @click="feature.project.filters.clearAll()">Clear filters</button>
+            </div>
+
             <RequirementItem :requirement="requirement" v-for="requirement in requirements" :key="requirement.id" />
         </div>
     </section>
@@ -36,17 +43,8 @@ export default {
         is_active() {
             return this.$route.params.feature_id === this.feature.id;
         },
-        is_filtered() {
-            return this.feature.project.filters.has_features
-                && this.feature.project.filters.features.includes(this.feature.id) === this.feature.project.filters.exclude_features;
-        },
-        is_empty() {
-            return this.feature.project.filters.hide_empty_features
-                && this.feature.requirements.isNotEmpty()
-                && this.feature.requirements.every(requirement => requirement.is_filtered);
-        },
         requirements() {
-            return this.feature.requirements.sortBy('id').sortBy('weight');
+            return this.feature.requirements.filter(requirement => !requirement.is_filtered).sortBy('id').sortBy('weight');
         },
     },
     data() {

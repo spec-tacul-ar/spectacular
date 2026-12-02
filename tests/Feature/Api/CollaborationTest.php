@@ -417,7 +417,7 @@ class CollaborationTest extends TestCase
             ->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $projectInvitation->sqid)
             ->assertJsonPath('data.0.project_name', $project->name)
-            ->assertJsonMissingPath('data.0.account_name');
+            ->assertJsonPath('data.0.account_name', $owner->name);
 
         $this->actingAsAccount($outsider);
 

@@ -20,7 +20,7 @@
                 </span>
             </div>
 
-            <p class="text-sm text-gray-500 mt-2 dark:text-gray-400">Invited by {{ invitation.account_name }} {{ created_at }} ago</p>
+            <p class="text-sm text-gray-500 mt-2 dark:text-gray-400"><template v-if="invitation.account_name">Invited by {{ invitation.account_name }}</template><template v-else>Invited</template> {{ created_at }} ago</p>
         </div>
     </div>
 </template>

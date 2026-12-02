@@ -35,21 +35,7 @@ export default {
     },
     computed: {
         features() {
-            const filters = this.project.filters;
-            const features = this.project.features.sortBy('weight');
-
-            if (!filters.hide_empty_features) {
-                return features;
-            }
-
-            return features.filter(feature => {
-                if (filters.has_features && filters.features.includes(feature.id) === filters.exclude_features) {
-                    return false;
-                }
-
-                return feature.requirements.isEmpty()
-                    || feature.requirements.some(requirement => !requirement.is_filtered);
-            });
+            return this.project.features.filter(feature => !feature.is_filtered).sortBy('weight');
         },
     },
     methods: {

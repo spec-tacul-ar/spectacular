@@ -14,6 +14,18 @@ export default class Feature extends Model {
         return this.requirements.some(requirement => requirement.has_criteria);
     }
 
+    get is_filtered() {
+        const filters = this.project.filters;
+
+        if (filters.has_features && filters.features.includes(this.id) === filters.exclude_features) {
+            return true;
+        }
+
+        return filters.hide_empty_features
+            && this.requirements.isNotEmpty()
+            && this.requirements.every(requirement => requirement.is_filtered);
+    }
+
     get project() {
         return this.constructor.repository('projects').find(this.project_id);
     }

@@ -32,6 +32,11 @@
                 <IconSet name="trash" />
             </button>
         </div>
+
+        <div v-else-if="project.my_role === 'viewer'" class="flex items-center gap-3 border border-gray-300 bg-gray-100 text-gray-700 rounded-lg p-4 mb-8 print:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+            <IconSet name="info" class="size-5 shrink-0" />
+            <p>You have view-only access to this project. You can leave feedback.</p>
+        </div>
         
         <section id="introduction" class="mb-8">
             <div class="flex flex-wrap md:flex-nowrap items-center mb-8 sm:pl-8 print:pl-0">
@@ -53,7 +58,7 @@
             </div>
 
             <div class="bg-white p-8 shadow rounded-3xl print:p-0 print:shadow-none space-y-4 dark:bg-gray-900">
-                <p v-if="actors.isEmpty()" class="italic text-gray-400 dark:text-gray-500">{{ $t('No users', project.locale) }}</p>
+                <p v-if="actors.isEmpty()" class="italic text-gray-400 dark:text-gray-500">{{ $t('No user roles defined', project.locale) }}</p>
                 <ActorItem :actor="actor" v-for="actor in actors" :key="actor.id" />
             </div>
         </section>
@@ -65,7 +70,17 @@
                 <RouterLink v-if="project.can_write" :to="{ name: 'projects.features.create' }" class="btn btn-primary"><IconSet name="plus-lg" /> Add feature</RouterLink>
             </div>
 
-            <FeatureItem :feature="feature" v-for="feature in features" :key="feature.id" />
+            <div v-if="features.isEmpty()" class="bg-white p-8 shadow rounded-3xl print:p-0 print:shadow-none dark:bg-gray-900">
+                <p class="italic text-gray-400 dark:text-gray-500">{{ $t('No features yet', project.locale) }}</p>
+                <p v-if="project.can_write" class="mt-2 text-gray-500 print:hidden dark:text-gray-400">Add a feature to start grouping your requirements.</p>
+            </div>
+
+            <div v-else-if="visible_features.isEmpty()" class="bg-white p-8 shadow rounded-3xl print:hidden dark:bg-gray-900" role="status">
+                <p class="text-gray-500 mb-4 dark:text-gray-400">{{ $t('No features or requirements match your filters.', project.locale) }}</p>
+                <button type="button" class="btn btn-primary-outline" @click="project.filters.clearAll()">Clear filters</button>
+            </div>
+
+            <FeatureItem :feature="feature" v-for="feature in visible_features" :key="feature.id" />
         </section>
     </DefaultLayout>
 </template>
@@ -110,6 +125,9 @@ export default {
         },
         actors() {
             return this.project.actors.sortBy('id').sortBy('weight');
+        },
+        visible_features() {
+            return this.features.filter(feature => !feature.is_filtered);
         },
     },
     data() {

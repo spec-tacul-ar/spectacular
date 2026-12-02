@@ -58,6 +58,10 @@
                 <button type="submit" class="btn btn-primary mt-2">Invite</button>
             </form>
 
+            <LoadingSpinner v-if="is_loading" label="Loading invitations" />
+
+            <p v-else-if="has_loaded_invitations && invitations.isEmpty()" class="text-center text-gray-400 dark:text-gray-500">No pending invitations.</p>
+
             <div class="divide-y divide-gray-200 dark:divide-gray-800">
                 <div v-for="invitation in invitations" :key="invitation.id" class="flex items-center gap-2 py-4">
                     <div class="mr-auto">
@@ -66,7 +70,7 @@
                             <span class="border bg-gray-200 text-sm rounded leading-none px-2 py-1 dark:border-gray-700 dark:bg-gray-800">{{ invitation.role_name }}</span>
                         </div>
 
-                        <p class="text-sm text-gray-400 dark:text-gray-500">Invited by {{ invitation.account_name }}</p>
+                        <p v-if="invitation.account_name" class="text-sm text-gray-400 dark:text-gray-500">Invited by {{ invitation.account_name }}</p>
                     </div>
 
                     <button type="button" class="btn btn-sm btn-danger-outline" @click="removeInvitation(invitation)"><IconSet name="x-lg" class="size-4" /></button>
@@ -85,6 +89,7 @@ import FormInput from '@/components/forms/FormInput.vue';
 import FormOptions from '@/components/forms/FormOptions.vue';
 import IconSet from '@/components/IconSet.vue';
 import KeyboardShortcuts from '@/mixins/KeyboardShortcuts';
+import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import Model from '@/stores/Model.js';
 import SidepanelLayout from '@/components/layouts/SidepanelLayout.vue';
 import Tooltip from '@/components/Tooltip.vue';
@@ -98,6 +103,7 @@ export default {
         FormInput,
         FormOptions,
         IconSet,
+        LoadingSpinner,
         SidepanelLayout,
         Tooltip,
     },
@@ -136,6 +142,8 @@ export default {
                 email: null,
                 role: null,
             },
+            has_loaded_invitations: false,
+            is_loading: false,
             is_saving: false,
             is_removing: false,
             roles: [
@@ -217,8 +225,13 @@ export default {
             .then((result) => Collaboration.repository().saveMany(result.data));
 
         if (this.project.can_manage) {
+            this.is_loading = true;
+
             this.api.get('invitations', { query: { project_id: this.project_id } })
-                .then((result) => Invitation.repository().saveMany(result.data))
+                .then((result) => {
+                    Invitation.repository().saveMany(result.data);
+                    this.has_loaded_invitations = true;
+                })
                 .finally(() => this.is_loading = false);
         }
     },

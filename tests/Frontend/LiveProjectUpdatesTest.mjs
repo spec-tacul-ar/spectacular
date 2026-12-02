@@ -105,6 +105,58 @@ try {
         assert.equal(Model.repository('projects').find('project').features.count(), 0);
     });
 
+    await test('feature visibility distinguishes empty features from filtered requirements and follows saved items', () => {
+        seed();
+        const project = Model.repository('projects').find('project');
+        const feature = Model.repository('features').find('orders');
+        Model.repository('features').save({ id: 'empty', project_id: 'project', name: 'Empty' });
+        const empty_feature = Model.repository('features').find('empty');
+
+        project.filters.setFilter('statuses', 'draft', true);
+        assert.equal(feature.is_filtered, false);
+
+        project.filters.hide_empty_features = true;
+        assert.equal(feature.is_filtered, true);
+        assert.equal(empty_feature.is_filtered, false);
+
+        Model.repository('requirements').save({ id: 'take-orders', is_draft: true });
+        assert.equal(feature.is_filtered, false);
+
+        Model.repository('requirements').save({ id: 'take-orders', is_draft: false });
+        assert.equal(feature.is_filtered, true);
+
+        Model.repository('requirements').delete('take-orders');
+        assert.equal(feature.is_filtered, false);
+    });
+
+    await test('feature selection filters reset along with requirement filters', () => {
+        seed();
+        const project = Model.repository('projects').find('project');
+        const feature = Model.repository('features').find('orders');
+        Model.repository('features').save({ id: 'menu', project_id: 'project', name: 'Menu' });
+        const menu = Model.repository('features').find('menu');
+
+        project.filters.toggleFeature('menu');
+        assert.equal(feature.is_filtered, true);
+        assert.equal(menu.is_filtered, false);
+
+        project.filters.toggleFeatureMode();
+        assert.equal(feature.is_filtered, false);
+        assert.equal(menu.is_filtered, true);
+
+        project.filters.setFilter('statuses', 'draft', true);
+        project.filters.setFilter('actors', 'waiters', false);
+        project.filters.hide_empty_features = true;
+        assert.equal(feature.is_filtered, true);
+
+        project.filters.clearAll();
+        assert.equal(feature.is_filtered, false);
+        assert.equal(menu.is_filtered, false);
+        assert.equal(project.filters.has_filters, false);
+        assert.equal(project.filters.hide_empty_features, false);
+        assert.equal(Model.repository('requirements').find('take-orders').is_filtered, false);
+    });
+
     await test('real MCP deletion events keep empty items and cascades removed', async () => {
         const fixture = path.join(temporary, 'deletion-events.json');
         await promisify(execFile)('php', [

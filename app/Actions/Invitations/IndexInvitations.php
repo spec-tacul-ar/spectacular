@@ -38,7 +38,7 @@ class IndexInvitations
                     ->with('account'),
                 fn($query) => $query
                     ->where('email', $email)
-                    ->with('project'),
+                    ->with(['account', 'project']),
             )
             ->get();
     }

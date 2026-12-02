@@ -1,6 +1,6 @@
 <template>
     <div
-        class="relative flex flex-wrap gap-4 transition-all duration-500"
+        class="relative isolate flex flex-wrap gap-4 transition-all duration-500"
         :class="project.archived_at ? 'items-center px-4 py-3' : 'items-start p-4'">
 
         <div>
