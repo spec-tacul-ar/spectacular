@@ -199,6 +199,12 @@ function buildRouter(base) {
 
                     // Requirements
                     {
+                        name: 'projects.requirements.clone',
+                        path: 'requirements/:source_requirement_id/clone',
+                        meta: { title: 'Create requirement' },
+                        components: { sidepanel: RequirementForm },
+                        props: true,
+                    }, {
                         name: 'projects.requirements.create',
                         path: 'requirements/create',
                         meta: { title: 'Create requirement' },

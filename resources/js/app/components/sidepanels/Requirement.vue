@@ -1,5 +1,5 @@
 <template>
-    <SidepanelLayout help="/docs/requirements">
+    <SidepanelLayout v-if="!source_requirement_id || source_requirement" help="/docs/requirements">
         <template #toolbar>
             <button v-if="requirement_id" type="button" class="hidden sm:block p-2" @click="scrollToRequirement()">
                 <IconSet name="scroll-to" class="size-6" />
@@ -186,7 +186,7 @@
                 </div>
 
                 <div class="space-y-2">
-                    <div class="flex items-center gap-2" v-for="(unknown, index) in form.unknowns" :key="unknown.id">
+                    <div class="flex items-center gap-2" v-for="(unknown, index) in form.unknowns" :key="unknown.id ?? unknown._key">
                         <div class="w-full">
                             <FormInput type="text" :id="elementId('unknown_name_' + index)" v-model="unknown.name" required />
                         </div>
@@ -230,11 +230,17 @@ import Unknown from '@/stores/models/Unknown';
 import { useAlertsStore } from '@/stores';
 import { inject } from 'vue';
 import { nanoid } from 'nanoid';
+import { useRouter } from 'vue-router';
 
 export default {
     inject: ['api'],
     beforeRouteLeave() {
         return !this.is_dirty || this.confirmClose();
+    },
+    beforeRouteUpdate(to, from) {
+        if (this.source_requirement_id && to.path !== from.path) {
+            return !this.is_dirty || this.confirmClose();
+        }
     },
     components: {
         Draggable,
@@ -274,19 +280,25 @@ export default {
         }
     },
     data() {
+        const source = this.requirement ?? this.source_requirement;
+
         const data = {
             add_another: false,
             form: {
-                actor_ids: this.requirement ? this.requirement.assignments.all().map(assignment => assignment.actor_id) : [],
-                blocked_reason: this.requirement?.blocked_reason,
-                description: this.requirement?.description,
-                feature_id: this.requirement?.feature_id ?? this.feature_id ?? null,
-                is_blocked: this.requirement?.is_blocked,
-                is_draft: this.requirement?.is_draft ?? false,
-                name: this.requirement?.name,
-                unknowns: this.requirement ? this.requirement.unknowns.all().map(unknown => ({ ...unknown })) : [],
-                source: this.requirement?.source,
-                criteria: this.requirement ? this.requirement.criteria.all().map((criterion) => ({ ...criterion })).sort((a, b) => (a.weight > b.weight) ? 1 : -1) : [],
+                actor_ids: source?.assignments.pluck('actor_id').all() ?? [],
+                blocked_reason: source?.blocked_reason,
+                criteria: source?.criteria.sortBy('weight').all().map(({ id, is_complete, name }) => this.requirement
+                    ? { id, is_complete, name }
+                    : { _key: nanoid(), is_complete, name }) ?? [],
+                description: source?.description,
+                feature_id: source?.feature_id ?? this.feature_id ?? null,
+                is_blocked: source?.is_blocked,
+                is_draft: source?.is_draft ?? false,
+                name: source?.name,
+                source: source?.source,
+                unknowns: source?.unknowns.all().map(({ id, name }) => this.requirement
+                    ? { id, name }
+                    : { _key: nanoid(), name }) ?? [],
             },
             deleted_unknown_id: [],
             deleted_criterion_ids: [],
@@ -294,7 +306,7 @@ export default {
             is_waiting: false
         };
 
-        if (!this.requirement && this.project.actors.count() === 1) {
+        if (!source && this.project.actors.count() === 1) {
             data.form.actor_ids.push(this.project.actors.first().id);
         }
 
@@ -302,7 +314,7 @@ export default {
     },
     methods: {
         addUnknown() {
-            this.form.unknowns.push({'name': ''});
+            this.form.unknowns.push({'_key': nanoid(), 'name': ''});
         },
         addCriterion() {
             this.form.criteria.push({'_key': nanoid(), 'name': '', 'is_complete': false});
@@ -332,6 +344,7 @@ export default {
             const data = {
                 ...this.form,
                 criteria: this.form.criteria.map(({ id, name, is_complete }, weight) => ({ id, name, is_complete, weight })),
+                unknowns: this.form.unknowns.map(({ id, name }) => ({ id, name })),
             };
 
             if (!data.is_blocked) {
@@ -405,9 +418,14 @@ export default {
             'type': String,
             'required': true,
         },
+        'source_requirement_id': {
+            'type': String,
+            'required': false,
+        },
     },
     async setup(props) {
         const api = inject('api');
+        const router = useRouter();
         const repository = Requirement.repository();
         const projects = Requirement.repository('projects');
         
@@ -423,10 +441,19 @@ export default {
             }
         }
 
-        return {
-            requirement,
-            project: projects.find(props.project_id),
-        };
+        const project = projects.find(props.project_id);
+
+        let source_requirement = props.source_requirement_id ? repository.find(props.source_requirement_id) : null;
+
+        if (props.source_requirement_id && (!project.can_write || source_requirement?.feature?.project_id !== project.id)) {
+            source_requirement = null; // Keeps the form hidden even if the redirect is cancelled.
+
+            useAlertsStore().push('This requirement is unavailable to clone.', 'warning');
+
+            await router.replace({ name: 'projects.show', params: { project_id: project.id } });
+        }
+
+        return { project, requirement, source_requirement };
     },
 };
 </script>
