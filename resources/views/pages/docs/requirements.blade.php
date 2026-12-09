@@ -102,7 +102,7 @@
             </x-slot:bad>
         </x-docs.examples>
 
-        <h4>Is complete</h4>
+        <h4>Is ready</h4>
 
         <p>Check this box when a criterion has been satisfied. Criterion completion helps track outcomes within a requirement, but does not automatically complete the requirement itself.</p>
 

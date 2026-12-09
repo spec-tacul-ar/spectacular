@@ -40,9 +40,8 @@
                 <p v-if="requirement.source" class="px-4"><strong>{{ $t('Source', project.locale) }}:</strong> {{ requirement.source }}</p>
             </div>
 
-            <div v-if="requirement.criteria.isNotEmpty()" class="border-t border-gray-200 dark:border-gray-800">
-                <h2 class="bg-white px-4 pt-4 font-semibold dark:bg-gray-900">{{ $t('Acceptance Criteria', project.locale) }}</h2>
-                <ul class="divide-y divide-gray-200 dark:divide-gray-800">
+            <div v-if="requirement.criteria.isNotEmpty()">
+                <ul class="border-t border-gray-200 divide-y divide-gray-200 dark:border-gray-800 dark:divide-gray-800">
                     <CriterionItem :criterion="criterion" v-for="criterion in requirement.criteria.sortBy('weight')" :key="criterion.id" />
                 </ul>
             </div>

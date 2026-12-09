@@ -155,7 +155,7 @@
                                     </FormInput>
                                 </div>
                                 <div>
-                                    <FormInput type="checkbox" label="Acceptance criterion is complete" :id="elementId('criterion_is_complete_' + index)" v-model="element.is_complete" />
+                                    <FormInput type="checkbox" label="Is ready" :id="elementId('criterion_is_complete_' + index)" v-model="element.is_complete" />
                                 </div>
                             </div>
                         </div>
