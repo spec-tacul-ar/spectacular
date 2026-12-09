@@ -17,7 +17,7 @@
         <p>Editors can view and edit the specification. Developers are a good fit for this role as it lets them update progress, block requirements and create unknowns.</p>
 
         <h3>Viewers</h3>
-        <p>Viewers can read the project and leave feedback. Use this role for stakeholders, reviewers, or clients who should participate without changing the specification directly.</p>
+        <p>Viewers can read the project. Use this role for stakeholders, reviewers, or clients who need access without changing the specification.</p>
 
         <h2 id="invitations">Invitations</h2>
 
@@ -35,5 +35,4 @@
         <p>This feature is disabled by default for self-hosted installations. To enable it, configure a broadcast driver and queue worker for your environment. Laravel documents the available drivers and required setup in its <a href="https://laravel.com/docs/13.x/broadcasting">broadcasting guide</a>.</p>
     </article>
 
-    <x-docs.next-link href="/docs/feedback">Feedback</x-docs.next-link>
 </x-layout.docs>

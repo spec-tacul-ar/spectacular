@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Comment;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -54,20 +53,6 @@ class NestedResourcesTest extends TestCase
         $this->attachCollaboration($editor, $project, Role::EDITOR);
         $this->attachCollaboration($viewer, $project, Role::VIEWER);
 
-        $featureComment = Comment::factory()
-            ->for($editor, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $feature->id,
-                'commentable_type' => 'feature',
-            ]);
-        $requirementComment = Comment::factory()
-            ->for($editor, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $requirement->id,
-                'commentable_type' => 'requirement',
-            ]);
 
         $this->actingAsAccount($editor);
         $this->postJson('/api/features', [
@@ -110,8 +95,6 @@ class NestedResourcesTest extends TestCase
 
         $this->postJson('/api/features/' . $feature->sqid . '/delete')->assertNoContent();
         $this->assertSoftDeleted('features', ['id' => $feature->id]);
-        $this->assertDatabaseMissing('comments', ['id' => $featureComment->id]);
-        $this->assertDatabaseMissing('comments', ['id' => $requirementComment->id]);
     }
 
     public function test_actors_endpoints_require_project_edit_access(): void
@@ -419,13 +402,6 @@ class NestedResourcesTest extends TestCase
         $this->attachCollaboration($editor, $project, Role::EDITOR);
         $this->attachCollaboration($viewer, $project, Role::VIEWER);
 
-        $comment = Comment::factory()
-            ->for($editor, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $requirement->id,
-                'commentable_type' => 'requirement',
-            ]);
 
         $this->actingAsAccount($viewer);
         $this->postJson('/api/requirements/' . $requirement->sqid . '/append', [
@@ -500,7 +476,6 @@ class NestedResourcesTest extends TestCase
 
         $this->postJson('/api/requirements/' . $requirement->sqid . '/delete')->assertNoContent();
         $this->assertSoftDeleted('requirements', ['id' => $requirement->id]);
-        $this->assertDatabaseMissing('comments', ['id' => $comment->id]);
     }
 
     public function test_criteria_edit_and_delete_endpoints_require_project_edit_access(): void

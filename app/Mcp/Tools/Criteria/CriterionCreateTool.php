@@ -26,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'is_complete tracks whether this condition is met and never completes the requirement. '
     . 'Changes can invalidate parent completion. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class CriterionCreateTool extends Tool
 {

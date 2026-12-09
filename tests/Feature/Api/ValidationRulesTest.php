@@ -5,10 +5,8 @@ namespace Tests\Feature\Api;
 use App\Enums\Role;
 use App\Models\Account;
 use App\Models\Actor;
-use App\Models\Feature;
 use App\Models\Invitation;
 use App\Models\Project;
-use App\Models\Requirement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\Concerns\BuildsApiFixtures;
@@ -76,68 +74,6 @@ class ValidationRulesTest extends TestCase
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');
-    }
-
-    public function test_comments_can_target_requirements_in_the_same_project(): void
-    {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
-        $this->actingAsAccount($fixture['account']);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $fixture['requirement']->sqid,
-            'commentable_type' => 'requirement',
-            'message' => 'Requirement comment',
-            'project_id' => $fixture['project']->sqid,
-        ])->assertCreated();
-
-        $this->assertDatabaseHas('comments', [
-            'account_id' => $fixture['account']->id,
-            'commentable_id' => $fixture['requirement']->id,
-            'commentable_type' => 'requirement',
-            'project_id' => $fixture['project']->id,
-        ]);
-    }
-
-    public function test_comments_reject_commentables_from_other_projects(): void
-    {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
-        $otherProject = Project::factory()->create();
-        $otherFeature = Feature::factory()->for($otherProject)->create();
-        $otherRequirement = Requirement::factory()->for($otherFeature)->create();
-
-        $this->actingAsAccount($fixture['account']);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $otherFeature->sqid,
-            'commentable_type' => 'feature',
-            'message' => 'Wrong project feature',
-            'project_id' => $fixture['project']->sqid,
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('commentable_id');
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $otherRequirement->sqid,
-            'commentable_type' => 'requirement',
-            'message' => 'Wrong project requirement',
-            'project_id' => $fixture['project']->sqid,
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('commentable_id');
-    }
-
-    public function test_comments_reject_commentable_ids_without_a_commentable_type(): void
-    {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
-        $this->actingAsAccount($fixture['account']);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $fixture['feature']->sqid,
-            'message' => 'Missing type',
-            'project_id' => $fixture['project']->sqid,
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('commentable_id');
     }
 
     public function test_requirement_actor_ids_must_belong_to_the_same_project_feature_relation(): void

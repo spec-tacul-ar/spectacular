@@ -41,7 +41,6 @@ class Project extends Model
         static::updated(fn($project) => $project->trackActivity());
 
         static::deleting(function ($project) {
-            $project->comments->each->delete();
             $project->collaborations->each->delete();
             $project->features()->withTrashed()->get()->each->forceDelete();
             $project->invitations->each->delete();
@@ -66,11 +65,6 @@ class Project extends Model
     public function assignments()
     {
         return $this->hasManyThrough(Assignment::class, Actor::class);
-    }
-
-    public function comments()
-    {
-        return $this->hasMany(Comment::class);
     }
 
     public function collaborations()

@@ -10,7 +10,6 @@ import PasswordRequest from '@/components/pages/PasswordRequest.vue';
 import PasswordReset from '@/components/pages/PasswordReset.vue';
 import ProjectCreate from '@/components/pages/ProjectCreate.vue';
 import ProjectEdit from '@/components/sidepanels/ProjectEdit.vue';
-import ProjectFeedback from '@/components/sidepanels/ProjectFeedback.vue';
 import ProjectOrganise from '@/components/sidepanels/ProjectOrganise.vue';
 import ProjectPeople from '@/components/sidepanels/ProjectPeople.vue';
 import ProjectShow from '@/components/pages/ProjectShow.vue';
@@ -142,12 +141,6 @@ function buildRouter(base) {
                         components: { sidepanel: ProjectOrganise },
                         props: true,
                     }, {
-                        name: 'projects.feedback',
-                        path: 'feedback',
-                        meta: { title: 'Feedback' },
-                        components: { sidepanel: ProjectFeedback },
-                        props: true,
-                    }, {
                         name: 'projects.people',
                         path: 'people',
                         meta: { title: 'People' },
@@ -189,12 +182,6 @@ function buildRouter(base) {
                         meta: { title: 'Create requirement' },
                         components: { sidepanel: RequirementForm },
                         props: true,
-                    }, {
-                        name: 'projects.features.feedback',
-                        path: 'features/:feature_id/feedback',
-                        meta: { title: 'Feedback' },
-                        components: { sidepanel: ProjectFeedback },
-                        props: true,
                     },
 
                     // Requirements
@@ -215,12 +202,6 @@ function buildRouter(base) {
                         path: 'requirements/:requirement_id/edit',
                         meta: { title: 'Edit requirement' },
                         components: { sidepanel: RequirementForm },
-                        props: true,
-                    }, {
-                        name: 'projects.requirements.feedback',
-                        path: 'requirements/:requirement_id/feedback',
-                        meta: { title: 'Feedback' },
-                        components: { sidepanel: ProjectFeedback },
                         props: true,
                     },
                 ],

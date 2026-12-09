@@ -770,28 +770,6 @@ class AccountProjectsTest extends TestCase
         $this->assertNotNull($project->fresh()->archived_at);
     }
 
-    public function test_projects_readmark_endpoint_marks_projects_as_read_for_collaborations_and_forbids_outsiders(): void
-    {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
-
-        $this->actingAsAccount($fixture['account']);
-
-        $response = $this->postJson('/api/projects/' . $fixture['project']->getRouteKey() . '/readmark');
-
-        $response->assertOk();
-        $this->assertNotNull($response->json('data'));
-        $this->assertDatabaseHas('collaborations', [
-            'account_id' => $fixture['account']->id,
-            'project_id' => $fixture['project']->id,
-        ]);
-        $this->assertNotNull($fixture['collaboration']->fresh()->read_at);
-
-        $outsider = Account::factory()->create();
-        $this->actingAsAccount($outsider);
-
-        $this->postJson('/api/projects/' . $fixture['project']->getRouteKey() . '/readmark')->assertNotFound();
-    }
-
     public function test_fetching_project_changes_uses_the_project_from_the_url(): void
     {
         $this->travelTo('2026-01-01 00:00:00');

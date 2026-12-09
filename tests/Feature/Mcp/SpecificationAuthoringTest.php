@@ -20,7 +20,6 @@ use App\Mcp\Tools\Criteria\CriterionEditTool;
 use App\Mcp\Tools\Unknowns\UnknownResolveTool;
 use App\Models\Account;
 use App\Models\Actor;
-use App\Models\Comment;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -393,13 +392,10 @@ class SpecificationAuthoringTest extends TestCase
         $this->assertSame(1, $fixture['requirement']->criteria()->count());
     }
 
-    public function test_removals_retain_feedback_and_history_and_are_visible_in_deltas(): void
+    public function test_removals_retain_history_and_are_visible_in_deltas(): void
     {
         $this->travelTo('2026-01-01 00:00:00');
         $fixture = $this->createProjectFixture();
-        $comments = collect([$fixture['feature'], $fixture['requirement']])->map(fn($item) => Comment::factory()->for($fixture['account'])->for($fixture['project'])->create([
-            'commentable_type' => $item->getMorphClass(), 'commentable_id' => $item->id,
-        ]));
         $since = now()->toISOString();
         $this->travel(1)->minutes();
         $server = SpecificationsServer::actingAs($fixture['account']);
@@ -410,9 +406,6 @@ class SpecificationAuthoringTest extends TestCase
             $this->assertSoftDeleted($fixture[$key]);
             $item = $fixture[$key]->newQuery()->withTrashed()->withHistory()->findOrFail($fixture[$key]->id);
             $this->assertTrue($item->history->last()['is_ai']);
-        }
-        foreach ($comments as $comment) {
-            $this->assertDatabaseHas('comments', ['id' => $comment->id]);
         }
         $server->tool(ProjectGetChangesTool::class, ['id' => $fixture['project']->sqid, 'since' => $since])
             ->assertOk()->assertStructuredContent(fn(AssertableJson $json) => $json->has('features.0.deleted_at')->count('requirements', 0)->count('criteria', 0)->count('unknowns', 0)->etc());

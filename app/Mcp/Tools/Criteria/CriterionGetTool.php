@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Consult the full specification for blockers, unresolved unknowns and product acceptance criteria. '
     . 'Use criterion-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
-    . 'This tool is read-only; it cannot alter the specification, feedback or history.',
+    . 'This tool is read-only; it cannot alter the specification or history.',
 )]
 class CriterionGetTool extends Tool
 {

@@ -24,11 +24,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Soft-deletes a current criterion and records its removal while retaining prior revisions. '
     . 'The parent requirement and its other children remain in place. '
     . 'Removal changes requirement activity and can invalidate completion. '
-    . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class CriterionDeleteTool extends Tool
 {

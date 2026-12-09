@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Next create product user roles with actor-create and capability groups with feature-create. '
     . 'Provide descriptions as HTML, limited to 10000 characters. '
     . 'Any authenticated account can create a specification; subsequent edits require owner/editor access. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class ProjectCreateTool extends Tool
 {
@@ -41,7 +41,7 @@ class ProjectCreateTool extends Tool
         $action = new CreateProject();
 
         $validated = $request->validate($action->rules());
-        
+
         $project = $action->handle($account, $validated);
 
         return Response::structured(['success' => true, 'id' => $project->sqid]);

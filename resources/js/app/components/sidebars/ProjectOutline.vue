@@ -19,7 +19,7 @@
                     <div v-else-if="requirement.unknowns.isNotEmpty()" class="size-2 shrink-0 rounded-full bg-orange-400" title="Has unknowns" role="img" aria-label="Has unknowns"></div>
                     <div v-else class="size-2 shrink-0"></div>
 
-                    <a :href="'#requirement_' + requirement.id" class="text-sm leading-tight" :class="{ 'opacity-75': requirement.is_draft }" @click.prevent="scroll">{{ formatName(requirement.name) }}</a>
+                    <a :href="'#requirement_' + requirement.id" class="text-sm leading-tight" @click.prevent="scroll">{{ formatName(requirement.name) }}</a>
                 </li>
             </ol>
         </li>

@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Do not implement work for a draft parent requirement; consult the full specification for its blockers and unknowns. '
     . 'Use assignment-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
-    . 'This tool is read-only; it cannot alter the specification, feedback or history.',
+    . 'This tool is read-only; it cannot alter the specification or history.',
 )]
 class AssignmentGetTool extends Tool
 {

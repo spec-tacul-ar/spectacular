@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Support\Facades\DB;
 use Znck\Eloquent\Relations\BelongsToThrough;
 use Znck\Eloquent\Traits\BelongsToThrough as HasBelongsToThrough;
@@ -100,10 +99,6 @@ class Requirement extends Model
         });
 
         static::deleting(function ($requirement) {
-            if (!request()->isMcp() || $requirement->isForceDeleting()) {
-                $requirement->comments()->delete();
-            }
-
             $requirement->assignments->each->delete();
             $requirement->criteria->each->delete();
             $requirement->unknowns->each->delete();
@@ -116,7 +111,6 @@ class Requirement extends Model
         });
 
         static::forceDeleting(function ($requirement) {
-            $requirement->comments()->delete();
             $requirement->assignments()->withTrashed()->forceDelete();
             $requirement->criteria()->withTrashed()->forceDelete();
             $requirement->unknowns()->withTrashed()->forceDelete();
@@ -138,11 +132,6 @@ class Requirement extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
-    }
-
-    public function comments(): MorphMany
-    {
-        return $this->morphMany(Comment::class, 'commentable');
     }
 
     public function criteria(): HasMany

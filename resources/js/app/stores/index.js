@@ -3,7 +3,6 @@ import auth from './modules/auth';
 import Actor from './models/Actor';
 import Assignment from './models/Assignment';
 import Collaboration from './models/Collaboration';
-import Comment from './models/Comment';
 import Criterion from './models/Criterion';
 import Feature from './models/Feature';
 import Invitation from './models/Invitation';
@@ -28,7 +27,6 @@ Model.repositories = {
     actors: defineStore('actors', Repository(Actor)),
     assignments: defineStore('assignments', Repository(Assignment)),
     collaborations: defineStore('collaborations', Repository(Collaboration)),
-    comments: defineStore('comments', Repository(Comment)),
     criteria: defineStore('criteria', Repository(Criterion)),
     features: defineStore('features', Repository(Feature)),
     invitations: defineStore('invitations', Repository(Invitation)),

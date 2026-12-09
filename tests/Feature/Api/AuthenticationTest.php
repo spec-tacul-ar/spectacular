@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Comment;
 use App\Models\Invitation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,14 +20,6 @@ class AuthenticationTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
 
-        $comment = Comment::factory()
-            ->for($fixture['account'], 'account')
-            ->for($fixture['project'])
-            ->create([
-                'commentable_id' => $fixture['feature']->id,
-                'commentable_type' => 'feature',
-            ]);
-
         $invitation = Invitation::factory()
             ->for($fixture['account'], 'account')
             ->for($fixture['project'])
@@ -38,7 +29,6 @@ class AuthenticationTest extends TestCase
             ]);
 
         $bindings = [
-            'comment' => $comment->sqid,
             'collaboration' => $fixture['collaboration']->sqid,
             'feature' => $fixture['feature']->sqid,
             'invitation' => $invitation->sqid,
@@ -85,15 +75,7 @@ class AuthenticationTest extends TestCase
             'account.read' => ['GET', '/api/account'],
             'account.edit' => ['POST', '/api/account/edit', ['name' => 'Renamed']],
             'account.delete' => ['POST', '/api/account/delete', ['confirmation' => true]],
-            'comments.add' => ['POST', '/api/comments', [
-                'commentable_id' => '{feature}',
-                'commentable_type' => 'feature',
-                'message' => 'A comment',
-                'project_id' => '{project}',
-            ]],
-            'comments.browse' => ['GET', '/api/comments?project_id={project}'],
             'collaborations.browse' => ['GET', '/api/collaborations?project_id={project}'],
-            'comments.delete' => ['POST', '/api/comments/{comment}/delete'],
             'collaborations.edit' => ['POST', '/api/collaborations/{collaboration}/edit', ['role' => Role::EDITOR->value]],
             'collaborations.delete' => ['POST', '/api/collaborations/{collaboration}/delete'],
             'features.add' => ['POST', '/api/features', [
@@ -120,7 +102,6 @@ class AuthenticationTest extends TestCase
             'projects.organise' => ['POST', '/api/projects/{project}/organise', []],
             'requirements.reorder' => ['POST', '/api/features/{feature}/requirements/reorder', ['requirements' => []]],
             'projects.read' => ['GET', '/api/projects/{project}'],
-            'projects.readmark' => ['POST', '/api/projects/{project}/readmark'],
             'requirements.add' => ['POST', '/api/requirements', [
                 'feature_id' => '{feature}',
                 'name' => 'deliver notifications',

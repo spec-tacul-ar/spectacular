@@ -89,7 +89,7 @@
                 </tr>
                 <tr>
                     <td><code>feature-create</code><br><code>feature-edit</code><br><code>feature-delete</code><br><code>feature-reorder</code></td>
-                    <td>Manages capability groups and their display order. Removing a feature soft-deletes its specification descendants and retains feedback and history.</td>
+                    <td>Manages capability groups and their display order. Removing a feature soft-deletes its specification descendants and retains revisions.</td>
                 </tr>
                 <tr>
                     <td><code>requirement-create</code><br><code>requirement-edit</code><br><code>requirement-delete</code><br><code>requirement-move</code><br><code>requirement-reorder</code></td>
@@ -130,13 +130,13 @@
 
         <p>Agents may author and revise draft requirements when you ask them to write a specification. Drafts still must not be implemented or marked complete as part of development work. Full specification and requirement reads include a state: <code>draft</code>, <code>blocked</code>, <code>open</code>, <code>implemented</code> or <code>complete</code>; draft and blocked take display precedence. Implemented means at least one criterion exists and all criteria are met. Changes are deltas without a derived state, so fetch the requirement again when its current state is needed. Completing criteria does not complete the parent requirement. An agent should mark a requirement complete only when you explicitly instruct it to do so, and it cannot do so while criteria are unmet. Changes to a completed requirement or its related items can make it incomplete again.</p>
 
-        <p>Every edit appends a revision attributed to the authenticated account and marked as an AI change. Removals are soft deletions; prior revisions are retained. Comments and feedback cannot be created, changed or deleted through MCP. Account settings, collaborators, timestamps, permanent references and historical revisions are also outside the write interface. Projects cannot be deleted, and there are no purge, restore or rollback operations through MCP.</p>
+        <p>Every edit appends a revision attributed to the authenticated account and marked as an AI change. Removals are soft deletions; prior revisions are retained. Account settings, collaborators, timestamps, permanent references and historical revisions are also outside the write interface. Projects cannot be deleted, and there are no purge, restore or rollback operations through MCP.</p>
 
         <p>Connected project views receive live updates when specification items are added, changed, moved, reordered or removed.</p>
 
         <h2 id="example-prompts">Example Prompts</h2>
 
-        <p>The real advantage is not just giving an agent a one-off brief. Spectacular gives it the full specification: users, features, requirements, acceptance criteria, unresolved questions, blockers, assignments, comments, and recent changes. That lets the agent keep checking its work against the product you actually meant to build, especially later in development when the codebase and the plan have both started to move.</p>
+        <p>The real advantage is not just giving an agent a one-off brief. Spectacular gives it the full specification: users, features, requirements, acceptance criteria, unresolved questions, blockers, assignments, and recent changes. That lets the agent keep checking its work against the product you actually meant to build, especially later in development when the codebase and the plan have both started to move.</p>
 
         <pre><code>Can you list my Spectacular specifications?</code></pre>
 

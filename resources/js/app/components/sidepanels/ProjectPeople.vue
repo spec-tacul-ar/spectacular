@@ -18,7 +18,7 @@
             <dd>Can view and edit projects.</dd>
 
             <dt class="font-semibold">Viewers</dt>
-            <dd>Can only view projects and leave comments.</dd>
+            <dd>Can only view projects.</dd>
         </dl>
 
         <div class="divide-y divide-gray-200 mb-4 dark:divide-gray-800">
@@ -31,7 +31,7 @@
             <h3 class="text-3xl font-light mb-4">Invitations</h3>
 
             <form class="mb-4" @submit.prevent="submit()">
-                <p class="mb-4">Share this project with other people so they can view it and give feedback.</p>
+                <p class="mb-4">Share this project with other people so they can view it.</p>
 
                 <div class="mb-4">
                     <FormInput

@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'This does not edit an account, collaborator or persona. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class ActorEditTool extends Tool
 {

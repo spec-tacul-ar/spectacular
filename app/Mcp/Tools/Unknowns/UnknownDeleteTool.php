@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools\Unknowns;
 
 use App\Actions\Unknowns\DeleteUnknown;
-
 use App\Models\Unknown;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -26,11 +25,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'The parent requirement and its other children remain in place. '
     . 'To record an answer, prefer unknown-resolve, which appends the clarification before removing the question. '
     . 'Removal can invalidate completion. '
-    . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class UnknownDeleteTool extends Tool
 {

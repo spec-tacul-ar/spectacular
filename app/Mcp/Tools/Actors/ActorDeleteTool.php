@@ -3,7 +3,6 @@
 namespace App\Mcp\Tools\Actors;
 
 use App\Actions\Actors\DeleteActor;
-
 use App\Models\Actor;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -25,11 +24,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Soft-deletes a current actor and records its removal while retaining prior revisions. '
     . 'Its requirement assignments are also soft-deleted. '
     . 'This deletes a product role, not an account or collaborator. '
-    . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class ActorDeleteTool extends Tool
 {

@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'assignment-delete detaches a role; reattaching after removal creates a new assignment and retains the deleted one in history. '
     . 'Changes can invalidate requirement completion. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class AssignmentCreateTool extends Tool
 {

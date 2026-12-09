@@ -94,7 +94,7 @@
 
         <p>Owners can archive a project from the edit side panel. Archived projects are moved into their own section on the projects page so you can concentrate on active projects.</p>
 
-        <p>Archived projects are read-only. Collaborators can still view the specification, feedback, and exports, but editing controls and feedback actions are hidden until the project is restored.</p>
+        <p>Archived projects are read-only. Collaborators can still view the specification and exports, but editing controls are hidden until the project is restored.</p>
 
         <p>Owners can restore an archived project from the projects page or from the archived notice at the top of the project. Restoring a project moves it back into the active project list and makes editing available again.</p>
 

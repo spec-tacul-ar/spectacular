@@ -9,7 +9,6 @@ use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Account;
-use App\Models\Comment;
 use App\Models\Collaboration;
 use App\Models\Invitation;
 use App\Models\Criterion;
@@ -122,40 +121,5 @@ class TestSeeder extends Seeder
             ->has(Collaboration::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
             ->create();
 
-        // Feature comment
-        Comment::factory()
-            ->for($project)
-            ->for($account)
-            ->for($project->features->first(), 'commentable')
-            ->create([
-                'created_at' => now()->subMinutes(60),
-            ]);
-
-        // Requirement comment
-        Comment::factory()
-            ->for($project)
-            ->for($account)
-            ->for($project->requirements->first(), 'commentable')
-            ->create([
-                'created_at' => now()->subMinutes(40),
-            ]);
-
-        $account->markAsRead($project, now()->subMinutes(30));
-
-        // Feature comment from other account
-        Comment::factory()
-            ->for($project)
-            ->for($other_account)
-            ->for($project->features->first(), 'commentable')
-            ->create([
-                'created_at' => now()->subMinutes(0),
-            ]);
-
-        // Requirement comment from other account
-        Comment::factory()
-            ->for($project)
-            ->for($other_account)
-            ->for($project->requirements->first(), 'commentable')
-            ->create();
     }
 }

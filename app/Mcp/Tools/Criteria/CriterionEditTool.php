@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Use criterion-move to change its requirement and criterion-reorder for display order. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class CriterionEditTool extends Tool
 {

@@ -36,7 +36,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Include existing content you want to retain. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class RequirementEditTool extends Tool
 {

@@ -26,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Read the parent requirement and obtain the answer from the user or established evidence first; never invent an answer. '
     . 'The existing description is retained. '
     . 'Provide the clarification as HTML; it is appended to the stored description. The combined HTML must fit within the 10000-character description limit. '
-    . 'The question and revisions remain in history; comments and feedback are untouched. '
+    . 'The question and revisions remain in history. '
     . 'Requires owner/editor access to an active specification. '
     . 'This changes requirement activity and can invalidate completion. '
     . 'Returns the updated requirement and removed unknown ID.',

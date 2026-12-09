@@ -117,7 +117,6 @@
                                 <x-docs.sidebar-sublink href="/docs/team#real-time">Real-time Collaboration</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
 
-                            <x-docs.sidebar-link label="Feedback" href="/docs/feedback"></x-docs.sidebar-link>
                         </x-docs.sidebar-group>
                     </nav>
                 </div>

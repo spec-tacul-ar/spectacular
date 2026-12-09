@@ -35,7 +35,7 @@
 
         <div v-else-if="project.my_role === 'viewer'" class="flex items-center gap-3 border border-gray-300 bg-gray-100 text-gray-700 rounded-lg p-4 mb-8 print:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
             <IconSet name="info" class="size-5 shrink-0" />
-            <p>You have view-only access to this project. You can leave feedback.</p>
+            <p>You have view-only access to this project.</p>
         </div>
         
         <section id="introduction" class="mb-8">

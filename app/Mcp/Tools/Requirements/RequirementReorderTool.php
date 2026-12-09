@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Read the current siblings immediately before calling. '
     . 'Changes only ordering weights and preserves IDs, content and child items. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class RequirementReorderTool extends Tool
 {
@@ -55,8 +55,8 @@ class RequirementReorderTool extends Tool
             $items = $feature->requirements()->lockForUpdate()->get()->keyBy('sqid');
             $feature->setRelation('requirements', $items->values());
             $requirements = collect($ids)
-                ->filter(fn ($id) => $items->has($id))
-                ->map(fn ($id) => $items[$id]->id)
+                ->filter(fn($id) => $items->has($id))
+                ->map(fn($id) => $items[$id]->id)
                 ->values()->all();
 
             (new ReorderRequirements())->handle($feature, ['requirements' => $requirements]);

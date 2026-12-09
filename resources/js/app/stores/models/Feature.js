@@ -3,13 +3,6 @@ import Model from '../Model';
 export default class Feature extends Model {
     static repository_name = 'features';
 
-    get comments() {
-        return this.constructor.repository('comments').collection.where('commentable_type', 'feature').where('commentable_id', this.id);
-    }
-    set comments(comments) {
-        this.constructor.repository('comments').saveMany(comments);
-    }
-
     get has_criteria () {
         return this.requirements.some(requirement => requirement.has_criteria);
     }
@@ -38,8 +31,5 @@ export default class Feature extends Model {
     }
     onDelete() {
         this.constructor.repository('requirements').deleteMany(this.requirements.pluck('id').all());
-        const comment_ids = this.comments.pluck('id').toArray();
-
-        this.constructor.repository('comments').deleteMany(comment_ids);
     }
 }

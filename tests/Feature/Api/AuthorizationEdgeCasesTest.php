@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Comment;
 use App\Models\Feature;
 use App\Models\Invitation;
 use App\Models\Project;
@@ -277,7 +276,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         ])->assertNotFound();
     }
 
-    public function test_account_delete_cleans_up_comments_invitations_and_shared_collaborations(): void
+    public function test_account_delete_cleans_up_invitations_and_shared_collaborations(): void
     {
         $ownedProject = Project::factory()->create();
         $sharedProject = Project::factory()->create();
@@ -290,13 +289,6 @@ class AuthorizationEdgeCasesTest extends TestCase
         $sharedCollaboration = $this->attachCollaboration($account, $sharedProject, Role::VIEWER);
         $this->attachCollaboration($otherOwner, $sharedProject, Role::OWNER);
 
-        $comment = Comment::factory()
-            ->for($account, 'account')
-            ->for($sharedProject)
-            ->create([
-                'commentable_id' => $feature->id,
-                'commentable_type' => 'feature',
-            ]);
 
         $invitation = Invitation::factory()
             ->for($account, 'account')
@@ -311,7 +303,6 @@ class AuthorizationEdgeCasesTest extends TestCase
             'confirmation' => true,
         ])->assertNoContent();
 
-        $this->assertDatabaseMissing('comments', ['id' => $comment->id]);
         $this->assertDatabaseMissing('invitations', ['id' => $invitation->id]);
         $this->assertDatabaseMissing('collaborations', ['id' => $sharedCollaboration->id]);
         $this->assertDatabaseHas('projects', ['id' => $sharedProject->id]);

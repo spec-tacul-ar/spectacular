@@ -24,11 +24,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Soft-deletes a current requirement and records its removal while retaining prior revisions. '
     . 'Its assignments, criteria and unknowns are also soft-deleted. '
     . 'Review the full affected scope before removing a requirement. '
-    . 'Comments and feedback are retained. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class RequirementDeleteTool extends Tool
 {

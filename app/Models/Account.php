@@ -48,7 +48,6 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
                 ->each->delete();
 
             $account->projects()->detach();
-            $account->comments()->delete();
             $account->invitations()->delete();
         });
     }
@@ -98,11 +97,6 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
     }
 
     /* Relations */
-
-    public function comments()
-    {
-        return $this->hasMany(Comment::class);
-    }
 
     public function collaborations()
     {

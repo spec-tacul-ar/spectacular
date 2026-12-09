@@ -22,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Description fields are returned as stored HTML; write tools accept HTML. '
     . 'Use requirement-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
-    . 'This tool is read-only; it cannot alter the specification, feedback or history.',
+    . 'This tool is read-only; it cannot alter the specification or history.',
 )]
 class RequirementGetTool extends Tool
 {

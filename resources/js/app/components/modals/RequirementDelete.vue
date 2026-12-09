@@ -3,7 +3,7 @@
         <h2 class="text-4xl text-red-400 dark:text-red-300 font-light mb-4">Delete requirement</h2>
 
         <form @submit.prevent="submit">
-            <p class="mb-4">Deleting a requirement will delete all data associated with it including unknowns and acceptance criteria. Any comments on this requirement will be deleted forever. Are you sure you want to do this?</p>
+            <p class="mb-4">Deleting a requirement will delete all data associated with it including unknowns and acceptance criteria. Are you sure you want to do this?</p>
 
             <div v-if="has_children" class="mb-4">
                 <FormInput type="checkbox" :id="elementId('confirmed')" label="I understand and wish to continue" v-model="form.confirmed" required />

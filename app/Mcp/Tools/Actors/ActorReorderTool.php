@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Read the current siblings immediately before calling. '
     . 'Changes only ordering weights and preserves IDs, content and child items. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class ActorReorderTool extends Tool
 {
@@ -62,7 +62,7 @@ class ActorReorderTool extends Tool
         DB::transaction(function () use ($project, $ids) {
             $items = $project->actors()->lockForUpdate()->get()->keyBy('sqid');
             $project->setRelation('actors', $items->values());
-            $actors = array_map(fn ($id) => $items[$id]->id, array_values(array_intersect($ids, $items->keys()->all())));
+            $actors = array_map(fn($id) => $items[$id]->id, array_values(array_intersect($ids, $items->keys()->all())));
             (new ReorderActors())->handle($project, ['actors' => $actors]);
         });
 

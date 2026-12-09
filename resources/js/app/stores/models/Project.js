@@ -12,16 +12,9 @@ export default class Project extends Model {
     }
 
     onDelete() {
-        for (const relation of ['features', 'actors', 'comments', 'collaborations', 'invitations']) {
+        for (const relation of ['features', 'actors', 'collaborations', 'invitations']) {
             this.constructor.repository(relation).deleteMany(this[relation].pluck('id').all());
         }
-    }
-
-    get comments() {
-        return this.constructor.repository('comments').collection.where('project_id', this.id);
-    }
-    set comments(comments) {
-        this.constructor.repository('comments').saveMany(comments);
     }
 
     get collaborations() {
@@ -64,10 +57,6 @@ export default class Project extends Model {
 
     get can_restore() {
         return this.my_role === 'owner' && this.archived_at;
-    }
-
-    get can_comment() {
-        return !this.archived_at;
     }
 
     get can_write() {

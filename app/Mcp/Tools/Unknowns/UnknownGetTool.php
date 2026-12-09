@@ -21,7 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Once the user or established evidence provides an answer, unknown-resolve appends that clarification and removes the question. '
     . 'Use unknown-get-history to inspect revisions. '
     . 'IDs are opaque tool inputs. '
-    . 'This tool is read-only; it cannot alter the specification, feedback or history.',
+    . 'This tool is read-only; it cannot alter the specification or history.',
 )]
 class UnknownGetTool extends Tool
 {

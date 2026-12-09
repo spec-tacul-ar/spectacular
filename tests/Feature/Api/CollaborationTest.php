@@ -4,7 +4,6 @@ namespace Tests\Feature\Api;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Comment;
 use App\Models\Invitation;
 use App\Models\Project;
 use App\Notifications\InvitationForExistingAccount;
@@ -20,75 +19,15 @@ class CollaborationTest extends TestCase
     use BuildsApiFixtures;
     use RefreshDatabase;
 
-    public function test_comments_add_endpoint_allows_editors_and_viewers(): void
+    public function test_feedback_endpoints_are_no_longer_available(): void
     {
-        $project = Project::factory()->create();
-        $feature = \App\Models\Feature::factory()->for($project)->create();
+        $fixture = $this->createProjectFixture();
+        $this->actingAsAccount($fixture['account']);
 
-        $editor = Account::factory()->create();
-        $viewer = Account::factory()->create();
-
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
-
-        $this->actingAsAccount($editor);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $feature->sqid,
-            'commentable_type' => 'feature',
-            'message' => 'Editor comment',
-            'project_id' => $project->sqid,
-        ])->assertCreated();
-
-        $this->assertDatabaseHas('comments', [
-            'account_id' => $editor->id,
-            'commentable_id' => $feature->id,
-            'commentable_type' => 'feature',
-            'project_id' => $project->id,
-        ]);
-
-        $this->actingAsAccount($viewer);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $feature->sqid,
-            'commentable_type' => 'feature',
-            'message' => 'Viewer comment',
-            'project_id' => $project->sqid,
-        ])->assertCreated();
-
-        $this->assertDatabaseHas('comments', [
-            'account_id' => $viewer->id,
-            'commentable_id' => $feature->id,
-            'commentable_type' => 'feature',
-            'project_id' => $project->id,
-        ]);
-    }
-
-    public function test_archived_projects_reject_feedback_changes(): void
-    {
-        $project = Project::factory()->archived()->create();
-        $feature = \App\Models\Feature::factory()->for($project)->create();
-        $account = Account::factory()->create();
-
-        $this->attachCollaboration($account, $project, Role::EDITOR);
-        $this->actingAsAccount($account);
-
-        $this->postJson('/api/comments', [
-            'commentable_id' => $feature->sqid,
-            'commentable_type' => 'feature',
-            'message' => 'Archived comment',
-            'project_id' => $project->sqid,
-        ])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('project_id');
-
-        $comment = Comment::factory()
-            ->for($account, 'account')
-            ->for($project)
-            ->create();
-
-        $this->postJson('/api/comments/' . $comment->sqid . '/delete')->assertForbidden();
-        $this->assertDatabaseHas('comments', ['id' => $comment->id]);
+        $this->getJson('/api/comments?project_id=' . $fixture['project']->sqid)->assertNotFound();
+        $this->postJson('/api/comments', [])->assertStatus(405);
+        $this->postJson('/api/comments/anything/delete')->assertStatus(405);
+        $this->postJson('/api/projects/' . $fixture['project']->sqid . '/readmark')->assertStatus(405);
     }
 
     public function test_collaborations_browse_endpoint_returns_project_members_with_account_names(): void
@@ -138,131 +77,6 @@ class CollaborationTest extends TestCase
         $this->getJson('/api/collaborations?project_id=not-an-id')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('project_id');
-    }
-
-    public function test_comments_browse_endpoint_allows_viewers_but_not_outsiders(): void
-    {
-        $project = Project::factory()->create();
-        $feature = \App\Models\Feature::factory()->for($project)->create();
-
-        $owner = Account::factory()->create();
-        $viewer = Account::factory()->create();
-        $outsider = Account::factory()->create();
-
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
-
-        Comment::factory()
-            ->for($owner, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $feature->id,
-                'commentable_type' => 'feature',
-            ]);
-
-        $this->actingAsAccount($viewer);
-
-        $this->getJson('/api/comments?project_id=' . $project->sqid)
-            ->assertOk()
-            ->assertJsonCount(1, 'data');
-
-        $this->actingAsAccount($outsider);
-
-        $this->getJson('/api/comments?project_id=' . $project->sqid)
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('project_id');
-    }
-
-    public function test_comments_browse_endpoint_orders_newest_first_and_serializes_commentable_names(): void
-    {
-        $project = Project::factory()->create();
-        $feature = \App\Models\Feature::factory()->for($project)->create(['name' => 'billing portal']);
-        $requirement = \App\Models\Requirement::factory()->for($feature)->create(['name' => 'download invoices']);
-        $otherProject = Project::factory()->create();
-        $otherFeature = \App\Models\Feature::factory()->for($otherProject)->create();
-
-        $account = Account::factory()->create();
-        $this->attachCollaboration($account, $project, Role::VIEWER);
-
-        $older = Comment::factory()
-            ->for($account, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $feature->id,
-                'commentable_type' => 'feature',
-                'created_at' => now()->subMinute(),
-                'message' => 'Older feature comment',
-            ]);
-
-        $newer = Comment::factory()
-            ->for($account, 'account')
-            ->for($project)
-            ->create([
-                'commentable_id' => $requirement->id,
-                'commentable_type' => 'requirement',
-                'created_at' => now(),
-                'message' => 'Newer requirement comment',
-            ]);
-
-        Comment::factory()
-            ->for($account, 'account')
-            ->for($otherProject)
-            ->create([
-                'commentable_id' => $otherFeature->id,
-                'commentable_type' => 'feature',
-                'message' => 'Other project comment',
-            ]);
-
-        $this->actingAsAccount($account);
-
-        $this->getJson('/api/comments?project_id=' . $project->sqid)
-            ->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.id', $newer->sqid)
-            ->assertJsonPath('data.0.commentable_name', 'Download invoices')
-            ->assertJsonPath('data.1.id', $older->sqid)
-            ->assertJsonPath('data.1.commentable_name', 'Billing portal')
-            ->assertJsonMissing(['message' => 'Other project comment']);
-    }
-
-    public function test_comments_delete_endpoint_allows_comment_authors_only(): void
-    {
-        $project = Project::factory()->create();
-
-        $author = Account::factory()->create();
-        $otherEditor = Account::factory()->create();
-
-        $this->attachCollaboration($author, $project, Role::EDITOR);
-        $this->attachCollaboration($otherEditor, $project, Role::EDITOR);
-
-        $comment = Comment::factory()
-            ->for($author, 'account')
-            ->for($project)
-            ->create();
-
-        $this->actingAsAccount($otherEditor);
-        $this->postJson('/api/comments/' . $comment->sqid . '/delete')->assertForbidden();
-
-        $authorComment = Comment::factory()
-            ->for($author, 'account')
-            ->for($project)
-            ->create();
-
-        $this->actingAsAccount($author);
-        $this->postJson('/api/comments/' . $authorComment->sqid . '/delete')->assertNoContent();
-        $this->assertDatabaseMissing('comments', ['id' => $authorComment->id]);
-
-        $owner = Account::factory()->create();
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-
-        $ownerBlockedComment = Comment::factory()
-            ->for($author, 'account')
-            ->for($project)
-            ->create();
-
-        $this->actingAsAccount($owner);
-        $this->postJson('/api/comments/' . $ownerBlockedComment->sqid . '/delete')->assertForbidden();
-        $this->assertDatabaseHas('comments', ['id' => $ownerBlockedComment->id]);
     }
 
     public function test_invitations_add_endpoint_allows_owners_and_rejects_non_owners(): void

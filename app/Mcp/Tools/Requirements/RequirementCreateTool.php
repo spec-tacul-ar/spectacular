@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Use criterion-create for acceptance conditions and unknown-create for ambiguities; never invent answers. '
     . 'Provide descriptions as HTML, limited to 10000 characters. '
     . 'Only owners/editors may write to active specifications. '
-    . 'Writes append revisions and cannot change comments, feedback, accounts, collaborators, timestamps or history.',
+    . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
 class RequirementCreateTool extends Tool
 {
