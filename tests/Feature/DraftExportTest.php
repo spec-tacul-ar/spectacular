@@ -13,6 +13,19 @@ class DraftExportTest extends TestCase
     use BuildsApiFixtures;
     use RefreshDatabase;
 
+    public function test_implemented_requirements_are_identified_in_html_and_markdown(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $this->actingAs($fixture['account']);
+        $fixture['requirement']->update(['is_draft' => false, 'blocked_reason' => null]);
+        $fixture['criterion']->update(['is_complete' => true]);
+
+        $this->get('/exports/' . $fixture['project']->sqid . '/html')
+            ->assertOk()->assertSee('<span class="status status-implemented">Implemented</span>', false);
+        $this->get('/exports/' . $fixture['project']->sqid . '/markdown')
+            ->assertOk()->assertSee('[Implemented]', false);
+    }
+
     public function test_json_exports_include_boolean_draft_status_and_imports_preserve_it(): void
     {
         $fixture = $this->createProjectFixture();

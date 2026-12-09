@@ -42,6 +42,11 @@ export default class Requirement extends Model {
         return this.blocked_reason !== null;
     }
 
+    get is_implemented() {
+        return !this.is_draft && !this.is_blocked && !this.is_complete
+            && this.has_criteria && this.criteria.all().every(criterion => criterion.is_complete);
+    }
+
     get unknowns() {
         return this.constructor.repository('unknowns').collection.where('requirement_id', this.id);
     }
@@ -82,6 +87,10 @@ export default class Requirement extends Model {
         }
 
         if (typeof filters.statuses.completed === 'boolean' && this.is_complete !== filters.statuses.completed) {
+            return true;
+        }
+
+        if (typeof filters.statuses.implemented === 'boolean' && this.is_implemented !== filters.statuses.implemented) {
             return true;
         }
 

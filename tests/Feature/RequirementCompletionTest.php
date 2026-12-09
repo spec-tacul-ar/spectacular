@@ -13,6 +13,32 @@ class RequirementCompletionTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_migration_reopens_only_completed_requirements_with_unmet_criteria(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $feature = Feature::factory()->for(Project::factory())->create();
+        $unmet = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
+        $met = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
+        $without_criteria = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
+        $deleted_criterion = Requirement::factory()->for($feature)->create(['blocked_reason' => null]);
+        Criterion::factory()->for($unmet)->create(['is_complete' => false]);
+        Criterion::factory()->for($met)->create(['is_complete' => true]);
+        Criterion::factory()->for($deleted_criterion)->create(['is_complete' => false])->delete();
+        $this->travel(1)->minutes();
+        foreach ([$unmet, $met, $without_criteria, $deleted_criterion] as $requirement) {
+            $requirement->fresh()->complete();
+        }
+        $history = $unmet->fresh()->getHistory()->all();
+
+        (require database_path('migrations/2026_12_09_131957_reopen_requirements_with_unmet_criteria.php'))->up();
+
+        $this->assertNull($unmet->fresh()->completed_at);
+        $this->assertTrue($met->fresh()->is_complete);
+        $this->assertTrue($without_criteria->fresh()->is_complete);
+        $this->assertTrue($deleted_criterion->fresh()->is_complete);
+        $this->assertSame($history, $unmet->fresh()->getHistory()->all());
+    }
+
     public function test_creating_a_blocked_requirement_initializes_activity_without_completing_it(): void
     {
         $this->travelTo('2026-08-18 10:00:00');

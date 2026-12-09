@@ -5,7 +5,7 @@
         </RouterLink>
 
         <DropdownMenu>
-            <DropdownMenuItem v-if="project.can_write && !requirement.is_draft && !requirement.is_blocked && !requirement.is_complete" type="button" :loading="is_waiting" icon="check-lg" @click.stop="markComplete()">Mark complete</DropdownMenuItem>
+            <DropdownMenuItem v-if="can_complete" type="button" :loading="is_waiting" icon="check-lg" @click.stop="markComplete()">Mark complete</DropdownMenuItem>
             <DropdownMenuItem v-if="project.can_write && requirement.is_complete" type="button" :loading="is_waiting" icon="x-lg" @click.stop="reopen()">Reopen</DropdownMenuItem>
             <DropdownMenuItem v-if="project.can_write && requirement.is_blocked" type="button" :loading="is_waiting" icon="unblock" @click.stop="unblock()">Unblock</DropdownMenuItem>
             <DropdownMenuItem v-if="project.can_write" icon="copy" :to="{ name: 'projects.requirements.clone', params: { source_requirement_id: requirement.id }}">Clone</DropdownMenuItem>
@@ -32,6 +32,15 @@ export default {
         DropdownMenu,
         DropdownMenuItem,
         IconSet,
+    },
+    computed: {
+        can_complete() {
+            return this.project.can_write
+                && !this.requirement.is_draft
+                && !this.requirement.is_blocked
+                && !this.requirement.is_complete
+                && (!this.requirement.has_criteria || this.requirement.is_implemented);
+        },
     },
     data() {
         return {

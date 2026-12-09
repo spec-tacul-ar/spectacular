@@ -3,6 +3,7 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\Role;
+use App\Enums\RequirementState;
 use App\Http\Resources\RequirementResource;
 use App\Models\Account;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -13,6 +14,54 @@ class RequirementDraftTest extends TestCase
 {
     use BuildsApiFixtures;
     use RefreshDatabase;
+
+    public function test_requirement_state_tracks_the_workflow(): void
+    {
+        $this->travelTo('2026-08-18 10:00:00');
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $this->actingAsAccount($fixture['account']);
+        $requirement = $fixture['requirement'];
+        $requirement->update(['blocked_reason' => null, 'is_draft' => false]);
+        $this->assertSame(RequirementState::OPEN, $requirement->fresh()->state);
+        $fixture['criterion']->update(['is_complete' => true]);
+        $this->assertSame(RequirementState::IMPLEMENTED, $requirement->fresh()->state);
+        $this->travel(1)->minutes();
+        $requirement->fresh()->complete();
+        $this->assertSame(RequirementState::COMPLETE, $requirement->fresh()->state);
+        $requirement->fresh()->update(['blocked_reason' => 'Waiting']);
+        $this->assertSame(RequirementState::BLOCKED, $requirement->fresh()->state);
+        $requirement->fresh()->update(['is_draft' => true]);
+        $this->assertSame(RequirementState::DRAFT, $requirement->fresh()->state);
+        $requirement->fresh()->update(['is_draft' => false, 'blocked_reason' => null]);
+        $fixture['criterion']->delete();
+        $this->assertSame(RequirementState::OPEN, $requirement->fresh()->state);
+    }
+
+    public function test_completion_requires_all_existing_criteria_to_be_met(): void
+    {
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $fixture['requirement']->update(['blocked_reason' => null, 'is_draft' => false]);
+        $this->actingAsAccount($fixture['account']);
+        $url = '/api/requirements/' . $fixture['requirement']->sqid . '/complete';
+
+        $this->postJson($url)->assertUnprocessable()->assertJsonValidationErrors('requirement');
+        $this->assertNull($fixture['requirement']->fresh()->completed_at);
+
+        $fixture['criterion']->update(['is_complete' => true]);
+        $this->postJson($url)->assertOk();
+        $this->assertNotNull($fixture['requirement']->fresh()->completed_at);
+    }
+
+    public function test_requirement_without_criteria_can_be_completed(): void
+    {
+        $fixture = $this->createProjectFixture(Role::EDITOR);
+        $fixture['requirement']->update(['blocked_reason' => null, 'is_draft' => false]);
+        $fixture['criterion']->delete();
+        $this->actingAsAccount($fixture['account']);
+
+        $this->postJson('/api/requirements/' . $fixture['requirement']->sqid . '/complete')->assertOk();
+        $this->assertNotNull($fixture['requirement']->fresh()->completed_at);
+    }
 
     public function test_unchanged_requirement_and_children_do_not_update_activity(): void
     {
@@ -205,6 +254,7 @@ class RequirementDraftTest extends TestCase
     {
         $this->travelTo('2026-08-18 10:00:00');
         $fixture = $this->createProjectFixture(Role::EDITOR);
+        $fixture['criterion']->update(['is_complete' => true]);
         $this->actingAsAccount($fixture['account']);
         $fixture['requirement']->update(['is_draft' => true, 'blocked_reason' => null]);
         $activity_at = $fixture['requirement']->activity_at->toJSON();
@@ -217,7 +267,7 @@ class RequirementDraftTest extends TestCase
             ->assertJsonPath('data.completed_at', now()->toJSON());
 
         $this->assertTrue($fixture['requirement']->fresh()->is_complete);
-        $this->assertFalse($fixture['criterion']->fresh()->is_complete);
+        $this->assertTrue($fixture['criterion']->fresh()->is_complete);
         $this->travelBack();
     }
 

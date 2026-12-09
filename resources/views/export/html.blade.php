@@ -50,6 +50,8 @@
                                                 <span class="status status-blocked">{{ __('Blocked', locale: $project->locale) }}</span>
                                             @elseif ($requirement->is_complete)
                                                 <span class="status status-complete">{{ __('Complete', locale: $project->locale) }}</span>
+                                            @elseif ($requirement->state === \App\Enums\RequirementState::IMPLEMENTED)
+                                                <span class="status status-implemented">{{ __('Implemented', locale: $project->locale) }}</span>
                                             @endif
                                         </h4>
 

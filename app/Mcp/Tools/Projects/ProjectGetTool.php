@@ -70,6 +70,7 @@ class ProjectGetTool extends Tool
                     'completed_at' => $requirement->completed_at,
                     'is_complete' => $requirement->is_complete,
                     'is_draft' => $requirement->is_draft,
+                    'state' => $requirement->state->value,
                     'reference' => $requirement->reference,
                     'source' => $requirement->source,
                     'assignments' => $requirement->assignments->map(fn($assignment) => [

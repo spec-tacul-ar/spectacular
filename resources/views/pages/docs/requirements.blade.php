@@ -80,7 +80,9 @@
 
         <p>Use the requirement's dropdown menu to mark it as complete or reopen it. A blocked requirement cannot be marked as complete. The menu hides this action for drafts, but API completion requests automatically remove draft status.</p>
 
-        <p>Completion is independent of acceptance criteria progress. If the requirement or one of its related items changes after it was completed, the requirement is considered incomplete until it is marked complete again.</p>
+        <p>A requirement with acceptance criteria is Implemented when all its criteria are met. A requirement without criteria remains Open. Before marking a requirement Complete, confirm the work is correct; any criteria must be met first. Requirements without criteria can also be marked Complete.</p>
+
+        <p>If the requirement or one of its related items changes after it was completed, the requirement is considered incomplete until it is marked complete again. Draft and Blocked take precedence over Implemented when displaying its state.</p>
 
         <h3 id="criteria">Acceptance Criteria</h3>
 

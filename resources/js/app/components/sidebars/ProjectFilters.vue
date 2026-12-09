@@ -36,6 +36,13 @@
                 </FilterSwitch>
 
                 <FilterSwitch
+                    :value="filters.statuses.implemented"
+                    @change="filters.setFilter('statuses', 'implemented', $event)">
+
+                    Implemented
+                </FilterSwitch>
+
+                <FilterSwitch
                     :value="filters.statuses.completed"
                     @change="filters.setFilter('statuses', 'completed', $event)">
 

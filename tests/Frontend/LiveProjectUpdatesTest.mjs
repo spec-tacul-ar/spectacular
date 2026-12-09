@@ -57,7 +57,7 @@ try {
         Model.repository('projects').save({ id: 'project', locale: 'en' });
         Model.repository('actors').save({ id: 'waiters', project_id: 'project', name: 'Waiters' });
         Model.repository('features').save({ id: 'orders', project_id: 'project', name: 'Orders' });
-        Model.repository('requirements').save({ id: 'take-orders', feature_id: 'orders', name: 'take orders' });
+        Model.repository('requirements').save({ id: 'take-orders', feature_id: 'orders', name: 'take orders', blocked_reason: null, is_draft: false });
         Model.repository('assignments').save({ id: 'assignment', actor_id: 'waiters', requirement_id: 'take-orders' });
         Model.repository('criteria').save({ id: 'criterion', requirement_id: 'take-orders', name: 'Build the form' });
         Model.repository('unknowns').save({ id: 'unknown', requirement_id: 'take-orders', name: 'Which tables?' });
@@ -90,6 +90,24 @@ try {
         assert.equal(requirement.title, 'Users can take orders');
         Model.repository('actors').delete('waiters');
         assert.equal(Model.repository('projects').find('project').actors.count(), 0);
+    });
+
+    await test('implemented follows the current criteria, including live updates', () => {
+        seed();
+        const requirement = Model.repository('requirements').find('take-orders');
+        const criteria = Model.repository('criteria');
+        assert.equal(requirement.is_implemented, false);
+        criteria.save({ id: 'criterion', is_complete: true });
+        assert.equal(requirement.is_implemented, true);
+        Model.repository('requirements').save({ id: 'take-orders', is_draft: true });
+        assert.equal(requirement.is_implemented, false);
+        Model.repository('requirements').save({ id: 'take-orders', is_draft: false });
+        criteria.save({ id: 'second', requirement_id: 'take-orders', is_complete: false });
+        assert.equal(requirement.is_implemented, false);
+        criteria.delete('second');
+        assert.equal(requirement.is_implemented, true);
+        criteria.delete('criterion');
+        assert.equal(requirement.is_implemented, false);
     });
 
     await test('parent removal clears cached descendants and tolerates later child events', () => {

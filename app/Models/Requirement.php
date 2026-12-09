@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Casts\AsSqid;
+use App\Enums\RequirementState;
 use App\Models\Scopes\WeightedScope;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -188,6 +189,29 @@ class Requirement extends Model
             }
 
             return $this->completed_at->isAfter($this->activity_at);
+        });
+    }
+
+    public function state(): Attribute
+    {
+        return new Attribute(function () {
+            if ($this->is_draft) {
+                return RequirementState::DRAFT;
+            }
+
+            if ($this->is_blocked) {
+                return RequirementState::BLOCKED;
+            }
+
+            if ($this->is_complete) {
+                return RequirementState::COMPLETE;
+            }
+
+            $criteria = $this->relationLoaded('criteria') ? $this->criteria : $this->criteria()->get();
+
+            return $criteria->isNotEmpty() && $criteria->doesntContain('is_complete', false)
+                ? RequirementState::IMPLEMENTED
+                : RequirementState::OPEN;
         });
     }
 

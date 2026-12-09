@@ -144,6 +144,10 @@ hr {
     @apply bg-green-400 text-white;
 }
 
+.status-implemented {
+    @apply bg-blue-400 text-white;
+}
+
 .status-blocked {
     @apply bg-red-400 text-white;
 }

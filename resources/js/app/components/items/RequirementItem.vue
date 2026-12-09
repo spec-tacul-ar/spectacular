@@ -7,6 +7,7 @@
             <span class="bg-gray-400 text-white rounded-full px-4 py-1 dark:bg-gray-700 dark:text-gray-100" v-if="requirement.is_draft">{{ $t('Draft', project.locale) }}</span>
             <span class="bg-red-400 text-white rounded-full px-4 py-1 dark:bg-red-950 dark:text-red-100" v-else-if="requirement.is_blocked">{{ $t('Blocked', project.locale) }}</span>
             <span class="bg-green-400 text-white rounded-full px-4 py-1 dark:bg-green-950 dark:text-green-100" v-else-if="requirement.is_complete">{{ $t('Complete', project.locale) }}</span>
+            <span class="bg-blue-400 text-white rounded-full px-4 py-1 dark:bg-blue-950 dark:text-blue-100" v-else-if="requirement.is_implemented">{{ $t('Implemented', project.locale) }}</span>
         </div>
 
         <div

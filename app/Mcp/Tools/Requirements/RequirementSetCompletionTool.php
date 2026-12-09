@@ -23,7 +23,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 #[Name('requirement-set-completion')]
 #[Description(
-    'Marks an unblocked requirement complete or reopens it. Call this only after checking the current requirement and only when the user-authorized work has been implemented and verified. '
+    'Marks an unblocked requirement complete or reopens it. Mark complete only when the user explicitly instructs you to do so, after checking that the work has been implemented and verified and all criteria are met. '
     . 'Do not use it to advance a draft requirement: completing one clears its draft status. Criterion completion alone does not establish requirement completion.',
 )]
 class RequirementSetCompletionTool extends Tool
@@ -59,7 +59,7 @@ class RequirementSetCompletionTool extends Tool
                 ->description('The requirement ID returned by project-get, requirement-get, or project-get-changes.')
                 ->required(),
             'is_complete' => $schema->boolean()
-                ->description('True to mark a verified, non-draft requirement complete; false to reopen a requirement.')
+                ->description('True to mark a verified, non-draft requirement complete only when explicitly instructed by the user; false to reopen a requirement.')
                 ->required(),
         ];
     }

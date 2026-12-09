@@ -33,6 +33,12 @@ class CompleteRequirement
             ]);
         }
 
+        if ($requirement->criteria()->where('is_complete', false)->exists()) {
+            throw ValidationException::withMessages([
+                'requirement' => 'Requirements cannot be completed while acceptance criteria are unmet.',
+            ]);
+        }
+
         $requirement->complete();
 
         return $requirement;
