@@ -43,7 +43,6 @@ return new class extends Migration {
             fclose($stream);
         }
 
-        echo 'Comments exported to ' . Storage::disk('local')->path($filename) . PHP_EOL;
     }
 
     public function down(): void

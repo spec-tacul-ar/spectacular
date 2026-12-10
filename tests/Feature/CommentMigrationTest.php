@@ -42,7 +42,6 @@ class CommentMigrationTest extends TestCase
             'updated_at' => '2026-01-03 04:05:06',
         ]);
 
-        $this->expectOutputString(str_repeat('Comments exported to ' . Storage::disk('local')->path('comments-export.csv') . PHP_EOL, 2));
 
         (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
         (require database_path('migrations/2026_12_09_170020_drop_comments_table.php'))->up();
@@ -120,7 +119,6 @@ class CommentMigrationTest extends TestCase
     {
         Storage::fake('local');
         DB::table('comments')->insert(['id' => 10, 'account_id' => 3, 'project_id' => 5, 'message' => 'Project comment']);
-        $this->expectOutputString('Comments exported to ' . Storage::disk('local')->path('comments-export.csv') . PHP_EOL);
 
         (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
         (require database_path('migrations/2026_12_09_170020_drop_comments_table.php'))->up();
