@@ -42,7 +42,7 @@ class CommentMigrationTest extends TestCase
             'updated_at' => '2026-01-03 04:05:06',
         ]);
 
-        $this->expectOutputString('Comments exported to ' . Storage::disk('local')->path('comments-export.csv') . PHP_EOL);
+        $this->expectOutputString(str_repeat('Comments exported to ' . Storage::disk('local')->path('comments-export.csv') . PHP_EOL, 2));
 
         (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
         (require database_path('migrations/2026_12_09_170020_drop_comments_table.php'))->up();
@@ -68,6 +68,26 @@ class CommentMigrationTest extends TestCase
             'created_at' => '2026-01-02 03:04:05',
             'updated_at' => '2026-01-03 04:05:06',
         ]);
+        Storage::disk('local')->assertMissing('comments-export.csv');
+
+        (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
+        Storage::disk('local')->assertExists('comments-export.csv');
+    }
+
+    public function test_invalid_export_is_preserved_when_rollback_fails(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('comments-export.csv', 'Invalid header');
+
+        try {
+            (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->down();
+            $this->fail('The rollback should fail for an invalid export.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Invalid comments export header', $exception->getMessage());
+        }
+
+        Storage::disk('local')->assertExists('comments-export.csv');
+        $this->assertDatabaseCount('comments', 0);
     }
 
     public function test_empty_table_does_not_create_an_export(): void

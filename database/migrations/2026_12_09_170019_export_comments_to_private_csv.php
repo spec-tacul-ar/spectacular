@@ -91,5 +91,9 @@ return new class extends Migration {
         } finally {
             fclose($stream);
         }
+
+        if (!Storage::disk('local')->delete($filename)) {
+            throw new RuntimeException('Comments were restored, but the comments export could not be deleted: ' . $filename);
+        }
     }
 };
