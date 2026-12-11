@@ -130,6 +130,33 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
 
     public function canView(Model $model, ?string $via = null)
     {
+        if ($this->canCollaborate($model, $via)) {
+            return true;
+        }
+
+        if ($model instanceof Project) {
+            return !$model->trashed() && $model->slug !== null;
+        }
+
+        if (!in_array($via, [
+            'actors',
+            'features',
+            'features.requirements',
+            'features.requirements.assignments',
+            'features.requirements.criteria',
+            'features.requirements.unknowns'])
+        ) {
+            return false;
+        }
+
+        return Project::query()
+            ->whereNotNull('slug')
+            ->whereRelation($via, $model->getQualifiedKeyName(), $model->id)
+            ->exists();
+    }
+
+    public function canCollaborate(Model $model, ?string $via = null)
+    {
         if ($model instanceof Project) {
             return $model->collaborations
                 ->where('account_id', $this->getKey())

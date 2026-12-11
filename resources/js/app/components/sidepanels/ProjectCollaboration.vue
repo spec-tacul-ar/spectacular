@@ -8,7 +8,7 @@
             </Tooltip>
         </template>
 
-        <h2 class="text-4xl font-light mb-4">People</h2>
+        <h2 class="text-4xl font-light mb-4">Collaboration</h2>
 
         <dl class="bg-gray-50 p-4 -mx-4 grid grid-cols-[max-content_1fr] gap-4 mb-4 dark:bg-gray-900">
             <dt class="font-semibold">Owners</dt>
@@ -17,7 +17,7 @@
             <dt class="font-semibold">Editors</dt>
             <dd>Can view and edit projects.</dd>
 
-            <dt class="font-semibold">Viewers</dt>
+            <dt class="font-semibold">Reviewers</dt>
             <dd>Can only view projects.</dd>
         </dl>
 
@@ -77,6 +77,27 @@
                 </div>
             </div>
         </section>
+        <section v-if="project.can_manage" class="mt-8">
+            <h3 class="text-3xl font-light mb-4">Publishing</h3>
+            <p class="mb-4">Publish your specification so anyone with the link can view it.</p>
+            <form v-if="!project.is_public" @submit.prevent="publish()">
+                <FormInput
+                    type="text"
+                    :id="elementId('slug')"
+                    label="Public URL slug"
+                    :error="publishing_errors.slug"
+                    v-model="publishing_slug"
+                    required />
+                <p class="text-sm text-gray-500 mt-1 mb-4 dark:text-gray-400">Suggested: <a href="#" class="underline" @click.prevent="publishing_slug = suggested_slug">{{ suggested_slug }}</a></p>
+                <SpinnerButton type="submit" class="btn btn-primary-outline" :loading="is_publishing">Publish</SpinnerButton>
+            </form>
+            <div v-else>
+                <p class="mb-4 rounded-lg bg-gray-100 p-4 dark:bg-gray-800">
+                    <a :href="preview_url" class="text-blue-600 underline break-all" target="_blank" rel="noopener">{{ preview_url }}</a>
+                </p>
+                <button type="button" class="btn btn-danger-outline" :disabled="is_publishing" @click="unpublish()">Unpublish</button>
+            </div>
+        </section>
     </SidepanelLayout>
 </template>
 
@@ -92,6 +113,7 @@ import KeyboardShortcuts from '@/mixins/KeyboardShortcuts';
 import LoadingSpinner from '@/components/LoadingSpinner.vue';
 import Model from '@/stores/Model.js';
 import SidepanelLayout from '@/components/layouts/SidepanelLayout.vue';
+import SpinnerButton from '@/components/SpinnerButton.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import TrackDirty from '@/mixins/TrackDirty';
 import UniqueId from '@/mixins/UniqueId';
@@ -105,6 +127,7 @@ export default {
         IconSet,
         LoadingSpinner,
         SidepanelLayout,
+        SpinnerButton,
         Tooltip,
     },
     computed: {
@@ -114,17 +137,27 @@ export default {
         can_leave() {
             const me = this.project.collaborations.firstWhere('account_id', useAuthStore().account.id);
 
+            if (!me) {
+                return false;
+            }
+
             if (me.role === 'owner') {
                 return this.project.collaborations.where('role', 'owner').count() > 1;
             }
 
             return true;
         },
+        suggested_slug() {
+            return this.project.export_slug.slice(0, 100).replace(/-+$/, '') || 'project';
+        },
+        preview_url() {
+            return window.location.origin + '/specifications/' + this.project.slug;
+        },
         pending_invitations() {
             return this.project.invitations.whereNull('account').sortByDesc('created_at');
         },
         collaborations() {
-            const order = { owner: 1, editor: 2, viewer: 3 };
+            const order = { owner: 1, editor: 2, reviewer: 3 };
 
             return this.project.collaborations
                 .sortBy('created_at')
@@ -145,6 +178,9 @@ export default {
             has_loaded_invitations: false,
             is_loading: false,
             is_saving: false,
+            is_publishing: false,
+            publishing_errors: {},
+            publishing_slug: this.project.slug ?? '',
             is_removing: false,
             roles: [
                 {
@@ -154,8 +190,8 @@ export default {
                     id: 'editor',
                     name: 'Editor',
                 }, {
-                    id: 'viewer',
-                    name: 'Viewer',
+                    id: 'reviewer',
+                    name: 'Reviewer',
                 },
             ],
         };
@@ -195,6 +231,27 @@ export default {
                 })
                 .finally(() => this.is_removing = false);
         },
+        publish() {
+            this.publishing_errors = {};
+            this.is_publishing = true;
+            this.api.post('projects/' + this.project.id + '/publish', { slug: this.publishing_slug })
+                .then((result) => {
+                    Project.repository().save(result.data);
+                    useAlertsStore().push('Project published.');
+                })
+                .catch(error => this.publishing_errors = error.body?.errors ?? {})
+                .finally(() => this.is_publishing = false);
+        },
+        unpublish() {
+            this.is_publishing = true;
+            this.api.post('projects/' + this.project.id + '/unpublish')
+                .then((result) => {
+                    Project.repository().save(result.data);
+                    this.publishing_slug = '';
+                    useAlertsStore().push('Project unpublished.');
+                })
+                .finally(() => this.is_publishing = false);
+        },
         submit() {
             this.errors = {};
             this.is_saving = true;
@@ -221,8 +278,10 @@ export default {
         UniqueId
     ],
     mounted() {
-        this.api.get('collaborations', { query: { project_id: this.project_id } })
-            .then((result) => Collaboration.repository().saveMany(result.data));
+        if (this.project.my_role) {
+            this.api.get('collaborations', { query: { project_id: this.project_id } })
+                .then((result) => Collaboration.repository().saveMany(result.data));
+        }
 
         if (this.project.can_manage) {
             this.is_loading = true;

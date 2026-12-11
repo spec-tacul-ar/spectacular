@@ -16,6 +16,13 @@ class FeaturePolicy
         return Response::allow();
     }
 
+    public function collaborate(Account $account, Feature $feature): Response
+    {
+        return $account->canCollaborate($feature, 'features')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     /**
      * Determine whether the Account can view the model.
      *

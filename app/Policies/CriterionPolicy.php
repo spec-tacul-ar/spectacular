@@ -16,6 +16,13 @@ class CriterionPolicy
         return Response::allow();
     }
 
+    public function collaborate(Account $account, Criterion $criterion): Response
+    {
+        return $account->canCollaborate($criterion, 'features.requirements.criteria')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     /**
      * Determine whether the Account can update the model.
      *

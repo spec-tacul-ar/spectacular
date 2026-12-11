@@ -16,6 +16,13 @@ class UnknownPolicy
         return Response::allow();
     }
 
+    public function collaborate(Account $account, Unknown $unknown): Response
+    {
+        return $account->canCollaborate($unknown, 'features.requirements.unknowns')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     /**
      * Determine whether the Account can view the model.
      *

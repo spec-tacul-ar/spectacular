@@ -12,6 +12,13 @@ class AssignmentPolicy
 {
     use HandlesAuthorization;
 
+    public function collaborate(Account $account, Assignment $assignment): Response
+    {
+        return $account->canCollaborate($assignment, 'features.requirements.assignments')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     public function view(Account $account, Assignment $assignment): Response
     {
         return $account->canView($assignment, 'features.requirements.assignments')

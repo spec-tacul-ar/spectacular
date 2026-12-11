@@ -16,6 +16,13 @@ class RequirementPolicy
         return Response::allow();
     }
 
+    public function collaborate(Account $account, Requirement $requirement): Response
+    {
+        return $account->canCollaborate($requirement, 'features.requirements')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     /**
      * Determine whether the Account can view the model.
      *

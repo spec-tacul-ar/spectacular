@@ -26,7 +26,7 @@ class FeatureGetHistoryTool extends Tool
 
         $feature = (new Feature())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$feature || !$request->user()->can('view', $feature)) {
+        if (!$feature || !$request->user()->can('collaborate', $feature)) {
             return Response::error('This feature cannot be found.');
         }
 

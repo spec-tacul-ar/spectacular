@@ -47,7 +47,7 @@ export default class Project extends Model {
         return {
             owner: 'Owner',
             editor: 'Editor',
-            viewer: 'Viewer'
+            reviewer: 'Reviewer'
         }[this.my_role] ?? null;
     }
 

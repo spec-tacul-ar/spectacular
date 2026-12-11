@@ -32,12 +32,12 @@
             </DropdownMenuItem>
             
             <DropdownMenuItem
-                @click="change('viewer')"
-                :icon="waiting_for === null && collaboration.role === 'viewer' ? 'check-lg' : 'none'"
-                :disabled="waiting_for !== null || collaboration.role === 'viewer'"
-                :loading="waiting_for === 'viewer'">
+                @click="change('reviewer')"
+                :icon="waiting_for === null && collaboration.role === 'reviewer' ? 'check-lg' : 'none'"
+                :disabled="waiting_for !== null || collaboration.role === 'reviewer'"
+                :loading="waiting_for === 'reviewer'">
 
-                Viewer
+                Reviewer
             </DropdownMenuItem>
 
             <div class="h-px w-full bg-gray-200 my-2 dark:bg-gray-800"></div>

@@ -26,7 +26,7 @@ class ActorGetHistoryTool extends Tool
 
         $actor = (new Actor())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$actor || !$request->user()->can('view', $actor)) {
+        if (!$actor || !$request->user()->can('collaborate', $actor)) {
             return Response::error('This actor cannot be found.');
         }
 

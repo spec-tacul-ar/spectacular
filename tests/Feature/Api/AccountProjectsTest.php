@@ -47,7 +47,7 @@ class AccountProjectsTest extends TestCase
         $sharedOwner = Account::factory()->create();
         $sharedProject = Project::factory()->create();
         $this->attachCollaboration($sharedOwner, $sharedProject, Role::OWNER);
-        $this->attachCollaboration($account, $sharedProject, Role::VIEWER);
+        $this->attachCollaboration($account, $sharedProject, Role::REVIEWER);
 
         $this->actingAsAccount($account);
 
@@ -75,13 +75,13 @@ class AccountProjectsTest extends TestCase
         $hidden = Project::factory()->create(['name' => 'Hidden']);
 
         $this->attachCollaboration($account, $alpha, Role::OWNER);
-        $this->attachCollaboration($account, $beta, Role::VIEWER);
+        $this->attachCollaboration($account, $beta, Role::REVIEWER);
 
         $account->markAsRead($alpha, now()->subMinutes(5));
         $readmark = $account->collaborations()->whereBelongsTo($alpha)->firstOrFail();
 
         $otherAccount = Account::factory()->create();
-        $this->attachCollaboration($otherAccount, $alpha, Role::VIEWER);
+        $this->attachCollaboration($otherAccount, $alpha, Role::REVIEWER);
         $otherAccount->markAsRead($alpha, now()->subMinute());
 
         $feature = Feature::factory()->for($alpha)->create();
@@ -293,7 +293,7 @@ class AccountProjectsTest extends TestCase
 
     public function test_projects_read_endpoint_returns_hydrated_data_to_collaborations_and_forbids_outsiders(): void
     {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
+        $fixture = $this->createProjectFixture(Role::REVIEWER);
         $fixture['account']->markAsRead($fixture['project'], now()->subMinute());
 
         $this->actingAsAccount($fixture['account']);
@@ -332,7 +332,7 @@ class AccountProjectsTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($editor);
 
@@ -447,7 +447,7 @@ class AccountProjectsTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $requests = [
             ['/api/projects/' . $project->sqid . '/actors/reorder', ['actors' => [$actor->sqid]]],
@@ -708,7 +708,7 @@ class AccountProjectsTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($owner);
 
@@ -750,7 +750,7 @@ class AccountProjectsTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($owner);
 

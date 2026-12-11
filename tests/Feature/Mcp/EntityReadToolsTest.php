@@ -13,6 +13,8 @@ use App\Mcp\Tools\Features\FeatureGetHistoryTool;
 use App\Mcp\Tools\Projects\ProjectGetTool;
 use App\Mcp\Tools\Projects\ProjectGetDetailsTool;
 use App\Mcp\Tools\Projects\ProjectGetHistoryTool;
+use App\Mcp\Tools\Projects\ProjectGetChangesTool;
+use App\Mcp\Tools\Projects\ProjectListAccountsTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
 use App\Mcp\Tools\Criteria\CriterionGetTool;
@@ -50,6 +52,8 @@ class EntityReadToolsTest extends TestCase
 
         $this->assertNotContains('GetItemTool', $names);
         $this->assertContains('project-get', $names);
+        $this->assertNotContains('project-find-public', $names);
+        $this->assertNotContains('project-list-accounts', $names);
         $this->assertContains('search_tools', $names);
         $this->assertContains('execute_tools', $names);
         foreach ($this->tools() as $class => $fixture_key) {
@@ -88,7 +92,7 @@ class EntityReadToolsTest extends TestCase
 
     public function test_viewers_can_read_each_entity_with_opaque_ids_and_stored_html(): void
     {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
+        $fixture = $this->createProjectFixture(Role::REVIEWER);
         $fixture['project']->update(['description' => '<p>Project context.</p>']);
         $fixture['feature']->update(['description' => '<p>Feature context.</p>']);
         $fixture['requirement']->update(['description' => '<p>Acceptance criteria.</p>', 'is_draft' => true]);
@@ -124,6 +128,23 @@ class EntityReadToolsTest extends TestCase
                 ->has('features.0.requirements.0')
                 ->has('actors.0')
                 ->etc());
+    }
+
+    public function test_public_specification_reads_exclude_collaborator_history_and_accounts(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $fixture['project']->update(['slug' => 'public-project']);
+        $server = SpecificationsServer::actingAs(Account::factory()->create());
+
+        $server->tool(ProjectGetTool::class, ['id' => $fixture['project']->sqid])->assertOk();
+        foreach ($this->tools() as $class => $fixture_key) {
+            $server->tool($class, ['id' => $fixture[$fixture_key]->sqid])->assertOk();
+        }
+        foreach ($this->historyTools() as $class => $fixture_key) {
+            $server->tool($class, ['id' => $fixture[$fixture_key]->sqid])->assertHasErrors();
+        }
+        $server->tool(ProjectListAccountsTool::class, ['id' => $fixture['project']->sqid])->assertHasErrors();
+        $server->tool(ProjectGetChangesTool::class, ['id' => $fixture['project']->sqid, 'since' => now()->subDay()->toISOString()])->assertHasErrors();
     }
 
     public function test_each_entity_read_rejects_unauthorized_missing_and_invalid_ids(): void

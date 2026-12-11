@@ -30,6 +30,15 @@ class ProjectPolicy
             : Response::denyAsNotFound();
     }
 
+    public function collaborate(Account $account, Project $project): Response
+    {
+        if ($this->view($account, $project)->denied()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $account->canCollaborate($project) ? Response::allow() : Response::deny();
+    }
+
     /**
      * Determine whether the Account can update the model.
      *
@@ -84,21 +93,15 @@ class ProjectPolicy
             : Response::deny();
     }
 
-    /**
-     * Determine whether the Account can comment on the model.
-     *
-     * @param  \App\Models\Account  $account
-     * @param  \App\Models\Project  $project
-     * @return \Illuminate\Auth\Access\Response|bool
-     */
-    public function comment(Account $account, Project $project): Response
+    public function publish(Account $account, Project $project): Response
     {
         if ($this->view($account, $project)->denied()) {
             return Response::denyAsNotFound();
         }
 
-        return !$project->isArchived()
+        return !$project->isArchived() && $account->owns($project)
             ? Response::allow()
             : Response::deny();
     }
+
 }

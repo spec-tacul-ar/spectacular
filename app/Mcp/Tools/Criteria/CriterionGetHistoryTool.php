@@ -26,7 +26,7 @@ class CriterionGetHistoryTool extends Tool
 
         $criterion = (new Criterion())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$criterion || !$request->user()->can('view', $criterion)) {
+        if (!$criterion || !$request->user()->can('collaborate', $criterion)) {
             return Response::error('This criterion cannot be found.');
         }
 

@@ -26,7 +26,7 @@ class AssignmentGetHistoryTool extends Tool
 
         $assignment = (new Assignment())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$assignment || !$request->user()->can('view', $assignment)) {
+        if (!$assignment || !$request->user()->can('collaborate', $assignment)) {
             return Response::error('This assignment cannot be found.');
         }
 

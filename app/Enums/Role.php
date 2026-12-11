@@ -6,7 +6,7 @@ enum Role: string
 {
     case OWNER = 'owner';
     case EDITOR = 'editor';
-    case VIEWER = 'viewer';
+    case REVIEWER = 'reviewer';
 
     public function name()
     {

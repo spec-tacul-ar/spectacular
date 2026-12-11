@@ -11,7 +11,7 @@ import PasswordReset from '@/components/pages/PasswordReset.vue';
 import ProjectCreate from '@/components/pages/ProjectCreate.vue';
 import ProjectEdit from '@/components/sidepanels/ProjectEdit.vue';
 import ProjectOrganise from '@/components/sidepanels/ProjectOrganise.vue';
-import ProjectPeople from '@/components/sidepanels/ProjectPeople.vue';
+import ProjectCollaboration from '@/components/sidepanels/ProjectCollaboration.vue';
 import ProjectShow from '@/components/pages/ProjectShow.vue';
 import ProjectsIndex from '@/components/pages/ProjectsIndex.vue';
 import Register from '@/components/pages/Register.vue';
@@ -141,10 +141,10 @@ function buildRouter(base) {
                         components: { sidepanel: ProjectOrganise },
                         props: true,
                     }, {
-                        name: 'projects.people',
-                        path: 'people',
-                        meta: { title: 'People' },
-                        components: { sidepanel: ProjectPeople },
+                        name: 'projects.collaboration',
+                        path: 'collaboration',
+                        meta: { title: 'Collaboration' },
+                        components: { sidepanel: ProjectCollaboration },
                         props: true,
                     },
 

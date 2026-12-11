@@ -165,7 +165,7 @@ try {
 
         await assertRedirect('source-project', 'missing');
         await assertRedirect('other-project', 'original');
-        Model.repository('collaborations').find('collaboration').role = 'viewer';
+        Model.repository('collaborations').find('collaboration').role = 'reviewer';
         await assertRedirect('source-project', 'original');
     });
 } finally {

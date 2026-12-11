@@ -44,10 +44,10 @@ class TestSeeder extends Seeder
             ->state(['name' => 'My Project'])
             ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($account))
             ->has(Collaboration::factory()->state(['role' => Role::EDITOR]))
-            ->has(Collaboration::factory()->state(['role' => Role::VIEWER]))
+            ->has(Collaboration::factory()->state(['role' => Role::REVIEWER]))
             ->has(Invitation::factory()->state(['role' => Role::OWNER])->for($account))
             ->has(Invitation::factory()->state(['role' => Role::EDITOR])->for($account))
-            ->has(Invitation::factory()->state(['role' => Role::VIEWER])->for($account))
+            ->has(Invitation::factory()->state(['role' => Role::REVIEWER])->for($account))
             ->hasActors($this->faker->numberBetween(2, 4))
             ->has(
                 Feature::factory()
@@ -116,8 +116,8 @@ class TestSeeder extends Seeder
             ->create();
 
         Project::factory()
-            ->state(['name' => 'Viewer Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::VIEWER])->for($account))
+            ->state(['name' => 'Reviewer Project'])
+            ->has(Collaboration::factory()->state(['role' => Role::REVIEWER])->for($account))
             ->has(Collaboration::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
             ->create();
 

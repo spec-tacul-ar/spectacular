@@ -4,6 +4,7 @@ namespace Tests\Feature\Mcp;
 
 use App\Enums\Role;
 use Tests\Support\DirectSpecificationsServer as SpecificationsServer;
+use App\Mcp\Tools\Projects\ProjectFindPublicTool;
 use App\Mcp\Tools\Projects\ProjectGetChangesTool;
 use App\Mcp\Tools\Criteria\CriterionGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
@@ -14,6 +15,7 @@ use App\Mcp\Tools\Requirements\RequirementSetCompletionTool;
 use App\Models\Account;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Transport\FakeTransporter;
@@ -65,6 +67,71 @@ class SpecificationsToolTest extends TestCase
         $this->assertSame('project-list-accounts', app(ProjectListAccountsTool::class)->name());
         $this->assertSame('project-list', app(ProjectListTool::class)->name());
         $this->assertSame('requirement-set-completion', app(RequirementSetCompletionTool::class)->name());
+    }
+
+    public function test_public_lookup_and_account_listing_are_searchable_and_executable(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $fixture['project']->update(['slug' => 'public-project']);
+        $this->actingAsAccount($fixture['account'], ['mcp:use']);
+
+        foreach (['project-find-public', 'project-list-accounts'] as $name) {
+            $search = $this->postJson('/mcp/specifications', [
+                'jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
+                'params' => ['name' => 'search_tools', 'arguments' => ['query' => $name]],
+            ])->assertOk();
+            $catalog = json_decode($search->json('result.content.0.text'), true, flags: JSON_THROW_ON_ERROR);
+            $this->assertContains($name, array_column($catalog['tools'], 'name'));
+        }
+
+        $response = $this->postJson('/mcp/specifications', [
+            'jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/call',
+            'params' => ['name' => 'execute_tools', 'arguments' => ['calls' => [
+                ['name' => 'project-find-public', 'arguments' => ['reference' => 'public-project']],
+                ['name' => 'project-list-accounts', 'arguments' => ['id' => $fixture['project']->sqid]],
+            ]]],
+        ])->assertOk();
+        $message = json_decode(Str::after($response->streamedContent(), 'data: '), true, flags: JSON_THROW_ON_ERROR);
+        $execution = json_decode($message['result']['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertTrue($execution['ok']);
+        $this->assertSame($fixture['project']->sqid, $execution['results'][0]['structuredContent']['id']);
+        $this->assertSame($fixture['account']->sqid, $execution['results'][1]['structuredContent']['accounts'][0]['id']);
+    }
+
+    public function test_public_specification_can_be_found_by_slug_or_local_url_and_read_by_a_visitor(): void
+    {
+        $project = Project::factory()->create(['name' => 'Published project', 'slug' => 'published-project']);
+        $server = SpecificationsServer::actingAs(Account::factory()->create());
+
+        foreach (['published-project', route('specifications.show', ['project' => 'published-project'])] as $reference) {
+            $server->tool(ProjectFindPublicTool::class, ['reference' => $reference])
+                ->assertOk()
+                ->assertStructuredContent(fn(AssertableJson $json) => $json
+                    ->where('id', $project->sqid)
+                    ->where('name', 'Published project')
+                    ->etc());
+        }
+
+        $server->tool(ProjectGetTool::class, ['id' => $project->sqid])->assertOk();
+        $server->tool(ProjectGetChangesTool::class, ['id' => $project->sqid, 'since' => now()->subDay()->toISOString()])->assertHasErrors();
+        $server->tool(ProjectListAccountsTool::class, ['id' => $project->sqid])->assertHasErrors();
+    }
+
+    public function test_public_specification_lookup_rejects_unpublished_invalid_and_external_references(): void
+    {
+        $project = Project::factory()->create(['slug' => 'published-project']);
+        $server = SpecificationsServer::actingAs(Account::factory()->create());
+
+        foreach (['missing-project', 'https://other.example/specifications/published-project', '/specifications/published-project', 'published-project/other'] as $reference) {
+            $server->tool(ProjectFindPublicTool::class, ['reference' => $reference])->assertHasErrors();
+        }
+        $server->tool(ProjectFindPublicTool::class, [])->assertHasErrors(['reference']);
+        $project->update(['slug' => null]);
+        $server->tool(ProjectFindPublicTool::class, ['reference' => 'published-project'])->assertHasErrors();
+        $project->update(['slug' => 'published-project']);
+        $project->delete();
+        $server->tool(ProjectFindPublicTool::class, ['reference' => 'published-project'])->assertHasErrors();
     }
 
     public function test_list_specifications_returns_object_structured_content(): void
@@ -446,7 +513,7 @@ class SpecificationsToolTest extends TestCase
 
     public function test_requirement_completion_tool_requires_edit_access(): void
     {
-        $fixture = $this->createProjectFixture(Role::VIEWER);
+        $fixture = $this->createProjectFixture(Role::REVIEWER);
         $fixture['requirement']->update(['blocked_reason' => null]);
 
         foreach ([true, false] as $isComplete) {

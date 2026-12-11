@@ -41,7 +41,7 @@ class ResourceSerializationTest extends TestCase
         $collaboration = Collaboration::factory()
             ->for($account)
             ->for($project)
-            ->create(['role' => Role::VIEWER]);
+            ->create(['role' => Role::REVIEWER]);
 
         $request = $this->requestFor($account);
 

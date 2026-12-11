@@ -26,6 +26,7 @@ class Project extends Model
         'description',
         'locale',
         'name',
+        'slug',
     ];
 
     protected function casts(): array
@@ -240,13 +241,6 @@ class Project extends Model
     }
 
     /* Attributes */
-
-    protected function slug(): Attribute
-    {
-        return Attribute::make(
-            get: fn() => str($this->name)->slug()->toString() ?: 'project',
-        );
-    }
 
     protected function url(): Attribute
     {

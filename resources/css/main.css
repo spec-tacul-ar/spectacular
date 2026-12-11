@@ -6,6 +6,7 @@
 @source '../views/components/**/*.blade.php';
 @source '../views/mcp/**/*.blade.php';
 @source '../views/pages/**/*.blade.php';
+@source '../views/specifications/show.blade.php';
 
 @theme {
     --sidebar-width: 320px;

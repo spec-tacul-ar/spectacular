@@ -11,7 +11,7 @@ export default class Collaboration extends Model {
         return {
             owner: 'Owner',
             editor: 'Editor',
-            viewer: 'Viewer'
+            reviewer: 'Reviewer'
         }[this.role];
     }
 }

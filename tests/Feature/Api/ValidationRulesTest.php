@@ -35,7 +35,7 @@ class ValidationRulesTest extends TestCase
         $member = Account::factory()->create(['email' => 'member@example.test']);
 
         $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($member, $project, Role::VIEWER);
+        $this->attachCollaboration($member, $project, Role::REVIEWER);
 
         Invitation::factory()
             ->for($owner, 'account')
@@ -46,7 +46,7 @@ class ValidationRulesTest extends TestCase
 
         $basePayload = [
             'project_id' => $project->sqid,
-            'role' => Role::VIEWER->value,
+            'role' => Role::REVIEWER->value,
         ];
 
         $this->postJson('/api/invitations', $basePayload + ['email' => 'pending@example.test'])
@@ -70,7 +70,7 @@ class ValidationRulesTest extends TestCase
         $this->postJson('/api/invitations', [
             'project_id' => $fixture['project']->sqid,
             'email' => 'invitee@spectacular',
-            'role' => Role::VIEWER->value,
+            'role' => Role::REVIEWER->value,
         ])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('email');

@@ -27,7 +27,7 @@ class NestedResourcesTest extends TestCase
             ->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
         $this->actingAsAccount($viewer);
 
         $this->getJson('/api/requirements/' . $requirement->sqid)
@@ -51,7 +51,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
 
         $this->actingAsAccount($editor);
@@ -106,7 +106,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($editor);
 
@@ -231,7 +231,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($editor);
         $this->postJson('/api/requirements', [
@@ -400,7 +400,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
 
         $this->actingAsAccount($viewer);
@@ -453,6 +453,16 @@ class NestedResourcesTest extends TestCase
             'blocked_reason' => null,
         ]);
 
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/complete')
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('requirement')
+            ->assertJsonPath('errors.requirement.0', 'Requirements cannot be completed while acceptance criteria are unmet.');
+
+        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'completed_at' => null]);
+
+        $this->postJson('/api/criteria/' . $criterionA->sqid . '/toggle')->assertOk();
+        $this->postJson('/api/criteria/' . $criterionB->sqid . '/toggle')->assertOk();
+
         $activityAt = $requirement->fresh()->activity_at->toJSON();
 
         $completeResponse = $this->postJson('/api/requirements/' . $requirement->sqid . '/complete', [
@@ -464,8 +474,8 @@ class NestedResourcesTest extends TestCase
         $this->assertNotNull($completeResponse->json('data.completed_at'));
 
         $this->assertDatabaseMissing('requirements', ['id' => $requirement->id, 'completed_at' => null]);
-        $this->assertDatabaseHas('criteria', ['id' => $criterionA->id, 'is_complete' => false]);
-        $this->assertDatabaseHas('criteria', ['id' => $criterionB->id, 'is_complete' => false]);
+        $this->assertDatabaseHas('criteria', ['id' => $criterionA->id, 'is_complete' => true]);
+        $this->assertDatabaseHas('criteria', ['id' => $criterionB->id, 'is_complete' => true]);
 
         $this->postJson('/api/requirements/' . $requirement->sqid . '/reopen')
             ->assertOk()
@@ -489,7 +499,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($viewer);
         $this->postJson('/api/criteria/' . $criterion->sqid . '/edit', [
@@ -544,7 +554,7 @@ class NestedResourcesTest extends TestCase
         $viewer = Account::factory()->create();
 
         $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::VIEWER);
+        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
 
         $this->actingAsAccount($viewer);
         $this->postJson('/api/unknowns/' . $unknown->sqid . '/edit', [

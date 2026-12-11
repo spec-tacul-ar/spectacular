@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\InvitationController;
+use App\Http\Controllers\SpecificationController;
 use App\Http\Controllers\SocialiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -12,6 +13,9 @@ Route::get('auth/check', [AuthController::class, 'check'])
 Route::get('exports/{project}/{type}', [ExportController::class, 'show'])
     ->name('exports.show')
     ->middleware('can:view,project');
+
+Route::get('specifications/{project:slug}', [SpecificationController::class, 'show'])
+    ->name('specifications.show');
 
 Route::get('invitations/{invitation}', [InvitationController::class, 'accept'])
     ->name('invitations.accept')

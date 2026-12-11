@@ -17,7 +17,7 @@ class GetChanges
 
     public function authorize(ActionRequest $request): GateResponse
     {
-        return Gate::inspect('view', $request->route('project'));
+        return Gate::inspect('collaborate', $request->route('project'));
     }
 
     public static function routes(Router $router): void

@@ -26,7 +26,7 @@ class UnknownGetHistoryTool extends Tool
 
         $unknown = (new Unknown())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$unknown || !$request->user()->can('view', $unknown)) {
+        if (!$unknown || !$request->user()->can('collaborate', $unknown)) {
             return Response::error('This unknown cannot be found.');
         }
 

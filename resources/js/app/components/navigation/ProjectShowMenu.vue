@@ -3,7 +3,7 @@
 
     <NavbarButton v-if="project.can_write && project.features.isNotEmpty()" :to="{ name: 'projects.requirements.create' }" icon="plus-lg" tooltip="Add requirement" class="hidden sm:flex" />
     <NavbarButton v-if="project.can_write" :to="{ name: 'projects.organise' }" icon="organise" tooltip="Organise" class="hidden sm:flex" />
-    <NavbarButton :to="{ name: 'projects.people' }" icon="people" tooltip="People" class="hidden sm:flex" />
+    <NavbarButton v-if="project.my_role" :to="{ name: 'projects.collaboration' }" icon="people" tooltip="Collaboration" class="hidden sm:flex" />
 
     <DropdownMenu class="hidden sm:flex">
         <template #trigger="{ toggle }">
@@ -14,9 +14,9 @@
             </Tooltip>
         </template>
 
-        <DropdownMenuItem :href="'/exports/' + project.id + '/html'" icon="html-file" :download="project.slug + '-' + new Date().toLocaleDateString() + '.spectacular.html'">HTML</DropdownMenuItem>
-        <DropdownMenuItem :href="'/exports/' + project.id + '/markdown'" icon="markdown-file" :download="project.slug + '-' + new Date().toLocaleDateString() + '.spectacular.md'">Markdown</DropdownMenuItem>
-        <DropdownMenuItem :href="'/exports/' + project.id + '/json'" icon="json-file" :download="project.slug + '-' + new Date().toLocaleDateString() + '.spectacular.json'">JSON</DropdownMenuItem>
+        <DropdownMenuItem :href="'/exports/' + project.id + '/html'" icon="html-file" :download="project.export_slug + '-' + new Date().toLocaleDateString() + '.spectacular.html'">HTML</DropdownMenuItem>
+        <DropdownMenuItem :href="'/exports/' + project.id + '/markdown'" icon="markdown-file" :download="project.export_slug + '-' + new Date().toLocaleDateString() + '.spectacular.md'">Markdown</DropdownMenuItem>
+        <DropdownMenuItem :href="'/exports/' + project.id + '/json'" icon="json-file" :download="project.export_slug + '-' + new Date().toLocaleDateString() + '.spectacular.json'">JSON</DropdownMenuItem>
     </DropdownMenu>
 
     <slot name="after" />

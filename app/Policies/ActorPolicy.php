@@ -16,6 +16,13 @@ class ActorPolicy
         return Response::allow();
     }
 
+    public function collaborate(Account $account, Actor $actor): Response
+    {
+        return $account->canCollaborate($actor, 'actors')
+            ? Response::allow()
+            : Response::denyAsNotFound();
+    }
+
     /**
      * Determine whether the Account can view the model.
      *

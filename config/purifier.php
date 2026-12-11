@@ -26,7 +26,7 @@ return [
     'settings'      => [
         'default' => [
             'HTML.Doctype'             => 'HTML 4.01 Transitional',
-            'HTML.Allowed'             => 'a[href|title],b,blockquote,code,em,h1,h2,h3,h4,h5,h6,hr,i,li,ol,p,pre,s,strong,ul',
+            'HTML.Allowed'             => 'a[href|title],b,blockquote,br,code,em,h1,h2,h3,h4,h5,h6,hr,i,li,ol,p,pre,s,strong,ul',
             'CSS.AllowedProperties'    => '',
             'AutoFormat.AutoParagraph' => true,
             'AutoFormat.RemoveEmpty'   => true,

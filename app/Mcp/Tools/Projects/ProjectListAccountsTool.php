@@ -28,7 +28,7 @@ class ProjectListAccountsTool extends Tool
 
         $project = (new Project())->resolveRouteBinding($validated['id']);
 
-        if (!$project || !$request->user()->can('view', $project)) {
+        if (!$project || !$request->user()->can('collaborate', $project)) {
             return Response::error('Project not found.');
         }
 

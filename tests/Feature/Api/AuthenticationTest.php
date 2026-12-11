@@ -25,7 +25,7 @@ class AuthenticationTest extends TestCase
             ->for($fixture['project'])
             ->create([
                 'email' => 'invitee@example.test',
-                'role' => Role::VIEWER,
+                'role' => Role::REVIEWER,
             ]);
 
         $bindings = [
@@ -87,7 +87,7 @@ class AuthenticationTest extends TestCase
             'invitations.add' => ['POST', '/api/invitations', [
                 'email' => 'invitee@example.test',
                 'project_id' => '{project}',
-                'role' => Role::VIEWER->value,
+                'role' => Role::REVIEWER->value,
             ]],
             'invitations.browse' => ['GET', '/api/invitations?project_id={project}'],
             'invitations.accept' => ['POST', '/api/invitations/{invitation}/accept'],

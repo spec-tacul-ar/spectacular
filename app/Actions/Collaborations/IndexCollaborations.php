@@ -24,7 +24,7 @@ class IndexCollaborations
     public function rules(): array
     {
         return [
-            'project_id' => ['required', 'integer', new Authorised('view', Project::class)],
+            'project_id' => ['required', 'integer', new Authorised('collaborate', Project::class)],
         ];
     }
 

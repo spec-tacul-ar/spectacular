@@ -270,7 +270,7 @@ class SpecificationAuthoringTest extends TestCase
 
     public function test_write_tools_reject_read_only_accounts_outsiders_and_archived_projects(): void
     {
-        foreach ([Role::VIEWER, Role::EDITOR] as $role) {
+        foreach ([Role::REVIEWER, Role::EDITOR] as $role) {
             $fixture = $this->createProjectFixture($role);
             if ($role === Role::EDITOR) {
                 $fixture['project']->archive();

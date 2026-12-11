@@ -16,8 +16,8 @@
         <h3>Editors</h3>
         <p>Editors can view and edit the specification. Developers are a good fit for this role as it lets them update progress, block requirements and create unknowns.</p>
 
-        <h3>Viewers</h3>
-        <p>Viewers can read the project. Use this role for stakeholders, reviewers, or clients who need access without changing the specification.</p>
+        <h3>Reviewers</h3>
+        <p>Reviewers can read the project. Use this role for stakeholders or clients who need access without changing the specification.</p>
 
         <h2 id="invitations">Invitations</h2>
 

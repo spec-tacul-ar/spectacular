@@ -26,7 +26,7 @@ class RequirementGetHistoryTool extends Tool
 
         $requirement = (new Requirement())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$requirement || !$request->user()->can('view', $requirement)) {
+        if (!$requirement || !$request->user()->can('collaborate', $requirement)) {
             return Response::error('This requirement cannot be found.');
         }
 

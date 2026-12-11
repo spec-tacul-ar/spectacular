@@ -7,7 +7,7 @@ use App\Models\Project;
 use App\Models\Requirement;
 use Illuminate\Support\Facades\Broadcast;
 
-Broadcast::channel('projects.{project}', fn(Account $user, Project $project) => $user->can('view', $project));
+Broadcast::channel('projects.{project}', fn(Account $user, Project $project) => $user->can('collaborate', $project));
 
 /* Presence channels */
 

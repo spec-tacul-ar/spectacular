@@ -33,7 +33,7 @@
             </button>
         </div>
 
-        <div v-else-if="project.my_role === 'viewer'" class="flex items-center gap-3 border border-gray-300 bg-gray-100 text-gray-700 rounded-lg p-4 mb-8 print:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
+        <div v-else-if="!project.can_write" class="flex items-center gap-3 border border-gray-300 bg-gray-100 text-gray-700 rounded-lg p-4 mb-8 print:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200">
             <IconSet name="info" class="size-5 shrink-0" />
             <p>You have view-only access to this project.</p>
         </div>
@@ -178,6 +178,10 @@ export default {
         
         window.addEventListener('scroll', this.checkScrollPosition);
 
+        if (!this.project.my_role) {
+            return;
+        }
+
         this.echo.private('projects.' + this.project_id)
             .listen('ProjectItemSaved', (message) => {
                 Model.repository(message.repository).save(message.data);
@@ -217,7 +221,9 @@ export default {
     unmounted() {
         window.removeEventListener('scroll', this.checkScrollPosition);
 
-        this.echo.leave('projects.' + this.project_id);
+        if (this.project.my_role) {
+            this.echo.leave('projects.' + this.project_id);
+        }
     },
     watch: {
         '$route': {

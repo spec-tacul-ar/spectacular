@@ -26,7 +26,7 @@ class ProjectGetHistoryTool extends Tool
 
         $project = (new Project())->resolveSoftDeletableRouteBinding($validated['id']);
 
-        if (!$project || !$request->user()->can('view', $project)) {
+        if (!$project || !$request->user()->can('collaborate', $project)) {
             return Response::error('This project cannot be found.');
         }
 

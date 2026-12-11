@@ -246,7 +246,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $hiddenProject = Project::factory()->create(['name' => 'Hidden']);
         $account = Account::factory()->create();
 
-        $this->attachCollaboration($account, $visibleProject, Role::VIEWER);
+        $this->attachCollaboration($account, $visibleProject, Role::REVIEWER);
         Feature::factory()->for($hiddenProject)->create();
 
         $this->actingAsAccount($account);
@@ -286,7 +286,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $feature = Feature::factory()->for($sharedProject)->create();
 
         $this->attachCollaboration($account, $ownedProject, Role::OWNER);
-        $sharedCollaboration = $this->attachCollaboration($account, $sharedProject, Role::VIEWER);
+        $sharedCollaboration = $this->attachCollaboration($account, $sharedProject, Role::REVIEWER);
         $this->attachCollaboration($otherOwner, $sharedProject, Role::OWNER);
 
 

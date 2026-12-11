@@ -27,6 +27,7 @@ use App\Mcp\Tools\Features\FeatureGetHistoryTool;
 use App\Mcp\Tools\Features\FeatureReorderTool;
 use App\Mcp\Tools\Projects\ProjectCreateTool;
 use App\Mcp\Tools\Projects\ProjectEditTool;
+use App\Mcp\Tools\Projects\ProjectFindPublicTool;
 use App\Mcp\Tools\Projects\ProjectGetChangesTool;
 use App\Mcp\Tools\Projects\ProjectGetDetailsTool;
 use App\Mcp\Tools\Projects\ProjectGetHistoryTool;
@@ -58,6 +59,7 @@ use Laravel\Mcp\Server\Tools\ToolSearch;
 #[Instructions(
     'Use this server to understand the intended product behaviour before planning, implementing, reviewing, or reporting progress. '
     . 'For existing projects, start with the full specification, then use its generated_at timestamp to request incremental changes during longer work. '
+    . 'For a public specification URL or slug, search for project-find-public and execute it to obtain the ID. Change feeds and history require collaboration; if unavailable, fetch the full specification again to refresh it. '
     . 'A requirement is actionable only when is_draft is false. Draft requirements and their criteria are tentative, subject to change, and may only hint at future direction; do not plan, implement, or mark them complete. '
     . 'Before acting on a requirement, surface any blocked_reason or unknowns that affect the work; do not invent answers to unresolved unknowns. '
     . 'Criteria describe acceptance conditions; their completion does not mean the parent requirement is complete. '
@@ -79,7 +81,6 @@ class SpecificationsServer extends Server
     protected array $tools = [
         ProjectGetChangesTool::class,
         ProjectGetTool::class,
-        ProjectListAccountsTool::class,
         ProjectListTool::class,
         ToolSearch::class => [
             ActorCreateTool::class,
@@ -107,8 +108,10 @@ class SpecificationsServer extends Server
             FeatureReorderTool::class,
             ProjectCreateTool::class,
             ProjectEditTool::class,
+            ProjectFindPublicTool::class,
             ProjectGetDetailsTool::class,
             ProjectGetHistoryTool::class,
+            ProjectListAccountsTool::class,
             RequirementCreateTool::class,
             RequirementDeleteTool::class,
             RequirementEditTool::class,
