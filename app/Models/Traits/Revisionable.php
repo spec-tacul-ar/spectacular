@@ -119,7 +119,7 @@ trait Revisionable
             $query->withHistory()
                 ->withTrashed()
                 ->afterQuery(fn($models) => $models
-                    ->where('created_at', '<', $timestamp->toDateTimeString())
+                    ->where('created_at', '<=', $timestamp->toDateTimeString())
                     ->each->rollBack($timestamp)
                     ->whereNull('deleted_at')
                     ->when($query->getRelated()::hasGlobalScope(WeightedScope::class), WeightedScope::sort(...)));
