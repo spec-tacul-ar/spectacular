@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Requirements\AppendToRequirement;
 use App\Models\Actor;
 use App\Models\Criterion;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
+use App\Models\Unknown;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
@@ -75,6 +77,110 @@ class SpecificationRollbackTest extends TestCase
         $requirement->rollBack($at, ['criteria']);
 
         $this->assertSame([$first->id, $second->id], $requirement->criteria->modelKeys());
+    }
+
+    public function test_rollback_restores_a_requirement_moved_between_existing_features(): void
+    {
+        $requirement = $this->createRequirement();
+        $original = $requirement->feature;
+        $project = $original->project;
+        $destination = Feature::factory()->for($project)->create();
+        $at = $this->checkpoint();
+        $requirement->update(['feature_id' => $destination->id]);
+
+        $project->rollBack($at, ['features', 'features.requirements']);
+
+        $this->assertSame([$requirement->id], $project->features->findOrFail($original->id)->requirements->modelKeys());
+        $this->assertTrue($project->features->findOrFail($destination->id)->requirements->isEmpty());
+    }
+
+    public function test_rollback_restores_a_requirement_moved_to_a_newer_feature(): void
+    {
+        $requirement = $this->createRequirement();
+        $original = $requirement->feature;
+        $project = $original->project;
+        $at = $this->checkpoint();
+        $destination = Feature::factory()->for($project)->create();
+        $requirement->update(['feature_id' => $destination->id]);
+
+        $project->rollBack($at, ['features', 'features.requirements']);
+
+        $this->assertSame([$original->id], $project->features->modelKeys());
+        $this->assertSame([$requirement->id], $project->features->sole()->requirements->modelKeys());
+    }
+
+    public function test_nested_rollback_restores_implicit_parents_and_sibling_collections(): void
+    {
+        $requirement = $this->createRequirement();
+        $feature = $requirement->feature;
+        $project = $feature->project;
+        $criterion = Criterion::factory()->for($requirement)->create();
+        $unknown = Unknown::factory()->for($requirement)->create();
+        $at = $this->checkpoint();
+        $feature->delete();
+
+        $project->rollBack($at, ['features.requirements.criteria', 'features.requirements.unknowns']);
+
+        $restored = $project->features->sole()->requirements->sole();
+        $this->assertSame($requirement->id, $restored->id);
+        $this->assertSame([$criterion->id], $restored->criteria->modelKeys());
+        $this->assertSame([$unknown->id], $restored->unknowns->modelKeys());
+    }
+
+    public function test_rollback_uses_the_original_actor_name_in_the_story_title(): void
+    {
+        $requirement = $this->createRequirement();
+        $actor = Actor::factory()->for($requirement->feature->project)->create(['name' => 'Editors']);
+        $requirement->assignments()->create(['actor_id' => $actor->id]);
+        $at = $this->checkpoint();
+        $actor->update(['name' => 'Authors']);
+
+        $requirement->rollBack($at, ['actors']);
+
+        $this->assertSame('Editors can publish articles', $requirement->title);
+    }
+
+    public function test_rollback_restores_a_deleted_actor_and_its_assignment(): void
+    {
+        $requirement = $this->createRequirement();
+        $project = $requirement->feature->project;
+        $actor = Actor::factory()->for($project)->create();
+        $assignment = $requirement->assignments()->create(['actor_id' => $actor->id]);
+        $at = $this->checkpoint();
+        $actor->delete();
+
+        $project->rollBack($at, ['actors', 'actors.assignments']);
+
+        $this->assertSame([$actor->id], $project->actors->modelKeys());
+        $this->assertSame([$assignment->id], $project->actors->sole()->assignments->modelKeys());
+    }
+
+    public function test_rollback_restores_an_unknown_and_the_description_before_resolution(): void
+    {
+        $requirement = $this->createRequirement();
+        $description = $requirement->description;
+        $unknown = Unknown::factory()->for($requirement)->create();
+        $at = $this->checkpoint();
+        $unknown->delete();
+        AppendToRequirement::run($requirement, ['text' => 'Only editors may publish.']);
+
+        $requirement->refresh()->rollBack($at, ['unknowns']);
+
+        $this->assertSame([$unknown->id], $requirement->unknowns->modelKeys());
+        $this->assertSame($description, $requirement->description);
+    }
+
+    public function test_rollback_uses_the_original_project_locale_in_story_titles(): void
+    {
+        $requirement = $this->createRequirement();
+        $project = $requirement->feature->project;
+        $at = $this->checkpoint();
+        $project->update(['locale' => 'de']);
+        $this->assertSame('Benutzer können publish articles', $requirement->fresh()->title);
+
+        $project->rollBack($at, ['features', 'features.requirements']);
+
+        $this->assertSame('Users can publish articles', $project->features->sole()->requirements->sole()->title);
     }
 
     private function createRequirement(): Requirement

@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use DateTime;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use LogicException;
@@ -106,24 +107,37 @@ trait Revisionable
             ->sortByDesc('timestamp')
             ->each(fn($revision) => $this->forceFill($revision['data']));
 
-        foreach ($with as $relation) {
-            $this->load([
-                $relation => function ($query) use ($timestamp) {
-                    if ($query instanceof HasOneOrManyThrough) {
-                        $query->withTrashedParents();
-                    }
-
-                    return $query
-                        ->withHistory()
-                        ->withTrashed()
-                        ->afterQuery(fn($models) => $models
-                            ->where('created_at', '<', $timestamp->toDateTimeString())
-                            ->each->rollBack($timestamp)
-                            ->whereNull('deleted_at')
-                            ->when($query->getRelated()::hasGlobalScope(WeightedScope::class), WeightedScope::sort(...)));
-                },
-            ]);
+        if (empty($with)) {
+            return;
         }
+
+        $rollback = function (Relation $query) use ($timestamp): void {
+            if ($query instanceof HasOneOrManyThrough) {
+                $query->withTrashedParents();
+            }
+
+            $query->withHistory()
+                ->withTrashed()
+                ->afterQuery(fn($models) => $models
+                    ->where('created_at', '<', $timestamp->toDateTimeString())
+                    ->each->rollBack($timestamp)
+                    ->whereNull('deleted_at')
+                    ->when($query->getRelated()::hasGlobalScope(WeightedScope::class), WeightedScope::sort(...)));
+        };
+
+        // Load the tree once so nested loads cannot replace rolled-back parents.
+        $relations = [];
+
+        foreach ($with as $relation) {
+            $path = '';
+
+            foreach (explode('.', $relation) as $segment) {
+                $path = $path === '' ? $segment : $path . '.' . $segment;
+                $relations[$path] = $rollback;
+            }
+        }
+
+        $this->load($relations);
     }
 
     /**
