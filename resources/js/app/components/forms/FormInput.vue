@@ -8,8 +8,7 @@
                     class="form-choice"
                     :class="{ 'is-invalid border-red-400 focus:ring-red-400 dark:border-red-800 dark:focus:ring-red-800': error, 'rounded-sm': input_type.toLowerCase() === 'checkbox' }"
                     v-bind="$attrs"
-                    v-model="checked"
-                    @input="$emit('update:modelValue', checked)" />
+                    v-model="checked" />
 
                 <label :for="id" class="pl-2">{{ label }}&nbsp;<span class="text-red-400" v-if="required">*</span></label>
             </div>
@@ -69,6 +68,18 @@ export default {
         InfoPopover,
     },
     computed: {
+        checked: {
+            get() {
+                if (typeof this.modelValue === 'string') {
+                    return ['1', 'true', 'on'].includes(this.modelValue);
+                }
+
+                return this.modelValue === 1 || this.modelValue === true;
+            },
+            set(value) {
+                this.$emit('update:modelValue', value);
+            }
+        },
         element() {
             if (['textarea'].includes(this.type)) {
                 return this.type;
@@ -83,21 +94,7 @@ export default {
             return ['textarea'].includes(this.type) ? null : this.type;
         }
     },
-    data() {
-        let value = false;
-
-        if (typeof this.modelValue === 'string') {
-            value = ['1', 'true', 'on'].includes(this.modelValue);
-        } else if (typeof this.modelValue === 'number') {
-            value = this.modelValue === 1;
-        } else {
-            value = !!this.modelValue;
-        }
-
-        return {
-            'checked': value
-        };
-    },
+    emits: ['update:modelValue'],
     inheritAttrs: false,
     props: {
         'error': Array,
@@ -111,11 +108,6 @@ export default {
         'options': Array,
         'required': Boolean,
         'type': String
-    },
-    watch: {
-        modelValue() {
-            this.checked = this.modelValue;
-        }
     }
 };
 </script>

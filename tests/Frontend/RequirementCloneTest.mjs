@@ -61,6 +61,43 @@ try {
         assert.deepEqual(scrolls, [{ index: 1, options: { block: 'nearest' } }]);
     });
 
+    await test('unchecking blocked saves a null reason but keeps the text available when rechecked', async () => {
+        const form = { is_blocked: true, blocked_reason: 'Waiting for approval', criteria: [], unknowns: [] };
+        const checkbox = createSSRApp({
+            ...Form.components.FormInput,
+            created() {
+                this.checked = false;
+                assert.equal(form.is_blocked, false);
+                this.checked = true;
+                assert.equal(form.is_blocked, true);
+                assert.equal(form.blocked_reason, 'Waiting for approval');
+                this.checked = false;
+            },
+            ssrRender() {},
+        }, {
+            type: 'checkbox',
+            modelValue: form.is_blocked,
+            'onUpdate:modelValue': value => form.is_blocked = value,
+        });
+        await renderToString(checkbox);
+
+        const requests = [];
+        Form.methods.submit.call({
+            form,
+            requirement_id: 'original',
+            api: {
+                async post(endpoint, data) {
+                    requests.push({ endpoint, data });
+                    throw { body: { errors: { name: ['Name is required.'] } } };
+                },
+            },
+        });
+
+        assert.equal(requests[0].endpoint, 'requirements/original/edit');
+        assert.equal(requests[0].data.blocked_reason, null);
+        assert.equal(form.blocked_reason, 'Waiting for approval');
+    });
+
     await test('cloning prefills editable fields and creates a separate requirement on save', async () => {
         const requests = [];
         const props = { project_id: 'project', source_requirement_id: 'original' };
