@@ -30,6 +30,8 @@
 import collect from 'collect.js';
 import IconSet from '@/components/IconSet.vue';
 
+// TODO Use IntersectionObserver to highlight the section that occupies the most space near the centre of the viewport.
+// When the user clicks an outline item, scroll the page to centre the corresponding section in the viewport.
 export default {
     components: {
         IconSet,
