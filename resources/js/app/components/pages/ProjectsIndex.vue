@@ -101,6 +101,7 @@ export default {
             is_creating_blank_project: false,
             is_creating_demo_project: false,
             is_loading_projects: false,
+            project_ids: [],
         };
     },
     computed: {
@@ -114,18 +115,17 @@ export default {
             return Invitation.repository().collection.where('email', useAuthStore().account.email).sortBy('name');
         },
         projects() {
-            return Project.repository().collection.sortBy(project => project.name.toLocaleLowerCase());
+            return Project.repository().collection.whereIn('id', this.project_ids).sortBy(project => project.name.toLocaleLowerCase());
         },
     },
     mounted() {
-        // Projects
-        if (this.projects.isEmpty()) {
-            this.is_loading_projects = true;
-        }
+        this.is_loading_projects = true;
 
         this.api.get('projects')
             .then((result) => {
                 Project.repository().saveMany(result.data);
+
+                this.project_ids = result.data.map(project => project.id);
             })
             .finally(() => this.is_loading_projects = false);
 

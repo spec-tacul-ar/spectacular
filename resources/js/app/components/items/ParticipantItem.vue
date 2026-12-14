@@ -1,13 +1,13 @@
 <template>
     <div class="flex items-center gap-2 py-4">
-        <p class="font-semibold mr-auto">{{ collaboration.account_name }}</p>
+        <p class="font-semibold mr-auto">{{ participant.account_name }}</p>
 
-        <p v-if="!can_edit">{{ collaboration.role_name }}</p>
+        <p v-if="!can_edit">{{ participant.role_name }}</p>
 
         <DropdownMenu v-else ref="dropdown">
             <template #trigger="{ toggle }">
                 <button type="button" class="flex items-end gap-1 border rounded-full bg-gray-200 leading-none px-2 py-1 dark:border-gray-700 dark:bg-gray-800" @click="toggle">
-                    {{ collaboration.role_name }}
+                    {{ participant.role_name }}
 
                     <IconSet name="caret-down" class="size-3" />
                 </button>
@@ -15,8 +15,8 @@
 
             <DropdownMenuItem
                 @click="change('owner')"
-                :icon="waiting_for === null && collaboration.role === 'owner' ? 'check-lg' : 'none'"
-                :disabled="waiting_for !== null || collaboration.role === 'owner'"
+                :icon="waiting_for === null && participant.role === 'owner' ? 'check-lg' : 'none'"
+                :disabled="waiting_for !== null || participant.role === 'owner'"
                 :loading="waiting_for === 'owner'">
 
                 Owner
@@ -24,20 +24,20 @@
             
             <DropdownMenuItem
                 @click="change('editor')"
-                :icon="waiting_for === null && collaboration.role === 'editor' ? 'check-lg' : 'none'"
-                :disabled="waiting_for !== null || collaboration.role === 'editor'"
+                :icon="waiting_for === null && participant.role === 'editor' ? 'check-lg' : 'none'"
+                :disabled="waiting_for !== null || participant.role === 'editor'"
                 :loading="waiting_for === 'editor'">
 
                 Editor
             </DropdownMenuItem>
             
             <DropdownMenuItem
-                @click="change('reviewer')"
-                :icon="waiting_for === null && collaboration.role === 'reviewer' ? 'check-lg' : 'none'"
-                :disabled="waiting_for !== null || collaboration.role === 'reviewer'"
-                :loading="waiting_for === 'reviewer'">
+                @click="change('viewer')"
+                :icon="waiting_for === null && participant.role === 'viewer' ? 'check-lg' : 'none'"
+                :disabled="waiting_for !== null || participant.role === 'viewer'"
+                :loading="waiting_for === 'viewer'">
 
-                Reviewer
+                Viewer
             </DropdownMenuItem>
 
             <div class="h-px w-full bg-gray-200 my-2 dark:bg-gray-800"></div>
@@ -56,14 +56,13 @@
 </template>
 
 <script>
-import Collaboration from '@/stores/models/Collaboration';
+import Participant from '@/stores/models/Participant';
 import DropdownMenu from '@/components/DropdownMenu.vue';
 import DropdownMenuItem from '@/components/DropdownMenuItem.vue';
 import IconSet from '@/components/IconSet.vue';
 import Model from '@/stores/Model.js';
 import { isBefore, isEqual } from "date-fns";
 import { useAlertsStore } from '@/stores';
-import { useAuthStore } from '@/stores';
         
 export default {
     components: {
@@ -73,20 +72,20 @@ export default {
     },
     computed: {
         can_edit() {
-            if (!this.collaboration.project.can_manage) {
+            if (!this.participant.project.can_manage) {
                 return false;
             }
 
-            if (this.collaboration.role === 'owner') {
+            if (this.participant.role === 'owner') {
                 if (this.project_has_one_owner) {
                     return false;
                 }
 
-                if (isBefore(this.collaboration.updated_at, this.me.updated_at)) {
+                if (isBefore(this.participant.updated_at, this.me.updated_at)) {
                     return false;
                 }
 
-                if (isEqual(this.collaboration.updated_at, this.me.updated_at) && !this.is_me) {
+                if (isEqual(this.participant.updated_at, this.me.updated_at) && !this.is_me) {
                     return false;
                 }
             }
@@ -94,13 +93,13 @@ export default {
             return true;
         },
         me() {
-            return this.collaboration.project.collaborations.firstWhere('account_id', useAuthStore().account.id);
+            return this.participant.project.my_participant;
         },
         is_me() {
-            return this.me.is(this.collaboration);
+            return this.me.is(this.participant);
         },
         project_has_one_owner() {
-            return this.collaboration.project.collaborations.where('role', 'owner').count() === 1;
+            return this.participant.project.participants.where('role', 'owner').count() === 1;
         },
     },
     data() {
@@ -123,11 +122,11 @@ export default {
 
             this.waiting_for = role;
 
-            this.api.post('collaborations/' + this.collaboration.id + '/edit', {role})
+            this.api.post('participants/' + this.participant.id + '/edit', {role})
                 .then((result) => {
-                    const collaboration = result.data;
+                    const participant = result.data;
                     
-                    Collaboration.repository().save(collaboration);
+                    Participant.repository().save(participant);
 
                     this.$refs.dropdown.close();
 
@@ -149,11 +148,11 @@ export default {
 
             this.waiting_for = 'remove';
 
-            this.api.post('collaborations/' + this.collaboration.id + '/delete')
+            this.api.post('participants/' + this.participant.id + '/delete')
                 .then(() => {
-                    useAlertsStore().push('Collaboration removed.');
+                    useAlertsStore().push('Participant removed.');
                     
-                    Collaboration.repository().delete(this.collaboration.id);
+                    Participant.repository().delete(this.participant.id);
 
                     this.$refs.dropdown.close();
 
@@ -168,7 +167,7 @@ export default {
         },
     },
     props: [
-        'collaboration'
+        'participant'
     ],
 };
 </script>

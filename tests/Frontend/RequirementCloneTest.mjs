@@ -67,7 +67,7 @@ try {
         useAuthStore().account = { id: 'account' };
         Model.repository('projects').save({
             id: 'project',
-            collaborations: [{ id: 'collaboration', project_id: 'project', account_id: 'account', role: 'editor' }],
+            participants: [{ id: 'participant', project_id: 'project', account_id: 'account', role: 'editor' }],
             actors: [{ id: 'actor', project_id: 'project', name: 'Editor' }],
             features: [{ id: 'feature', project_id: 'project', name: 'Feature' }],
         });
@@ -140,12 +140,12 @@ try {
         Model.repository('projects').saveMany([
             {
                 id: 'source-project',
-                collaborations: [{ id: 'collaboration', project_id: 'source-project', account_id: 'account', role: 'editor' }],
+                participants: [{ id: 'participant', project_id: 'source-project', account_id: 'account', role: 'editor' }],
                 features: [{ id: 'feature', project_id: 'source-project' }],
             },
             {
                 id: 'other-project',
-                collaborations: [{ id: 'editor', project_id: 'other-project', account_id: 'account', role: 'editor' }],
+                participants: [{ id: 'editor', project_id: 'other-project', account_id: 'account', role: 'editor' }],
             },
         ]);
         Model.repository('requirements').save({ id: 'original', feature_id: 'feature' });
@@ -165,7 +165,7 @@ try {
 
         await assertRedirect('source-project', 'missing');
         await assertRedirect('other-project', 'original');
-        Model.repository('collaborations').find('collaboration').role = 'reviewer';
+        Model.repository('participants').find('participant').role = 'viewer';
         await assertRedirect('source-project', 'original');
     });
 } finally {

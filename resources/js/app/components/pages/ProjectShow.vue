@@ -42,6 +42,16 @@
             <div class="flex flex-wrap md:flex-nowrap items-center mb-8 sm:pl-8 print:pl-0">
                 <h1 class="font-display font-semibold text-4xl mr-auto">{{ project.name }}</h1>
 
+                <SpinnerButton
+                    v-if="project.can_follow || project.my_role === 'follower'"
+                    type="button"
+                    class="btn btn-primary-outline print:hidden"
+                    :loading="is_updating_follow"
+                    @click="toggleFollow">
+
+                    {{ project.my_role === 'follower' ? 'Unfollow' : 'Follow project' }}
+                </SpinnerButton>
+
                 <RouterLink v-if="project.can_write" :to="{ name: 'projects.edit' }" class="btn btn-primary"><IconSet name="edit" /> Edit project</RouterLink>
             </div>
 
@@ -133,6 +143,7 @@ export default {
     data() {
         return {
             is_restoring: false,
+            is_updating_follow: false,
             sidebar: 'outline',
         };
     },
@@ -148,6 +159,21 @@ export default {
             }
 
             this.sidebar = next;
+        },
+        async markAsRead() {
+            const project = this.project;
+
+            if (!project.my_role || (project.read_at && !project.has_new_changes)) {
+                return;
+            }
+
+            const activity_at = project.activity_at ?? project.updated_at;
+
+            await this.api.post('projects/' + project.id + '/read', { activity_at });
+
+            if (!project.read_at || Date.parse(activity_at) > Date.parse(project.read_at)) {
+                project.read_at = activity_at;
+            }
         },
         openProjectDeleteModal() {
             useModalStore().open(ProjectDelete, {project: this.project});
@@ -172,13 +198,41 @@ export default {
         scrollToTop() {
             window.scrollTo({ top: 0 });
         },
+        async toggleFollow() {
+            const project = this.project;
+            const participant = project.my_participant;
+
+            this.is_updating_follow = true;
+
+            try {
+                if (participant?.role === 'follower') {
+                    await this.api.post('projects/' + project.id + '/unfollow');
+                    
+                    Model.repository('participants').delete(participant.id);
+                    
+                    project.read_at = null;
+                    
+                    useAlertsStore().push('Project unfollowed.');
+                } else {
+                    const result = await this.api.post('projects/' + project.id + '/follow');
+                    
+                    Project.repository().save(result.data);
+                    
+                    useAlertsStore().push('Project added to your Projects list.');
+                }
+            } finally {
+                this.is_updating_follow = false;
+            }
+        },
     },
     mounted() {
         this.checkScrollPosition();
         
         window.addEventListener('scroll', this.checkScrollPosition);
 
-        if (!this.project.my_role) {
+        this.markAsRead();
+
+        if (!this.project.can_collaborate) {
             return;
         }
 
@@ -205,23 +259,22 @@ export default {
         const api = inject('api');
         const store = Project.repository();
         const project = store.find(props.project_id);
+        const is_hydrated = project?.is_hydrated;
 
-        if (!project || !project.is_hydrated) {
-            await api.get('projects/' + props.project_id, {query: {'hydrate': true}})
-                .then((result) => {
-                    if (project) {
-                        Project.repository().save({...result.data, is_hydrated: true});
-                        return;
-                    }
-
-                    Project.repository().save({...result.data, is_hydrated: true});
-                });
+        if (!is_hydrated || !project.can_collaborate || project.has_new_changes) {
+            const result = await api.get('projects/' + props.project_id, {query: {'hydrate': true}});
+            
+            if (project) {
+                store.delete(project.id);
+            }
+            
+            store.save({...result.data, is_hydrated: true});
         }
     },
     unmounted() {
         window.removeEventListener('scroll', this.checkScrollPosition);
 
-        if (this.project.my_role) {
+        if (this.project?.can_collaborate) {
             this.echo.leave('projects.' + this.project_id);
         }
     },

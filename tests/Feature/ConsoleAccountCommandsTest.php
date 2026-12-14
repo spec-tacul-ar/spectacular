@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Role;
 use App\Models\Account;
 use App\Models\Project;
 use Illuminate\Console\Command;
@@ -81,56 +80,11 @@ class ConsoleAccountCommandsTest extends TestCase
 
         $account = Account::query()->where('email', 'first@example.test')->firstOrFail();
 
-        $this->assertDatabaseCount('collaborations', 0);
+        $this->assertDatabaseCount('participants', 0);
 
         $projects->each(fn(Project $project) => $this->assertDatabaseHas('projects', [
             'id' => $project->id,
         ]));
-    }
-
-    public function test_solo_migrate_command_claims_projects_without_collaborators(): void
-    {
-        $account = Account::factory()->create(['email' => 'owner@example.test']);
-        $project = Project::factory()->create();
-
-        $this->artisan('spectacular:solo:migrate', [
-            'email' => $account->email,
-        ])
-            ->assertSuccessful();
-
-        $this->assertDatabaseHas('collaborations', [
-            'account_id' => $account->id,
-            'project_id' => $project->id,
-            'role' => Role::OWNER->value,
-        ]);
-    }
-
-    public function test_solo_migrate_command_ignores_projects_with_collaborators(): void
-    {
-        $account = Account::factory()->create(['email' => 'owner@example.test']);
-        $other = Account::factory()->create();
-        $project = Project::factory()->create();
-
-        $project->addCollaboration($other, Role::OWNER);
-
-        $this->artisan('spectacular:solo:migrate', [
-            'email' => $account->email,
-        ])
-            ->assertSuccessful();
-
-        $this->assertDatabaseMissing('collaborations', [
-            'account_id' => $account->id,
-            'project_id' => $project->id,
-        ]);
-    }
-
-    public function test_solo_migrate_command_reports_missing_accounts(): void
-    {
-        $this->artisan('spectacular:solo:migrate', [
-            'email' => 'missing@example.test',
-        ])
-            ->expectsOutput('No account found for that email address.')
-            ->assertExitCode(Command::INVALID);
     }
 
     public function test_account_password_command_resets_an_existing_account_password(): void

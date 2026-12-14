@@ -14,6 +14,21 @@ class ProjectScopesTest extends TestCase
     use BuildsApiFixtures;
     use RefreshDatabase;
 
+    public function test_participants_include_collaborators_and_followers_even_while_a_project_is_private(): void
+    {
+        $project = Project::factory()->create();
+        $accounts = Account::factory()->count(4)->create();
+        foreach ([Role::OWNER, Role::EDITOR, Role::VIEWER, Role::FOLLOWER] as $index => $role) {
+            $project->addParticipant($accounts[$index], $role);
+        }
+
+        $this->assertCount(4, $project->participants);
+        $this->assertEqualsCanonicalizing($accounts->take(3)->modelKeys(), $project->collaborators->modelKeys());
+        $this->assertTrue($project->followers->sole()->is($accounts->last()));
+        $this->assertTrue($accounts->last()->participants->sole()->project->is($project));
+        $this->assertTrue($accounts->last()->projects->isEmpty());
+    }
+
     public function test_owned_by_scope_returns_only_projects_owned_by_the_account(): void
     {
         $owner = Account::factory()->create();
@@ -23,9 +38,9 @@ class ProjectScopesTest extends TestCase
         $editableProject = Project::factory()->create(['name' => 'Editable']);
         $otherOwnedProject = Project::factory()->create(['name' => 'Other owned']);
 
-        $this->attachCollaboration($owner, $ownedProject, Role::OWNER);
-        $this->attachCollaboration($owner, $editableProject, Role::EDITOR);
-        $this->attachCollaboration($otherAccount, $otherOwnedProject, Role::OWNER);
+        $this->attachParticipant($owner, $ownedProject, Role::OWNER);
+        $this->attachParticipant($owner, $editableProject, Role::EDITOR);
+        $this->attachParticipant($otherAccount, $otherOwnedProject, Role::OWNER);
 
         $projects = Project::query()
             ->ownedBy($owner)

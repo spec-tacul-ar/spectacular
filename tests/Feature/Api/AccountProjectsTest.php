@@ -42,12 +42,12 @@ class AccountProjectsTest extends TestCase
         $account = Account::factory()->create();
 
         $ownedProject = Project::factory()->create();
-        $this->attachCollaboration($account, $ownedProject, Role::OWNER);
+        $this->attachParticipant($account, $ownedProject, Role::OWNER);
 
         $sharedOwner = Account::factory()->create();
         $sharedProject = Project::factory()->create();
-        $this->attachCollaboration($sharedOwner, $sharedProject, Role::OWNER);
-        $this->attachCollaboration($account, $sharedProject, Role::REVIEWER);
+        $this->attachParticipant($sharedOwner, $sharedProject, Role::OWNER);
+        $this->attachParticipant($account, $sharedProject, Role::VIEWER);
 
         $this->actingAsAccount($account);
 
@@ -60,7 +60,7 @@ class AccountProjectsTest extends TestCase
         $this->assertDatabaseMissing('accounts', ['id' => $account->id]);
         $this->assertSoftDeleted('projects', ['id' => $ownedProject->id]);
         $this->assertDatabaseHas('projects', ['id' => $sharedProject->id]);
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
             'project_id' => $sharedProject->id,
         ]);
@@ -74,15 +74,11 @@ class AccountProjectsTest extends TestCase
         $beta = Project::factory()->create(['name' => 'Beta']);
         $hidden = Project::factory()->create(['name' => 'Hidden']);
 
-        $this->attachCollaboration($account, $alpha, Role::OWNER);
-        $this->attachCollaboration($account, $beta, Role::REVIEWER);
-
-        $account->markAsRead($alpha, now()->subMinutes(5));
-        $readmark = $account->collaborations()->whereBelongsTo($alpha)->firstOrFail();
+        $this->attachParticipant($account, $alpha, Role::OWNER);
+        $this->attachParticipant($account, $beta, Role::VIEWER);
 
         $otherAccount = Account::factory()->create();
-        $this->attachCollaboration($otherAccount, $alpha, Role::REVIEWER);
-        $otherAccount->markAsRead($alpha, now()->subMinute());
+        $this->attachParticipant($otherAccount, $alpha, Role::VIEWER);
 
         $feature = Feature::factory()->for($alpha)->create();
         $blockedRequirement = Requirement::factory()->for($feature)->create(['blocked_reason' => 'Waiting on vendor']);
@@ -119,9 +115,9 @@ class AccountProjectsTest extends TestCase
         $response->assertJsonPath('data.0.completed_requirements_count', 1);
         $response->assertJsonMissingPath('data.0.requirements_with_criteria_count');
         $response->assertJsonMissingPath('data.0.requirements_all_criteria_complete_count');
-        $response->assertJsonPath('data.0.read_at', $readmark->read_at->toJSON());
-        $response->assertJsonPath('data.0.collaborations.0.account_id', $account->sqid);
-        $response->assertJsonMissingPath('data.0.collaborations.0.account_name');
+        $response->assertJsonPath('data.0.read_at', null);
+        $response->assertJsonPath('data.0.participants.0.account_id', $account->sqid);
+        $response->assertJsonMissingPath('data.0.participants.0.account_name');
         $response->assertJsonPath('data.1.name', 'Beta');
         $response->assertJsonPath('meta.total', 2);
     }
@@ -173,14 +169,14 @@ class AccountProjectsTest extends TestCase
             ->assertJsonPath('data.0.completed_requirements_count', 0);
     }
 
-    public function test_projects_browse_endpoint_does_not_include_projects_without_collaborations(): void
+    public function test_projects_browse_endpoint_does_not_include_projects_without_participants(): void
     {
         $account = Account::factory()->create();
 
         $owned = Project::factory()->create(['name' => 'Owned']);
         $unshared = Project::factory()->create(['name' => 'Unshared']);
 
-        $this->attachCollaboration($account, $owned, Role::OWNER);
+        $this->attachParticipant($account, $owned, Role::OWNER);
 
         $this->actingAsAccount($account);
 
@@ -209,21 +205,21 @@ class AccountProjectsTest extends TestCase
 
         $project = Project::query()->where('name', 'Roadmap')->firstOrFail();
 
-        $this->assertDatabaseHas('collaborations', [
+        $this->assertDatabaseHas('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'role' => Role::OWNER->value,
         ]);
-        $this->assertDatabaseHas('collaborations', [
+        $this->assertDatabaseHas('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
         ]);
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'created_at' => null,
         ]);
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'updated_at' => null,
@@ -264,7 +260,7 @@ class AccountProjectsTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors('locale');
     }
 
-    public function test_projects_demo_endpoint_sets_collaboration_timestamps_for_real_accounts(): void
+    public function test_projects_demo_endpoint_sets_participant_timestamps_for_real_accounts(): void
     {
         $account = $this->actingAsAccount();
 
@@ -274,31 +270,30 @@ class AccountProjectsTest extends TestCase
 
         $project = (new Project())->resolveRouteBinding($response->json('data.id'));
 
-        $this->assertDatabaseHas('collaborations', [
+        $this->assertDatabaseHas('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'role' => Role::OWNER->value,
         ]);
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'created_at' => null,
         ]);
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
             'project_id' => $project->id,
             'updated_at' => null,
         ]);
     }
 
-    public function test_projects_read_endpoint_returns_hydrated_data_to_collaborations_and_forbids_outsiders(): void
+    public function test_projects_read_endpoint_returns_hydrated_data_to_participants_and_forbids_outsiders(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
-        $fixture['account']->markAsRead($fixture['project'], now()->subMinute());
+        $fixture = $this->createProjectFixture(Role::VIEWER);
 
         $this->actingAsAccount($fixture['account']);
 
-        $response = $this->getJson('/api/projects/' . $fixture['project']->sqid . '?hydrated=1');
+        $response = $this->getJson('/api/projects/' . $fixture['project']->sqid . '?hydrate=1');
 
         $response->assertOk();
         $response->assertJsonPath('data.id', $fixture['project']->sqid);
@@ -308,13 +303,65 @@ class AccountProjectsTest extends TestCase
         $response->assertJsonPath('data.features.0.requirements.0.assignments.0.actor_id', $fixture['projectActor']->sqid);
         $response->assertJsonPath('data.features.0.requirements.0.criteria.0.id', $fixture['criterion']->sqid);
         $response->assertJsonPath('data.features.0.requirements.0.unknowns.0.id', $fixture['unknown']->sqid);
-        $response->assertJsonMissingPath('data.collaborations.0.account_name');
-        $response->assertJsonPath('data.read_at', $fixture['collaboration']->fresh()->read_at->toJSON());
+        $response->assertJsonMissingPath('data.participants.0.account_name');
+        $response->assertJsonPath('data.read_at', null);
 
         $outsider = Account::factory()->create();
         $this->actingAsAccount($outsider);
 
         $this->getJson('/api/projects/' . $fixture['project']->sqid . '')->assertNotFound();
+    }
+
+    public function test_read_tracking_only_acknowledges_the_activity_seen_by_the_current_collaborator(): void
+    {
+        $fixture = $this->createProjectFixture(Role::VIEWER);
+        $project = $fixture['project'];
+        $editor = Account::factory()->create();
+        $other = $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->actingAsAccount($fixture['account']);
+
+        $url = '/api/projects/' . $project->sqid;
+        $seen = $this->getJson($url . '?hydrate=1')->assertOk()->json('data.activity_at');
+
+        $this->travel(1)->minute();
+        $this->actingAsAccount($editor);
+        $this->postJson('/api/criteria/' . $fixture['criterion']->sqid . '/edit', [
+            'name' => 'Changed since opening',
+        ])->assertOk();
+        $latest = $project->fresh()->activity_at->toJSON();
+        $this->assertNotSame($seen, $latest);
+        $this->assertSame($latest, $other->fresh()->read_at->toJSON());
+        $this->assertTrue($other->updated_at->equalTo($other->fresh()->updated_at));
+        $this->assertNull($fixture['participant']->fresh()->read_at);
+
+        $this->actingAsAccount($fixture['account']);
+        $this->postJson($url . '/read', ['activity_at' => $seen])->assertNoContent();
+        $this->getJson('/api/projects')->assertOk()
+            ->assertJsonPath('data.0.activity_at', $latest)
+            ->assertJsonPath('data.0.read_at', $seen);
+
+        $this->postJson($url . '/read', ['activity_at' => $latest])->assertNoContent();
+        $this->postJson($url . '/read', ['activity_at' => $seen])->assertNoContent();
+        $this->getJson($url . '?hydrate=1')->assertOk()
+            ->assertJsonPath('data.activity_at', $latest)
+            ->assertJsonPath('data.read_at', $latest);
+        $this->assertSame($latest, $other->fresh()->read_at->toJSON());
+    }
+
+    public function test_read_tracking_rejects_future_activity_and_non_collaborators(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $project = $fixture['project'];
+        $url = '/api/projects/' . $project->sqid . '/read';
+        $this->actingAsAccount($fixture['account']);
+        $this->postJson($url, ['activity_at' => now()->addDay()->toJSON()])
+            ->assertUnprocessable()->assertJsonValidationErrors('activity_at');
+
+        $this->actingAsAccount(Account::factory()->create());
+        $this->postJson($url)->assertNotFound();
+        $project->update(['slug' => 'public-project']);
+        $this->postJson($url)->assertForbidden();
+        $this->assertNull($fixture['participant']->fresh()->read_at);
     }
 
     public function test_projects_read_endpoint_returns_not_found_for_malformed_ids(): void
@@ -331,8 +378,8 @@ class AccountProjectsTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($editor);
 
@@ -341,6 +388,9 @@ class AccountProjectsTest extends TestCase
             'locale' => 'fr',
             'name' => 'After',
         ])->assertOk()->assertJsonPath('data.locale', 'fr');
+
+        $this->assertTrue($editor->participants()->sole()->read_at->equalTo($project->fresh()->activity_at));
+        $this->assertNull($viewer->participants()->sole()->read_at);
 
         $this->assertDatabaseHas('projects', [
             'id' => $project->id,
@@ -361,7 +411,7 @@ class AccountProjectsTest extends TestCase
         $project = Project::factory()->create();
         $owner = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
         $this->actingAsAccount($owner);
 
         $this->postJson('/api/projects/' . $project->sqid . '/edit', [
@@ -377,7 +427,7 @@ class AccountProjectsTest extends TestCase
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create(['weight' => 0]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->travelTo('2026-08-18 10:01:00');
@@ -400,7 +450,7 @@ class AccountProjectsTest extends TestCase
         $features = Feature::factory()->count(2)->for($project)->create();
         $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->travelTo('2026-08-18 10:01:00');
@@ -421,7 +471,7 @@ class AccountProjectsTest extends TestCase
         $requirement = Requirement::factory()->for($features[0])->create();
         $actor = Actor::factory()->for($project)->create();
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/projects/' . $project->sqid . '/organise', [
@@ -446,8 +496,8 @@ class AccountProjectsTest extends TestCase
         $requirement = Requirement::factory()->for($feature)->create(['weight' => 1]);
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $requests = [
             ['/api/projects/' . $project->sqid . '/actors/reorder', ['actors' => [$actor->sqid]]],
@@ -475,7 +525,7 @@ class AccountProjectsTest extends TestCase
         $actor = Actor::factory()->for($project)->create(['weight' => 4]);
         $foreign_actor = Actor::factory()->for(Project::factory())->create();
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $url = '/api/projects/' . $project->sqid . '/actors/reorder';
@@ -495,7 +545,7 @@ class AccountProjectsTest extends TestCase
         $omitted = Requirement::factory()->for($features[1])->create(['weight' => 7]);
         $untouched = Requirement::factory()->for($features[0])->create(['weight' => 7]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/projects/' . $project->sqid . '/requirements/move', ['requirements' => [
@@ -519,7 +569,7 @@ class AccountProjectsTest extends TestCase
         $features = Feature::factory()->count(2)->for($project)->create();
         $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->travelTo('2026-08-18 10:01:00');
@@ -547,7 +597,7 @@ class AccountProjectsTest extends TestCase
         $foreign_feature = Feature::factory()->for(Project::factory())->create();
         $foreign = Requirement::factory()->for($foreign_feature)->create(['weight' => 9]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $url = '/api/projects/' . $project->sqid . '/requirements/move';
@@ -583,7 +633,7 @@ class AccountProjectsTest extends TestCase
         $features = Feature::factory()->count(2)->for($project)->create();
         $requirement = Requirement::factory()->for($features[0])->create(['weight' => 5]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/requirements/' . $requirement->sqid . '/edit', [
@@ -603,7 +653,7 @@ class AccountProjectsTest extends TestCase
         $other = Requirement::factory()->for($features[1])->create(['weight' => 8]);
         $untouched = Requirement::factory()->for($features[2])->create(['weight' => 8]);
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/features/' . $features[0]->sqid . '/requirements/reorder', [
@@ -635,7 +685,7 @@ class AccountProjectsTest extends TestCase
         $feature = Feature::factory()->for($project)->create(['name' => 'Feature before', 'weight' => 1]);
         $owner = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
         $this->actingAsAccount($owner);
 
         $this->postJson('/api/projects/' . $project->sqid . '/edit', [
@@ -670,8 +720,8 @@ class AccountProjectsTest extends TestCase
         $owner = Account::factory()->create();
         $editor = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         $this->actingAsAccount($editor);
         $this->postJson('/api/projects/' . $project->sqid . '/delete')->assertForbidden();
@@ -707,8 +757,8 @@ class AccountProjectsTest extends TestCase
         $owner = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($owner);
 
@@ -733,7 +783,7 @@ class AccountProjectsTest extends TestCase
         $project = Project::factory()->create(['archived_at' => $archivedAt]);
         $owner = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
         $this->actingAsAccount($owner);
 
         $this->postJson('/api/projects/' . $project->sqid . '/archive')
@@ -749,8 +799,8 @@ class AccountProjectsTest extends TestCase
         $owner = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($owner);
 

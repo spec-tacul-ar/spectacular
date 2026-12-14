@@ -4,11 +4,11 @@ namespace App\Policies;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Collaboration;
+use App\Models\Participant;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
-class CollaborationPolicy
+class ParticipantPolicy
 {
     use HandlesAuthorization;
 
@@ -21,12 +21,12 @@ class CollaborationPolicy
      * Determine whether the Account can view the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Collaboration  $collaboration
+     * @param  \App\Models\Participant  $participant
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function view(Account $account, Collaboration $collaboration): Response
+    public function view(Account $account, Participant $participant): Response
     {
-        return $account->canView($collaboration, 'collaborations')
+        return $participant->role !== Role::FOLLOWER && $account->canView($participant, 'participants')
             ? Response::allow()
             : Response::denyAsNotFound();
     }
@@ -35,20 +35,20 @@ class CollaborationPolicy
      * Determine whether the Account can update the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Collaboration  $collaboration
+     * @param  \App\Models\Participant  $participant
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function update(Account $account, Collaboration $collaboration): Response
+    public function update(Account $account, Participant $participant): Response
     {
-        if ($this->view($account, $collaboration)->denied()) {
+        if ($this->view($account, $participant)->denied()) {
             return Response::denyAsNotFound();
         }
 
-        if ($collaboration->project->isArchived()) {
+        if ($participant->project->isArchived()) {
             return Response::deny();
         }
 
-        $owners = $collaboration->project->collaborations()
+        $owners = $participant->project->participants()
             ->where('role', Role::OWNER)
             ->get();
 
@@ -58,16 +58,16 @@ class CollaborationPolicy
             return Response::deny();
         }
 
-        if ($collaboration->role === Role::OWNER) {
+        if ($participant->role === Role::OWNER) {
             if ($owners->count() === 1) {
                 return Response::deny();
             }
 
-            if ($collaboration->updated_at->isBefore($me->updated_at)) {
+            if ($participant->updated_at->isBefore($me->updated_at)) {
                 return Response::deny();
             }
 
-            if ($collaboration->updated_at->equalTo($me->updated_at) && $collaboration->isNot($me)) {
+            if ($participant->updated_at->equalTo($me->updated_at) && $participant->isNot($me)) {
                 return Response::deny();
             }
         }
@@ -79,38 +79,38 @@ class CollaborationPolicy
      * Determine whether the Account can delete the model.
      *
      * @param  \App\Models\Account  $account
-     * @param  \App\Models\Collaboration  $collaboration
+     * @param  \App\Models\Participant  $participant
      * @return \Illuminate\Auth\Access\Response|bool
      */
-    public function delete(Account $account, Collaboration $collaboration): Response
+    public function delete(Account $account, Participant $participant): Response
     {
-        if ($this->view($account, $collaboration)->denied()) {
+        if ($this->view($account, $participant)->denied()) {
             return Response::denyAsNotFound();
         }
 
         // Get my role in this project
-        $me = $collaboration->project->collaborations()->whereBelongsTo($account)->first();
+        $me = $participant->project->participants()->whereBelongsTo($account)->first();
 
         // If I'm not in this project, reject.
         if (!$me) {
             return Response::deny();
         }
 
-        if ($collaboration->project->isArchived() && $collaboration->isNot($me)) {
+        if ($participant->project->isArchived() && $participant->isNot($me)) {
             return Response::deny();
         }
 
         // If I'm an owner
         if ($me->role === Role::OWNER) {
             // If it's me, check there's another owner to take my place
-            if ($collaboration->is($me)) {
-                return $collaboration->project->collaborations()->where('role', Role::OWNER)->count() > 1
+            if ($participant->is($me)) {
+                return $participant->project->participants()->where('role', Role::OWNER)->count() > 1
                     ? Response::allow()
                     : Response::deny();
             }
 
             // If the other user is an owner and older than us, reject.
-            if ($collaboration->role === Role::OWNER && $collaboration->updated_at->isBefore($me->updated_at)) {
+            if ($participant->role === Role::OWNER && $participant->updated_at->isBefore($me->updated_at)) {
                 return Response::deny();
             }
 
@@ -119,7 +119,7 @@ class CollaborationPolicy
         }
 
         // You can always remove yourself if you're not an owner
-        return $collaboration->account->is($account)
+        return $participant->account->is($account)
             ? Response::allow()
             : Response::deny();
     }

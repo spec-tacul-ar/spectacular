@@ -27,7 +27,7 @@ class NestedResourcesTest extends TestCase
             ->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
         $this->actingAsAccount($viewer);
 
         $this->getJson('/api/requirements/' . $requirement->sqid)
@@ -50,8 +50,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
 
         $this->actingAsAccount($editor);
@@ -105,8 +105,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($editor);
 
@@ -176,7 +176,7 @@ class NestedResourcesTest extends TestCase
         $last = Actor::factory()->for($project)->create(['name' => 'Last', 'weight' => 6]);
         $editor = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/actors', [
@@ -200,7 +200,7 @@ class NestedResourcesTest extends TestCase
         $last = Feature::factory()->for($project)->create(['name' => 'Last', 'weight' => 6]);
         $editor = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/features', [
@@ -230,8 +230,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($editor);
         $this->postJson('/api/requirements', [
@@ -366,7 +366,7 @@ class NestedResourcesTest extends TestCase
         $last = Requirement::factory()->for($feature)->create(['name' => 'Last', 'weight' => 6]);
         $editor = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
         $this->actingAsAccount($editor);
 
         $this->postJson('/api/requirements', [
@@ -399,8 +399,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
 
         $this->actingAsAccount($viewer);
@@ -498,8 +498,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($viewer);
         $this->postJson('/api/criteria/' . $criterion->sqid . '/edit', [
@@ -553,8 +553,8 @@ class NestedResourcesTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($viewer);
         $this->postJson('/api/unknowns/' . $unknown->sqid . '/edit', [

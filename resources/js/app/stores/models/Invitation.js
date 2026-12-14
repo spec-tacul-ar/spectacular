@@ -14,7 +14,7 @@ export default class Invitation extends Model {
         return {
             owner: 'Owner',
             editor: 'Editor',
-            reviewer: 'Reviewer'
+            viewer: 'Viewer'
         }[this.role];
     }
 }

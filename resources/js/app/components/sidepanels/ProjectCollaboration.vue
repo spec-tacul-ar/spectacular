@@ -17,13 +17,13 @@
             <dt class="font-semibold">Editors</dt>
             <dd>Can view and edit projects.</dd>
 
-            <dt class="font-semibold">Reviewers</dt>
+            <dt class="font-semibold">Viewers</dt>
             <dd>Can only view projects.</dd>
         </dl>
 
         <div class="divide-y divide-gray-200 mb-4 dark:divide-gray-800">
-            <div v-for="collaboration in collaborations" :key="collaboration.id">
-                <CollaborationItem :collaboration="collaboration" />
+            <div v-for="participant in participants" :key="participant.id">
+                <ParticipantItem :participant="participant" />
             </div>
         </div>
 
@@ -79,7 +79,8 @@
         </section>
         <section v-if="project.can_manage" class="mt-8">
             <h3 class="text-3xl font-light mb-4">Publishing</h3>
-            <p class="mb-4">Publish your specification so anyone with the link can view it.</p>
+            <p class="mb-4">Anyone with the public link can view the specification. Signed-in users can follow it. Unpublishing hides it from followers until you publish it again.</p>
+            
             <form v-if="!project.is_public" @submit.prevent="publish()">
                 <FormInput
                     type="text"
@@ -102,8 +103,8 @@
 </template>
 
 <script>
-import CollaborationItem from '@/components/items/CollaborationItem.vue';
-import Collaboration from '@/stores/models/Collaboration';
+import ParticipantItem from '@/components/items/ParticipantItem.vue';
+import Participant from '@/stores/models/Participant';
 import Invitation from '@/stores/models/Invitation';
 import Project from '@/stores/models/Project';
 import FormInput from '@/components/forms/FormInput.vue';
@@ -117,11 +118,11 @@ import SpinnerButton from '@/components/SpinnerButton.vue';
 import Tooltip from '@/components/Tooltip.vue';
 import TrackDirty from '@/mixins/TrackDirty';
 import UniqueId from '@/mixins/UniqueId';
-import { useAlertsStore, useAuthStore } from '@/stores';
+import { useAlertsStore } from '@/stores';
 
 export default {
     components: {
-        CollaborationItem,
+        ParticipantItem,
         FormInput,
         FormOptions,
         IconSet,
@@ -135,14 +136,12 @@ export default {
             return this.project.invitations.whereNotNull('account').sortByDesc('created_at');
         },
         can_leave() {
-            const me = this.project.collaborations.firstWhere('account_id', useAuthStore().account.id);
-
-            if (!me) {
+            if (!this.project.can_collaborate) {
                 return false;
             }
 
-            if (me.role === 'owner') {
-                return this.project.collaborations.where('role', 'owner').count() > 1;
+            if (this.project.my_role === 'owner') {
+                return this.project.participants.where('role', 'owner').count() > 1;
             }
 
             return true;
@@ -156,12 +155,13 @@ export default {
         pending_invitations() {
             return this.project.invitations.whereNull('account').sortByDesc('created_at');
         },
-        collaborations() {
-            const order = { owner: 1, editor: 2, reviewer: 3 };
+        participants() {
+            const order = { owner: 1, editor: 2, viewer: 3 };
 
-            return this.project.collaborations
+            return this.project.participants
+                .where('role', '!=', 'follower')
                 .sortBy('created_at')
-                .sortBy(collaboration => order[collaboration.role.value]);
+                .sortBy(participant => order[participant.role]);
         },
         invitations() {
             return this.project.invitations
@@ -190,8 +190,8 @@ export default {
                     id: 'editor',
                     name: 'Editor',
                 }, {
-                    id: 'reviewer',
-                    name: 'Reviewer',
+                    id: 'viewer',
+                    name: 'Viewer',
                 },
             ],
         };
@@ -205,9 +205,9 @@ export default {
                 return;
             }
 
-            const me = this.project.collaborations.firstWhere('account_id', useAuthStore().account.id);
+            const me = this.project.my_participant;
 
-            this.api.post('collaborations/' + me.id + '/delete')
+            this.api.post('participants/' + me.id + '/delete')
                 .then(() => {
                     // TODO Is is even possible to do this without an error?
                     Model.resetRepositories();
@@ -278,9 +278,9 @@ export default {
         UniqueId
     ],
     mounted() {
-        if (this.project.my_role) {
-            this.api.get('collaborations', { query: { project_id: this.project_id } })
-                .then((result) => Collaboration.repository().saveMany(result.data));
+        if (this.project.can_collaborate) {
+            this.api.get('participants', { query: { project_id: this.project_id } })
+                .then((result) => Participant.repository().saveMany(result.data));
         }
 
         if (this.project.can_manage) {

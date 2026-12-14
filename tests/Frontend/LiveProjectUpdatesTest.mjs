@@ -17,7 +17,7 @@ try {
     await build({
         stdin: {
             contents: `export { default as Model } from './resources/js/app/stores/Model.js';
-                export { default as pinia } from './resources/js/app/stores/index.js';
+                export { default as pinia, useAuthStore } from './resources/js/app/stores/index.js';
                 export { setActivePinia } from 'pinia';`,
             resolveDir: workspace,
         },
@@ -43,7 +43,7 @@ try {
             },
         }],
     });
-    const { Model, pinia, setActivePinia } = await import(pathToFileURL(output));
+    const { Model, pinia, setActivePinia, useAuthStore } = await import(pathToFileURL(output));
     setActivePinia(pinia);
 
     globalThis.localStorage = {
@@ -62,6 +62,43 @@ try {
         Model.repository('criteria').save({ id: 'criterion', requirement_id: 'take-orders', name: 'Build the form' });
         Model.repository('unknowns').save({ id: 'unknown', requirement_id: 'take-orders', name: 'Which tables?' });
     }
+
+    await test('following a project gives it a label without enabling collaboration, then an invitation upgrades it in place', () => {
+        seed();
+        useAuthStore().account = { id: 'account' };
+        const projects = Model.repository('projects');
+        const project = projects.save({ id: 'project', is_public: true });
+        assert.equal(project.can_follow, true);
+        const follow = { id: 'follow', project_id: project.id, account_id: 'account', role: 'follower' };
+        projects.save({ id: project.id, participants: [follow] });
+        assert.equal(project.my_role_name, 'Follower');
+        assert.equal(project.can_follow, false);
+        assert.equal(project.can_collaborate, false);
+        assert.equal(project.can_write, false);
+        Model.repository('participants').delete(follow.id);
+        assert.equal(project.can_follow, true);
+        projects.save({ id: project.id, participants: [follow] });
+        projects.save({ id: project.id, participants: [{ ...follow, role: 'viewer' }] });
+        assert.equal(project.my_role_name, 'Viewer');
+        assert.equal(project.can_collaborate, true);
+        assert.equal(project.can_follow, false);
+        assert.equal(project.participants.count(), 1);
+    });
+
+    await test('project changes are highlighted only after a visit and until the latest activity is read', () => {
+        seed();
+        const projects = Model.repository('projects');
+        const first = '2026-12-14T10:00:00.000000Z';
+        const latest = '2026-12-14T10:01:00.000000Z';
+        const project = projects.save({ id: 'project', activity_at: first, read_at: null });
+        assert.equal(project.has_new_changes, false);
+        projects.save({ id: 'project', read_at: first });
+        assert.equal(project.has_new_changes, false);
+        projects.save({ id: 'project', activity_at: latest });
+        assert.equal(project.has_new_changes, true);
+        projects.save({ id: 'project', read_at: latest });
+        assert.equal(project.has_new_changes, false);
+    });
 
     await test('saved events insert new items, update existing items and move between parents', () => {
         seed();
@@ -108,6 +145,42 @@ try {
         assert.equal(requirement.is_implemented, true);
         criteria.delete('criterion');
         assert.equal(requirement.is_implemented, false);
+    });
+
+    await test('deleting a project clears its cached items before a fresh load', () => {
+        seed();
+        Model.repository('participants').save({ id: 'participant', project_id: 'project' });
+        Model.repository('invitations').save({ id: 'invitation', project_id: 'project' });
+        Model.repository('projects').delete('project');
+
+        for (const repository of ['actors', 'assignments', 'criteria', 'features', 'invitations', 'participants', 'requirements', 'unknowns']) {
+            assert.equal(Model.repository(repository).collection.count(), 0);
+        }
+
+        const project = Model.repository('projects').save({
+            id: 'project',
+            actors: [{ id: 'waiters', project_id: 'project', name: 'Waiters' }],
+            features: [{
+                id: 'orders',
+                project_id: 'project',
+                name: 'Orders',
+                requirements: [{
+                    id: 'take-orders',
+                    feature_id: 'orders',
+                    assignments: [{ id: 'assignment', actor_id: 'waiters', requirement_id: 'take-orders' }],
+                    criteria: [{ id: 'criterion', requirement_id: 'take-orders' }],
+                    unknowns: [{ id: 'unknown', requirement_id: 'take-orders' }],
+                }],
+            }],
+            participants: [{ id: 'participant', project_id: 'project' }],
+            invitations: [{ id: 'invitation', project_id: 'project' }],
+        });
+
+        assert.equal(project.features.count(), 1);
+        assert.equal(project.actors.count(), 1);
+        assert.equal(project.participants.count(), 1);
+        assert.equal(project.invitations.count(), 1);
+        assert.equal(Model.repository('requirements').collection.count(), 1);
     });
 
     await test('parent removal clears cached descendants and tolerates later child events', () => {

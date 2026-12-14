@@ -11,7 +11,7 @@ class InvitationFactory extends Factory
     {
         return [
             'email' => $this->faker->unique()->safeEmail(),
-            'role' => $this->faker->randomElement(Role::values()),
+            'role' => $this->faker->randomElement(Role::COLLABORATORS),
         ];
     }
 }

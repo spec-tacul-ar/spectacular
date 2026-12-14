@@ -1,9 +1,9 @@
 <?php
 
-namespace App\Actions\Collaborations;
+namespace App\Actions\Participants;
 
-use App\Http\Resources\CollaborationResource;
-use App\Models\Collaboration;
+use App\Http\Resources\ParticipantResource;
+use App\Models\Participant;
 use App\Models\Project;
 use App\Rules\Authorised;
 use Illuminate\Http\Resources\Json\ResourceCollection;
@@ -11,13 +11,13 @@ use Illuminate\Routing\Router;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
-class IndexCollaborations
+class IndexParticipants
 {
     use AsAction;
 
     public static function routes(Router $router): void
     {
-        $router->get('collaborations', static::class)
+        $router->get('participants', static::class)
             ->middleware('sqids:project_id');
     }
 
@@ -30,7 +30,8 @@ class IndexCollaborations
 
     public function handle(array $validated)
     {
-        return Collaboration::query()
+        return Participant::query()
+            ->collaborators()
             ->where('project_id', $validated['project_id'])
             ->with('account')
             ->get();
@@ -38,6 +39,6 @@ class IndexCollaborations
 
     public function asController(ActionRequest $request): ResourceCollection
     {
-        return CollaborationResource::collection($this->handle($request->validated()));
+        return ParticipantResource::collection($this->handle($request->validated()));
     }
 }

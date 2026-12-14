@@ -9,7 +9,7 @@ use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Account;
-use App\Models\Collaboration;
+use App\Models\Participant;
 use App\Models\Invitation;
 use App\Models\Criterion;
 use App\Models\Unknown;
@@ -42,12 +42,12 @@ class TestSeeder extends Seeder
 
         $project = Project::factory()
             ->state(['name' => 'My Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($account))
-            ->has(Collaboration::factory()->state(['role' => Role::EDITOR]))
-            ->has(Collaboration::factory()->state(['role' => Role::REVIEWER]))
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::EDITOR]))
+            ->has(Participant::factory()->state(['role' => Role::VIEWER]))
             ->has(Invitation::factory()->state(['role' => Role::OWNER])->for($account))
             ->has(Invitation::factory()->state(['role' => Role::EDITOR])->for($account))
-            ->has(Invitation::factory()->state(['role' => Role::REVIEWER])->for($account))
+            ->has(Invitation::factory()->state(['role' => Role::VIEWER])->for($account))
             ->hasActors($this->faker->numberBetween(2, 4))
             ->has(
                 Feature::factory()
@@ -87,38 +87,49 @@ class TestSeeder extends Seeder
 
         Project::factory()
             ->state(['name' => 'Other Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($other_account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($other_account))
             ->has(Invitation::factory()->state(['email' => $account->email, 'role' => Role::OWNER])->for($other_account))
             ->has(Invitation::factory()->state(['email' => $unverified->email, 'role' => Role::OWNER])->for($other_account))
             ->create();
 
         Project::factory()
             ->state(['name' => 'Empty Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($account))
             ->create();
 
         Project::factory()
             ->archived()
             ->state(['name' => 'Archived Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($account))
             ->create();
 
         Project::factory()
             ->state(['name' => 'Two Owners'])
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER])->for($account))
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
             ->create();
 
         Project::factory()
             ->state(['name' => 'Editor Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::EDITOR])->for($account))
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
+            ->has(Participant::factory()->state(['role' => Role::EDITOR])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
             ->create();
 
         Project::factory()
-            ->state(['name' => 'Reviewer Project'])
-            ->has(Collaboration::factory()->state(['role' => Role::REVIEWER])->for($account))
-            ->has(Collaboration::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
+            ->state(['name' => 'Viewer Project'])
+            ->has(Participant::factory()->state(['role' => Role::VIEWER])->for($account))
+            ->has(Participant::factory()->state(['role' => Role::OWNER, 'created_at' => now()->addSecond(), 'updated_at' => now()->addSecond()]))
+            ->create();
+
+        Project::factory()
+            ->state(['name' => 'Follower Project', 'slug' => 'follower-project'])
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($other_account))
+            ->has(Participant::factory()->state(['role' => Role::FOLLOWER])->for($account))
+            ->create();
+
+        Project::factory()
+            ->state(['name' => 'Public Project', 'slug' => 'public-project'])
+            ->has(Participant::factory()->state(['role' => Role::OWNER])->for($other_account))
             ->create();
 
     }

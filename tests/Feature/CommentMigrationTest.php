@@ -98,20 +98,18 @@ class CommentMigrationTest extends TestCase
         $this->assertSame([], Storage::disk('local')->files());
     }
 
-    public function test_existing_export_is_not_overwritten(): void
+    public function test_existing_export_is_replaced_with_current_comments(): void
     {
         Storage::fake('local');
         Storage::disk('local')->put('comments-export.csv', 'Existing export');
         DB::table('comments')->insert(['account_id' => 3, 'project_id' => 5, 'message' => 'Keep this']);
 
-        try {
-            (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
-            $this->fail('The export should fail when the file already exists.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('already exists', $exception->getMessage());
-        }
+        (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();
 
-        $this->assertSame('Existing export', Storage::disk('local')->get('comments-export.csv'));
+        $stream = fopen(Storage::disk('local')->path('comments-export.csv'), 'r');
+        $this->assertSame(['id', 'account_id', 'project_id', 'message', 'commentable_type', 'commentable_id', 'created_at', 'updated_at'], fgetcsv($stream, escape: ''));
+        $this->assertSame(['1', '3', '5', 'Keep this', '', '', '', ''], fgetcsv($stream, escape: ''));
+        fclose($stream);
         $this->assertDatabaseHas('comments', ['message' => 'Keep this']);
     }
 
@@ -141,9 +139,8 @@ class CommentMigrationTest extends TestCase
     {
         DB::table('comments')->insert(['account_id' => 3, 'project_id' => 5, 'message' => 'Keep this']);
         $disk = Mockery::mock();
-        $disk->shouldReceive('exists')->once()->andReturn(false);
         $disk->shouldReceive('put')->once()->andReturn(false);
-        Storage::shouldReceive('disk')->twice()->with('local')->andReturn($disk);
+        Storage::shouldReceive('disk')->once()->with('local')->andReturn($disk);
 
         try {
             (require database_path('migrations/2026_12_09_170019_export_comments_to_private_csv.php'))->up();

@@ -9,10 +9,6 @@ return new class extends Migration {
     {
         $filename = 'comments-export.csv';
 
-        if (Storage::disk('local')->exists($filename)) {
-            throw new RuntimeException('The comments export already exists: ' . $filename);
-        }
-
         if (!DB::table('comments')->exists()) {
             return;
         }

@@ -92,7 +92,7 @@ class EntityReadToolsTest extends TestCase
 
     public function test_viewers_can_read_each_entity_with_opaque_ids_and_stored_html(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $fixture['project']->update(['description' => '<p>Project context.</p>']);
         $fixture['feature']->update(['description' => '<p>Feature context.</p>']);
         $fixture['requirement']->update(['description' => '<p>Acceptance criteria.</p>', 'is_draft' => true]);

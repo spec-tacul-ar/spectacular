@@ -45,7 +45,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $feature = Feature::factory()->for($sourceProject)->create();
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $sourceProject, Role::EDITOR);
+        $this->attachParticipant($editor, $sourceProject, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -70,8 +70,8 @@ class AuthorizationEdgeCasesTest extends TestCase
         $requirement = Requirement::factory()->for($sourceFeature)->create();
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $sourceProject, Role::EDITOR);
-        $this->attachCollaboration($editor, $targetProject, Role::EDITOR);
+        $this->attachParticipant($editor, $sourceProject, Role::EDITOR);
+        $this->attachParticipant($editor, $targetProject, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -104,7 +104,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $foreignCriterion = Criterion::factory()->for($otherRequirement)->create(['name' => 'Foreign criterion']);
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -140,7 +140,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $otherCriterion = Criterion::factory()->for($otherRequirement)->create(['name' => 'Other criterion']);
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -179,7 +179,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $foreignUnknown = Unknown::factory()->for($otherRequirement)->create(['name' => 'Foreign unknown?']);
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -214,7 +214,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $otherUnknown = Unknown::factory()->for($otherRequirement)->create(['name' => 'Other unknown?']);
 
         $editor = Account::factory()->create();
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         $this->actingAsAccount($editor);
 
@@ -246,7 +246,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         $hiddenProject = Project::factory()->create(['name' => 'Hidden']);
         $account = Account::factory()->create();
 
-        $this->attachCollaboration($account, $visibleProject, Role::REVIEWER);
+        $this->attachParticipant($account, $visibleProject, Role::VIEWER);
         Feature::factory()->for($hiddenProject)->create();
 
         $this->actingAsAccount($account);
@@ -276,7 +276,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         ])->assertNotFound();
     }
 
-    public function test_account_delete_cleans_up_invitations_and_shared_collaborations(): void
+    public function test_account_delete_cleans_up_invitations_and_shared_participants(): void
     {
         $ownedProject = Project::factory()->create();
         $sharedProject = Project::factory()->create();
@@ -285,17 +285,15 @@ class AuthorizationEdgeCasesTest extends TestCase
         $otherOwner = Account::factory()->create();
         $feature = Feature::factory()->for($sharedProject)->create();
 
-        $this->attachCollaboration($account, $ownedProject, Role::OWNER);
-        $sharedCollaboration = $this->attachCollaboration($account, $sharedProject, Role::REVIEWER);
-        $this->attachCollaboration($otherOwner, $sharedProject, Role::OWNER);
+        $this->attachParticipant($account, $ownedProject, Role::OWNER);
+        $sharedParticipant = $this->attachParticipant($account, $sharedProject, Role::VIEWER);
+        $this->attachParticipant($otherOwner, $sharedProject, Role::OWNER);
 
 
         $invitation = Invitation::factory()
             ->for($account, 'account')
             ->for($sharedProject)
             ->create();
-
-        $account->markAsRead($sharedProject);
 
         $this->actingAsAccount($account);
 
@@ -304,7 +302,7 @@ class AuthorizationEdgeCasesTest extends TestCase
         ])->assertNoContent();
 
         $this->assertDatabaseMissing('invitations', ['id' => $invitation->id]);
-        $this->assertDatabaseMissing('collaborations', ['id' => $sharedCollaboration->id]);
+        $this->assertDatabaseMissing('participants', ['id' => $sharedParticipant->id]);
         $this->assertDatabaseHas('projects', ['id' => $sharedProject->id]);
     }
 }

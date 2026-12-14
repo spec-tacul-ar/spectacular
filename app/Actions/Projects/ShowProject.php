@@ -30,7 +30,7 @@ class ShowProject
         if ($hydrate) {
             $project->load([
                 'actors',
-                'collaborations' => fn($query) => $query->forAccount($account),
+                'participants' => fn($query) => $query->forAccount($account),
                 'features',
                 'features.requirements',
                 'features.requirements.assignments',
@@ -44,8 +44,7 @@ class ShowProject
 
     public function asController(ActionRequest $request, Project $project): ProjectResource
     {
-        $hydrate = ($request->has('hydrate') && $request->input('hydrate', true))
-            || ($request->has('hydrated') && $request->input('hydrated', true));
+        $hydrate = $request->has('hydrate') && $request->input('hydrate', true);
 
         $project = $this->handle($project, $hydrate, $request->user());
 

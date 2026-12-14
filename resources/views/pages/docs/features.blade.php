@@ -32,7 +32,7 @@
         
         <x-docs.examples>
             <x-slot:good>
-                <x-docs.example>Team collaboration allows project owners, editors, and reviewers to work from the same living specification so decisions, questions, and delivery context do not fragment across chat, tickets, and documents.</x-docs.example>
+                <x-docs.example>Team collaboration allows project owners, editors, and viewers to work from the same living specification so decisions, questions, and delivery context do not fragment across chat, tickets, and documents.</x-docs.example>
             </x-slot:good>
 
             <x-slot:bad>

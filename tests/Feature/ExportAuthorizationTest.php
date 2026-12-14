@@ -42,7 +42,7 @@ class ExportAuthorizationTest extends TestCase
     {
         $this->travelTo('2026-08-18 10:00:00');
 
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $fixture['project']->refresh();
         $fixture['requirement']->update(['blocked_reason' => null]);
 
@@ -81,7 +81,7 @@ class ExportAuthorizationTest extends TestCase
             'description' => 'Hidden export description',
         ]);
 
-        $this->attachCollaboration($account, $visibleProject, Role::REVIEWER);
+        $this->attachParticipant($account, $visibleProject, Role::VIEWER);
         $this->buildExportData($visibleProject);
         $this->buildExportData($hiddenProject);
 
@@ -110,7 +110,7 @@ class ExportAuthorizationTest extends TestCase
         $outsider = Account::factory()->create();
         $project = Project::factory()->create();
 
-        $this->attachCollaboration($member, $project, Role::REVIEWER);
+        $this->attachParticipant($member, $project, Role::VIEWER);
 
         $this->actingAs($outsider);
 
@@ -121,7 +121,7 @@ class ExportAuthorizationTest extends TestCase
 
     public function test_project_exports_set_the_expected_content_type_headers(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $this->actingAs($fixture['account']);
 
         $this->get('/exports/' . $fixture['project']->sqid . '/json')
@@ -176,7 +176,7 @@ class ExportAuthorizationTest extends TestCase
         $this->travelTo('2026-08-18 10:01:00');
         $complete_requirement->complete();
 
-        $this->attachCollaboration($account, $project, Role::REVIEWER);
+        $this->attachParticipant($account, $project, Role::VIEWER);
         $this->actingAs($account);
 
         $this->get('/exports/' . $project->sqid . '/html')
@@ -209,7 +209,7 @@ class ExportAuthorizationTest extends TestCase
 
     public function test_project_exports_include_requirement_references(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $requirement = $fixture['requirement'];
         $requirement->reference = 42;
         $requirement->saveQuietly();
@@ -231,7 +231,7 @@ class ExportAuthorizationTest extends TestCase
 
     public function test_html_and_markdown_exports_do_not_lazy_load_relations(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $this->actingAs($fixture['account']);
 
         Model::preventLazyLoading();
@@ -246,7 +246,7 @@ class ExportAuthorizationTest extends TestCase
 
     public function test_project_export_route_requires_authentication_and_allows_members(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
 
         $this->getJson('/exports/' . $fixture['project']->sqid . '/json')->assertForbidden();
 
@@ -259,7 +259,7 @@ class ExportAuthorizationTest extends TestCase
 
     public function test_project_exports_reject_unknown_export_types(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $this->actingAs($fixture['account']);
 
         $this->get('/exports/' . $fixture['project']->sqid . '/xml')->assertNotFound();

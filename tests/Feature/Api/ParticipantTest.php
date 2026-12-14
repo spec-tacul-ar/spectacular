@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\URL;
 use Tests\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
 
-class CollaborationTest extends TestCase
+class ParticipantTest extends TestCase
 {
     use BuildsApiFixtures;
     use RefreshDatabase;
@@ -30,7 +30,7 @@ class CollaborationTest extends TestCase
         $this->postJson('/api/projects/' . $fixture['project']->sqid . '/readmark')->assertStatus(405);
     }
 
-    public function test_collaborations_browse_endpoint_returns_project_members_with_account_names(): void
+    public function test_participants_browse_endpoint_returns_project_members_with_account_names(): void
     {
         $project = Project::factory()->create();
         $otherProject = Project::factory()->create();
@@ -40,41 +40,41 @@ class CollaborationTest extends TestCase
         $otherMember = Account::factory()->create(['name' => 'Other Member']);
         $outsider = Account::factory()->create();
 
-        $viewerCollaboration = $this->attachCollaboration($viewer, $project, Role::REVIEWER);
-        $ownerCollaboration = $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($otherMember, $otherProject, Role::OWNER);
+        $viewerParticipant = $this->attachParticipant($viewer, $project, Role::VIEWER);
+        $ownerParticipant = $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($otherMember, $otherProject, Role::OWNER);
 
         $this->actingAsAccount($viewer);
 
-        $this->getJson('/api/collaborations?project_id=' . $project->sqid)
+        $this->getJson('/api/participants?project_id=' . $project->sqid)
             ->assertOk()
             ->assertJsonCount(2, 'data')
             ->assertJsonFragment([
-                'id' => $viewerCollaboration->sqid,
+                'id' => $viewerParticipant->sqid,
                 'account_name' => 'Viewer Name',
             ])
             ->assertJsonFragment([
-                'id' => $ownerCollaboration->sqid,
+                'id' => $ownerParticipant->sqid,
                 'account_name' => 'Owner Name',
             ])
             ->assertJsonMissing(['account_name' => 'Other Member']);
 
         $this->actingAsAccount($outsider);
 
-        $this->getJson('/api/collaborations?project_id=' . $project->sqid)
+        $this->getJson('/api/participants?project_id=' . $project->sqid)
             ->assertUnprocessable()
             ->assertJsonValidationErrors('project_id');
     }
 
-    public function test_collaborations_browse_endpoint_requires_a_valid_project_id(): void
+    public function test_participants_browse_endpoint_requires_a_valid_project_id(): void
     {
         $this->actingAsAccount();
 
-        $this->getJson('/api/collaborations')
+        $this->getJson('/api/participants')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('project_id');
 
-        $this->getJson('/api/collaborations?project_id=not-an-id')
+        $this->getJson('/api/participants?project_id=not-an-id')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('project_id');
     }
@@ -89,16 +89,16 @@ class CollaborationTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($owner);
 
         $this->postJson('/api/invitations', [
             'email' => 'new-person@example.test',
             'project_id' => $project->sqid,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ])->assertCreated();
 
         $invitation = Invitation::query()->where('email', 'new-person@example.test')->firstOrFail();
@@ -106,7 +106,7 @@ class CollaborationTest extends TestCase
         $this->assertDatabaseHas('invitations', [
             'id' => $invitation->id,
             'project_id' => $project->id,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ]);
         Notification::assertSentOnDemand(InvitationForNewAccount::class);
 
@@ -115,7 +115,7 @@ class CollaborationTest extends TestCase
         $this->postJson('/api/invitations', [
             'email' => 'blocked-editor@example.test',
             'project_id' => $project->sqid,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ])->assertUnprocessable()->assertJsonValidationErrors('project_id');
 
         $this->actingAsAccount($viewer);
@@ -123,7 +123,7 @@ class CollaborationTest extends TestCase
         $this->postJson('/api/invitations', [
             'email' => 'blocked-viewer@example.test',
             'project_id' => $project->sqid,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ])->assertUnprocessable()->assertJsonValidationErrors('project_id');
     }
 
@@ -135,7 +135,7 @@ class CollaborationTest extends TestCase
         $owner = Account::factory()->create();
         $recipient = Account::factory()->create(['email' => 'existing@example.test']);
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $this->actingAsAccount($owner);
 
@@ -162,13 +162,13 @@ class CollaborationTest extends TestCase
         $owner = Account::factory()->create();
         $invitee = Account::factory()->create(['email_verified_at' => now()]);
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
         $this->actingAsAccount($owner);
 
         $this->postJson('/api/invitations', [
             'email' => 'new-person@example.test',
             'project_id' => $project->sqid,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ])->assertUnprocessable()->assertJsonValidationErrors('project_id');
 
         $invitation = Invitation::factory()
@@ -182,7 +182,7 @@ class CollaborationTest extends TestCase
         $this->actingAsAccount($invitee);
 
         $this->postJson('/api/invitations/' . $invitation->sqid . '/accept')->assertForbidden();
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $invitee->id,
             'project_id' => $project->id,
         ]);
@@ -197,14 +197,14 @@ class CollaborationTest extends TestCase
         $recipient = Account::factory()->create(['email' => 'invitee@example.test']);
         $outsider = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $projectInvitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => $recipient->email,
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         Invitation::factory()
@@ -249,14 +249,14 @@ class CollaborationTest extends TestCase
         $recipient = Account::factory()->create(['email' => 'invitee@example.test']);
         $outsider = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => $recipient->email,
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $this->actingAsAccount($outsider);
@@ -265,10 +265,10 @@ class CollaborationTest extends TestCase
         $this->actingAsAccount($recipient);
         $this->postJson('/api/invitations/' . $invitation->sqid . '/accept')->assertNoContent();
 
-        $this->assertDatabaseHas('collaborations', [
+        $this->assertDatabaseHas('participants', [
             'account_id' => $recipient->id,
             'project_id' => $project->id,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ]);
         $this->assertDatabaseMissing('invitations', ['id' => $invitation->id]);
     }
@@ -279,21 +279,21 @@ class CollaborationTest extends TestCase
         $owner = Account::factory()->create();
         $recipient = Account::factory()->unverified()->create(['email' => 'invitee@example.test']);
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => $recipient->email,
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $this->actingAsAccount($recipient);
         $this->postJson('/api/invitations/' . $invitation->sqid . '/accept')
             ->assertForbidden();
 
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $recipient->id,
             'project_id' => $project->id,
         ]);
@@ -305,14 +305,14 @@ class CollaborationTest extends TestCase
         $project = Project::factory()->create();
         $owner = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => 'invitee@example.test',
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $url = URL::signedRoute('invitations.accept', $invitation);
@@ -329,14 +329,14 @@ class CollaborationTest extends TestCase
         $owner = Account::factory()->create();
         $recipient = Account::factory()->unverified()->create(['email' => 'invitee@example.test']);
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => $recipient->email,
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $this->actingAs($recipient);
@@ -345,10 +345,10 @@ class CollaborationTest extends TestCase
             ->assertRedirect($project->url);
 
         $this->assertTrue($recipient->fresh()->hasVerifiedEmail());
-        $this->assertDatabaseHas('collaborations', [
+        $this->assertDatabaseHas('participants', [
             'account_id' => $recipient->id,
             'project_id' => $project->id,
-            'role' => Role::REVIEWER->value,
+            'role' => Role::VIEWER->value,
         ]);
         $this->assertDatabaseMissing('invitations', ['id' => $invitation->id]);
     }
@@ -360,14 +360,14 @@ class CollaborationTest extends TestCase
         $recipient = Account::factory()->create(['email' => 'invitee@example.test']);
         $outsider = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
             ->for($project)
             ->create([
                 'email' => $recipient->email,
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $this->actingAs($outsider);
@@ -375,7 +375,7 @@ class CollaborationTest extends TestCase
         $this->get(URL::signedRoute('invitations.accept', $invitation))
             ->assertNotFound();
 
-        $this->assertDatabaseMissing('collaborations', [
+        $this->assertDatabaseMissing('participants', [
             'account_id' => $outsider->id,
             'project_id' => $project->id,
         ]);
@@ -389,7 +389,7 @@ class CollaborationTest extends TestCase
         $recipient = Account::factory()->create(['email' => 'recipient@example.test']);
         $outsider = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $recipientInvitation = Invitation::factory()
             ->for($owner, 'account')
@@ -423,7 +423,7 @@ class CollaborationTest extends TestCase
         $owner = Account::factory()->create();
         $recipient = Account::factory()->unverified()->create(['email' => 'recipient@example.test']);
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
 
         $invitation = Invitation::factory()
             ->for($owner, 'account')
@@ -439,7 +439,7 @@ class CollaborationTest extends TestCase
         $this->assertDatabaseHas('invitations', ['id' => $invitation->id]);
     }
 
-    public function test_collaborations_edit_endpoint_requires_owner_permissions(): void
+    public function test_participants_edit_endpoint_requires_owner_permissions(): void
     {
         $project = Project::factory()->create();
 
@@ -447,22 +447,22 @@ class CollaborationTest extends TestCase
         $editor = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
-        $viewerCollaboration = $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
+        $viewerParticipant = $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($editor);
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/edit', [
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/edit', [
             'role' => Role::EDITOR->value,
         ])->assertForbidden();
 
         $this->actingAsAccount($owner);
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/edit', [
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/edit', [
             'role' => Role::EDITOR->value,
         ])->assertOk();
 
-        $this->assertDatabaseHas('collaborations', [
-            'id' => $viewerCollaboration->id,
+        $this->assertDatabaseHas('participants', [
+            'id' => $viewerParticipant->id,
             'role' => Role::EDITOR->value,
         ]);
     }
@@ -474,20 +474,20 @@ class CollaborationTest extends TestCase
         $olderOwner = Account::factory()->create();
         $newerOwner = Account::factory()->create();
 
-        $olderCollaboration = $this->attachCollaboration($olderOwner, $project, Role::OWNER);
-        $newerCollaboration = $this->attachCollaboration($newerOwner, $project, Role::OWNER);
+        $olderParticipant = $this->attachParticipant($olderOwner, $project, Role::OWNER);
+        $newerParticipant = $this->attachParticipant($newerOwner, $project, Role::OWNER);
 
-        $olderCollaboration->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
-        $newerCollaboration->forceFill(['updated_at' => now()])->saveQuietly();
+        $olderParticipant->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
+        $newerParticipant->forceFill(['updated_at' => now()])->saveQuietly();
 
         $this->actingAsAccount($newerOwner);
 
-        $this->postJson('/api/collaborations/' . $olderCollaboration->sqid . '/edit', [
+        $this->postJson('/api/participants/' . $olderParticipant->sqid . '/edit', [
             'role' => Role::EDITOR->value,
         ])->assertForbidden();
 
-        $this->assertDatabaseHas('collaborations', [
-            'id' => $olderCollaboration->id,
+        $this->assertDatabaseHas('participants', [
+            'id' => $olderParticipant->id,
             'role' => Role::OWNER->value,
         ]);
     }
@@ -499,20 +499,20 @@ class CollaborationTest extends TestCase
         $olderOwner = Account::factory()->create();
         $newerOwner = Account::factory()->create();
 
-        $olderCollaboration = $this->attachCollaboration($olderOwner, $project, Role::OWNER);
-        $newerCollaboration = $this->attachCollaboration($newerOwner, $project, Role::OWNER);
+        $olderParticipant = $this->attachParticipant($olderOwner, $project, Role::OWNER);
+        $newerParticipant = $this->attachParticipant($newerOwner, $project, Role::OWNER);
 
-        $olderCollaboration->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
-        $newerCollaboration->forceFill(['updated_at' => now()])->saveQuietly();
+        $olderParticipant->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
+        $newerParticipant->forceFill(['updated_at' => now()])->saveQuietly();
 
         $this->actingAsAccount($olderOwner);
 
-        $this->postJson('/api/collaborations/' . $newerCollaboration->sqid . '/edit', [
+        $this->postJson('/api/participants/' . $newerParticipant->sqid . '/edit', [
             'role' => Role::EDITOR->value,
         ])->assertOk();
 
-        $this->assertDatabaseHas('collaborations', [
-            'id' => $newerCollaboration->id,
+        $this->assertDatabaseHas('participants', [
+            'id' => $newerParticipant->id,
             'role' => Role::EDITOR->value,
         ]);
     }
@@ -525,39 +525,39 @@ class CollaborationTest extends TestCase
         $peer = Account::factory()->create();
         $timestamp = now()->subMinute();
 
-        $ownerCollaboration = $this->attachCollaboration($owner, $project, Role::OWNER);
-        $peerCollaboration = $this->attachCollaboration($peer, $project, Role::OWNER);
+        $ownerParticipant = $this->attachParticipant($owner, $project, Role::OWNER);
+        $peerParticipant = $this->attachParticipant($peer, $project, Role::OWNER);
 
-        $ownerCollaboration->forceFill(['updated_at' => $timestamp])->saveQuietly();
-        $peerCollaboration->forceFill(['updated_at' => $timestamp])->saveQuietly();
+        $ownerParticipant->forceFill(['updated_at' => $timestamp])->saveQuietly();
+        $peerParticipant->forceFill(['updated_at' => $timestamp])->saveQuietly();
 
         $this->actingAsAccount($owner);
 
-        $this->postJson('/api/collaborations/' . $peerCollaboration->sqid . '/edit', [
+        $this->postJson('/api/participants/' . $peerParticipant->sqid . '/edit', [
             'role' => Role::EDITOR->value,
         ])->assertForbidden();
     }
 
-    public function test_collaborations_delete_endpoint_cannot_remove_the_last_owner_and_allows_other_removals(): void
+    public function test_participants_delete_endpoint_cannot_remove_the_last_owner_and_allows_other_removals(): void
     {
         $soleOwnerProject = Project::factory()->create();
         $soleOwner = Account::factory()->create();
-        $soleOwnerCollaboration = $this->attachCollaboration($soleOwner, $soleOwnerProject, Role::OWNER);
+        $soleOwnerParticipant = $this->attachParticipant($soleOwner, $soleOwnerProject, Role::OWNER);
 
         $this->actingAsAccount($soleOwner);
-        $this->postJson('/api/collaborations/' . $soleOwnerCollaboration->sqid . '/delete')->assertForbidden();
+        $this->postJson('/api/participants/' . $soleOwnerParticipant->sqid . '/delete')->assertForbidden();
 
         $project = Project::factory()->create();
         $owner = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $viewerCollaboration = $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $viewerParticipant = $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($owner);
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/delete')->assertNoContent();
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/delete')->assertNoContent();
 
-        $this->assertDatabaseMissing('collaborations', ['id' => $viewerCollaboration->id]);
+        $this->assertDatabaseMissing('participants', ['id' => $viewerParticipant->id]);
     }
 
     public function test_newer_owners_cannot_delete_older_owners_but_older_owners_can_delete_newer_owners(): void
@@ -567,25 +567,25 @@ class CollaborationTest extends TestCase
         $olderOwner = Account::factory()->create();
         $newerOwner = Account::factory()->create();
 
-        $olderCollaboration = $this->attachCollaboration($olderOwner, $project, Role::OWNER);
-        $newerCollaboration = $this->attachCollaboration($newerOwner, $project, Role::OWNER);
+        $olderParticipant = $this->attachParticipant($olderOwner, $project, Role::OWNER);
+        $newerParticipant = $this->attachParticipant($newerOwner, $project, Role::OWNER);
 
-        $olderCollaboration->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
-        $newerCollaboration->forceFill(['updated_at' => now()])->saveQuietly();
+        $olderParticipant->forceFill(['updated_at' => now()->subMinutes(10)])->saveQuietly();
+        $newerParticipant->forceFill(['updated_at' => now()])->saveQuietly();
 
         $this->actingAsAccount($newerOwner);
 
-        $this->postJson('/api/collaborations/' . $olderCollaboration->sqid . '/delete')->assertForbidden();
+        $this->postJson('/api/participants/' . $olderParticipant->sqid . '/delete')->assertForbidden();
 
         $this->actingAsAccount($olderOwner);
 
-        $this->postJson('/api/collaborations/' . $newerCollaboration->sqid . '/delete')->assertNoContent();
+        $this->postJson('/api/participants/' . $newerParticipant->sqid . '/delete')->assertNoContent();
 
-        $this->assertDatabaseHas('collaborations', ['id' => $olderCollaboration->id]);
-        $this->assertDatabaseMissing('collaborations', ['id' => $newerCollaboration->id]);
+        $this->assertDatabaseHas('participants', ['id' => $olderParticipant->id]);
+        $this->assertDatabaseMissing('participants', ['id' => $newerParticipant->id]);
     }
 
-    public function test_non_owner_collaborations_can_remove_themselves_but_not_other_collaborations(): void
+    public function test_non_owner_participants_can_remove_themselves_but_not_other_participants(): void
     {
         $project = Project::factory()->create();
 
@@ -593,21 +593,21 @@ class CollaborationTest extends TestCase
         $viewer = Account::factory()->create();
         $otherViewer = Account::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $viewerCollaboration = $this->attachCollaboration($viewer, $project, Role::REVIEWER);
-        $otherViewerCollaboration = $this->attachCollaboration($otherViewer, $project, Role::REVIEWER);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $viewerParticipant = $this->attachParticipant($viewer, $project, Role::VIEWER);
+        $otherViewerParticipant = $this->attachParticipant($otherViewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($viewer);
 
-        $this->postJson('/api/collaborations/' . $otherViewerCollaboration->sqid . '/delete')->assertForbidden();
+        $this->postJson('/api/participants/' . $otherViewerParticipant->sqid . '/delete')->assertForbidden();
 
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/delete')->assertNoContent();
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/delete')->assertNoContent();
 
-        $this->assertDatabaseMissing('collaborations', ['id' => $viewerCollaboration->id]);
-        $this->assertDatabaseHas('collaborations', ['id' => $otherViewerCollaboration->id]);
+        $this->assertDatabaseMissing('participants', ['id' => $viewerParticipant->id]);
+        $this->assertDatabaseHas('participants', ['id' => $otherViewerParticipant->id]);
     }
 
-    public function test_collaborations_can_leave_archived_projects_without_managing_other_collaborations(): void
+    public function test_participants_can_leave_archived_projects_without_managing_other_participants(): void
     {
         $project = Project::factory()->archived()->create();
 
@@ -615,26 +615,26 @@ class CollaborationTest extends TestCase
         $otherOwner = Account::factory()->create();
         $viewer = Account::factory()->create();
 
-        $ownerCollaboration = $this->attachCollaboration($owner, $project, Role::OWNER);
-        $otherOwnerCollaboration = $this->attachCollaboration($otherOwner, $project, Role::OWNER);
-        $viewerCollaboration = $this->attachCollaboration($viewer, $project, Role::REVIEWER);
+        $ownerParticipant = $this->attachParticipant($owner, $project, Role::OWNER);
+        $otherOwnerParticipant = $this->attachParticipant($otherOwner, $project, Role::OWNER);
+        $viewerParticipant = $this->attachParticipant($viewer, $project, Role::VIEWER);
 
         $this->actingAsAccount($owner);
 
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/delete')->assertForbidden();
-        $this->postJson('/api/collaborations/' . $ownerCollaboration->sqid . '/delete')->assertNoContent();
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/delete')->assertForbidden();
+        $this->postJson('/api/participants/' . $ownerParticipant->sqid . '/delete')->assertNoContent();
 
-        $this->assertDatabaseMissing('collaborations', ['id' => $ownerCollaboration->id]);
-        $this->assertDatabaseHas('collaborations', ['id' => $viewerCollaboration->id]);
+        $this->assertDatabaseMissing('participants', ['id' => $ownerParticipant->id]);
+        $this->assertDatabaseHas('participants', ['id' => $viewerParticipant->id]);
 
         $this->actingAsAccount($otherOwner);
 
-        $this->postJson('/api/collaborations/' . $otherOwnerCollaboration->sqid . '/delete')->assertForbidden();
-        $this->assertDatabaseHas('collaborations', ['id' => $otherOwnerCollaboration->id]);
+        $this->postJson('/api/participants/' . $otherOwnerParticipant->sqid . '/delete')->assertForbidden();
+        $this->assertDatabaseHas('participants', ['id' => $otherOwnerParticipant->id]);
 
         $this->actingAsAccount($viewer);
 
-        $this->postJson('/api/collaborations/' . $viewerCollaboration->sqid . '/delete')->assertNoContent();
-        $this->assertDatabaseMissing('collaborations', ['id' => $viewerCollaboration->id]);
+        $this->postJson('/api/participants/' . $viewerParticipant->sqid . '/delete')->assertNoContent();
+        $this->assertDatabaseMissing('participants', ['id' => $viewerParticipant->id]);
     }
 }

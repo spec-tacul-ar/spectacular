@@ -3,7 +3,7 @@
         class="relative isolate flex flex-wrap gap-4 transition-all duration-500"
         :class="project.archived_at ? 'items-center px-4 py-3' : 'items-start p-4'">
 
-        <div>
+        <div class="flex flex-wrap items-center gap-2">
             <RouterLink
                 :to="{name: 'projects.show', params: { project_id: project.id }}"
                 class="font-semibold hover:underline after:absolute after:inset-0"
@@ -11,6 +11,10 @@
 
                 {{ project.name }}
             </RouterLink>
+
+            <span v-if="project.has_new_changes" class="rounded-full bg-blue-100 px-2 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-950 dark:text-blue-200">
+                New changes
+            </span>
         </div>
 
         <div class="relative z-10 ml-auto text-right">
@@ -19,9 +23,9 @@
                     {{ project.my_role_name }}
                 </div>
 
-                <Tooltip v-if="project.collaborations_count > 0 && !project.archived_at" text="Collaborations">
+                <Tooltip v-if="project.can_collaborate && project.collaborators_count > 0 && !project.archived_at" text="Collaborators">
                     <div class="inline-flex gap-2 leading-none px-1 pr-2 h-6 text-sm rounded-full items-center bg-gray-200 text-gray-500 cursor-default dark:bg-gray-800 dark:text-gray-300">
-                        <IconSet name="person-circle" /> {{ project.collaborations_count }}
+                        <IconSet name="person-circle" /> {{ project.collaborators_count }}
                     </div>
                 </Tooltip>
 
@@ -68,7 +72,7 @@ export default {
             return format(Date.parse(this.project.archived_at), 'PP');
         },
         updated_at() {
-            return formatDistance(this.project.updated_at, new Date());
+            return formatDistance(this.project.activity_at ?? this.project.updated_at, new Date());
         },
     },
     props: [

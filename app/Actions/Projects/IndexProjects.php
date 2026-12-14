@@ -23,7 +23,7 @@ class IndexProjects
     {
         return $account->projects()
             ->withCount([
-                'collaborations',
+                'collaborators',
                 'criteria',
                 'requirements',
                 'requirements as blocked_requirements_count' => fn($query) => $query->whereNotNull('blocked_reason'),
@@ -31,7 +31,7 @@ class IndexProjects
                 'requirements as non_draft_requirements_count' => fn($query) => $query->draft(false),
                 'requirements as completed_requirements_count' => fn($query) => $query->draft(false)->completed(),
             ])
-            ->with(['collaborations' => fn($query) => $query->whereBelongsTo($account)])
+            ->with(['participants' => fn($query) => $query->whereBelongsTo($account)])
             ->orderBy('name', 'asc')
             ->paginate(100)
             ->withQueryString();

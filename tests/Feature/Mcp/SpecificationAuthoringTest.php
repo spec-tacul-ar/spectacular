@@ -173,7 +173,7 @@ class SpecificationAuthoringTest extends TestCase
         $this->travelTo('2026-01-01 00:00:00');
         $project = Project::factory()->create();
         $account = Account::factory()->create();
-        $this->attachCollaboration($account, $project);
+        $this->attachParticipant($account, $project);
         $since = now()->toISOString();
         $this->travel(1)->minutes();
         $fixture_feature = \App\Models\Feature::factory()->for($project)->create();
@@ -270,7 +270,7 @@ class SpecificationAuthoringTest extends TestCase
 
     public function test_write_tools_reject_read_only_accounts_outsiders_and_archived_projects(): void
     {
-        foreach ([Role::REVIEWER, Role::EDITOR] as $role) {
+        foreach ([Role::VIEWER, Role::EDITOR] as $role) {
             $fixture = $this->createProjectFixture($role);
             if ($role === Role::EDITOR) {
                 $fixture['project']->archive();
@@ -377,7 +377,7 @@ class SpecificationAuthoringTest extends TestCase
         $this->actingAsAccount($fixture['account'], ['mcp:use']);
         $context = app()->make(SpecificationsServer::class, ['transport' => new \Laravel\Mcp\Server\Transport\FakeTransporter()])->createContext();
         $names = $context->tools()->map(fn($tool) => $tool->name())->all();
-        foreach (['CreateItemTool', 'EditItemTool', 'DeleteItemTool', 'MoveItemTool', 'ReorderItemsTool', 'ProjectDeleteTool', 'CommentCreateTool', 'CommentEditTool', 'CommentDeleteTool', 'AccountEditTool', 'CollaborationEditTool'] as $name) {
+        foreach (['CreateItemTool', 'EditItemTool', 'DeleteItemTool', 'MoveItemTool', 'ReorderItemsTool', 'ProjectDeleteTool', 'CommentCreateTool', 'CommentEditTool', 'CommentDeleteTool', 'AccountEditTool', 'ParticipantEditTool'] as $name) {
             $this->assertNotContains($name, $names);
         }
         foreach (['history', 'uuid', 'created_at', 'updated_at', 'completed_at', 'deleted_at', 'reference', 'comments', 'is_complete', 'summary', 'actor_id', 'locale'] as $field) {

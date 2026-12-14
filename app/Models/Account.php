@@ -3,12 +3,12 @@
 namespace App\Models;
 
 use App\Enums\Role;
-use Carbon\Carbon;
 use Illuminate\Auth\MustVerifyEmail as MustVerifyEmailTrait;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use InvalidArgumentException;
@@ -98,35 +98,25 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
 
     /* Relations */
 
-    public function collaborations()
-    {
-        return $this->hasMany(Collaboration::class);
-    }
-
     public function invitations()
     {
         return $this->hasMany(Invitation::class);
     }
 
+    public function participants(): HasMany
+    {
+        return $this->hasMany(Participant::class);
+    }
+
     public function projects()
     {
-        return $this->belongsToMany(Project::class, 'collaborations')
-            ->withPivot('role', 'read_at')
+        return $this->belongsToMany(Project::class, 'participants')
+            ->where(fn($query) => $query->where('participants.role', '!=', Role::FOLLOWER)->orWhereNotNull('projects.slug'))
+            ->withPivot('role')
             ->withTimestamps();
     }
 
     /* Helpers */
-
-    public function markAsRead(Project $project, ?Carbon $timestamp = null)
-    {
-        if (!$timestamp) {
-            $timestamp = now();
-        }
-
-        $this->projects()->updateExistingPivot($project, [
-            'read_at' => $timestamp,
-        ]);
-    }
 
     public function canView(Model $model, ?string $via = null)
     {
@@ -158,10 +148,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
     public function canCollaborate(Model $model, ?string $via = null)
     {
         if ($model instanceof Project) {
-            return $model->collaborations
-                ->where('account_id', $this->getKey())
-                ->where('project_id', $model->getKey())
-                ->isNotEmpty();
+            return $model->participants()->forAccount($this)->collaborators()->exists();
         }
 
         if ($via === null) {
@@ -169,6 +156,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
         }
 
         return $this->projects()
+            ->wherePivotIn('role', Role::COLLABORATORS)
             ->whereRelation($via, $model->getQualifiedKeyName(), $model->id)
             ->exists();
     }
@@ -180,11 +168,9 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
                 return false;
             }
 
-            return $model->collaborations
-                ->where('account_id', $this->getKey())
-                ->where('project_id', $model->getKey())
-                ->whereIn('role', [Role::EDITOR, Role::OWNER], true)
-                ->isNotEmpty();
+            return $model->participants()->forAccount($this)
+                ->whereIn('role', [Role::EDITOR, Role::OWNER])
+                ->exists();
         }
 
         if ($via === null) {
@@ -201,11 +187,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
     public function owns(Model $model, ?string $via = null)
     {
         if ($model instanceof Project) {
-            return $model->collaborations
-                ->where('account_id', $this->getKey())
-                ->where('project_id', $model->getKey())
-                ->where('role', Role::OWNER)
-                ->isNotEmpty();
+            return $model->participants()->forAccount($this)->owners()->exists();
         }
 
         if ($via === null) {

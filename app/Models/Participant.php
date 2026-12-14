@@ -4,10 +4,11 @@ namespace App\Models;
 
 use App\Casts\AsSqid;
 use App\Enums\Role;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Collaboration extends Model
+class Participant extends Model
 {
     use HasFactory;
     use Traits\HasSqid;
@@ -39,6 +40,11 @@ class Collaboration extends Model
     }
 
     /* Scopes */
+
+    public function scopeCollaborators(Builder $query): Builder
+    {
+        return $query->whereIn('role', Role::COLLABORATORS);
+    }
 
     public function scopeOwners($query)
     {

@@ -34,7 +34,7 @@ class DemoProject
 
         $project = Project::import($data, false);
 
-        $project->addCollaboration($account, Role::OWNER);
+        $project->addParticipant($account, Role::OWNER);
 
         return $project;
     }

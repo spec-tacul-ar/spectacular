@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Actions\Projects\MarkProjectAsRead;
 use App\Enums\Role;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Support\Facades\DB;
@@ -42,19 +44,29 @@ class Project extends Model
         static::updated(fn($project) => $project->trackActivity());
 
         static::deleting(function ($project) {
-            $project->collaborations->each->delete();
+            $project->participants->each->delete();
             $project->features()->withTrashed()->get()->each->forceDelete();
             $project->invitations->each->delete();
             $project->actors()->withTrashed()->get()->each->forceDelete();
         });
     }
 
+    protected function handleActivity(): void
+    {
+        $account = auth()->user();
+
+        if ($account && !$this->trashed()) {
+            MarkProjectAsRead::run($account, $this, $this->activity_at);
+        }
+    }
+
     /* Relations */
 
-    public function collaborators()
+    public function collaborators(): BelongsToMany
     {
-        return $this->belongsToMany(Account::class, 'collaborations')
-            ->withPivot('role', 'read_at')
+        return $this->belongsToMany(Account::class, 'participants')
+            ->wherePivotIn('role', Role::COLLABORATORS)
+            ->withPivot('role')
             ->withTimestamps();
     }
 
@@ -68,11 +80,6 @@ class Project extends Model
         return $this->hasManyThrough(Assignment::class, Actor::class);
     }
 
-    public function collaborations()
-    {
-        return $this->hasMany(Collaboration::class);
-    }
-
     public function criteria(): HasManyDeep
     {
         return $this->hasManyDeep(Criterion::class, [Feature::class, Requirement::class]);
@@ -83,9 +90,22 @@ class Project extends Model
         return $this->hasMany(Feature::class)->chaperone();
     }
 
+    public function followers(): BelongsToMany
+    {
+        return $this->belongsToMany(Account::class, 'participants')
+            ->wherePivot('role', Role::FOLLOWER)
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
     public function invitations()
     {
         return $this->hasMany(Invitation::class);
+    }
+
+    public function participants(): HasMany
+    {
+        return $this->hasMany(Participant::class);
     }
 
     public function requirements(): HasManyThrough
@@ -102,7 +122,7 @@ class Project extends Model
 
     public function scopeOwnedBy($query, Account $account)
     {
-        return $query->whereHas('collaborations', function ($query) use ($account) {
+        return $query->whereHas('participants', function ($query) use ($account) {
             return $query->whereBelongsTo($account)->where('role', Role::OWNER);
         });
     }
@@ -116,9 +136,9 @@ class Project extends Model
 
     /* Helpers */
 
-    public function addCollaboration(Account $account, Role $role): static
+    public function addParticipant(Account $account, Role $role): static
     {
-        $this->collaborations()->make(['role' => $role])->account()->associate($account)->save();
+        $this->participants()->make(['role' => $role])->account()->associate($account)->save();
 
         return $this;
     }

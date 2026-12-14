@@ -4,7 +4,7 @@ namespace Tests\Concerns;
 
 use App\Enums\Role;
 use App\Models\Account;
-use App\Models\Collaboration;
+use App\Models\Participant;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
@@ -27,9 +27,9 @@ trait BuildsApiFixtures
         return $account;
     }
 
-    protected function attachCollaboration(Account $account, Project $project, Role $role = Role::OWNER): Collaboration
+    protected function attachParticipant(Account $account, Project $project, Role $role = Role::OWNER): Participant
     {
-        return Collaboration::factory()
+        return Participant::factory()
             ->for($account)
             ->for($project)
             ->create(['role' => $role]);
@@ -40,7 +40,7 @@ trait BuildsApiFixtures
         $account ??= Account::factory()->create();
 
         $project = Project::factory()->create();
-        $collaboration = $this->attachCollaboration($account, $project, $role);
+        $participant = $this->attachParticipant($account, $project, $role);
         $projectActor = Actor::factory()->for($project)->create();
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create();
@@ -51,7 +51,7 @@ trait BuildsApiFixtures
         return compact(
             'account',
             'assignment',
-            'collaboration',
+            'participant',
             'feature',
             'project',
             'projectActor',

@@ -37,7 +37,7 @@ class CreateInvitation
         return [
             'email' => ['required', 'email:filter', 'max:250', new InvitationEmail(), new NotOwnEmail($request->user())],
             'project_id' => ['required', 'integer', new Authorised('invite', Project::class)],
-            'role' => ['required', Rule::enum(Role::class)],
+            'role' => ['required', Rule::enum(Role::class)->only(Role::COLLABORATORS)],
         ];
     }
 

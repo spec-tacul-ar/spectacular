@@ -12,16 +12,16 @@ export default class Project extends Model {
     }
 
     onDelete() {
-        for (const relation of ['features', 'actors', 'collaborations', 'invitations']) {
+        for (const relation of ['features', 'actors', 'participants', 'invitations']) {
             this.constructor.repository(relation).deleteMany(this[relation].pluck('id').all());
         }
     }
 
-    get collaborations() {
-        return this.constructor.repository('collaborations').collection.where('project_id', this.id);
+    get participants() {
+        return this.constructor.repository('participants').collection.where('project_id', this.id);
     }
-    set collaborations(collaborations) {
-        this.constructor.repository('collaborations').saveMany(collaborations);
+    set participants(participants) {
+        this.constructor.repository('participants').saveMany(participants);
     }
 
     get features() {
@@ -38,17 +38,30 @@ export default class Project extends Model {
         this.constructor.repository('invitations').saveMany(invitations);
     }
 
-    get my_role() {
+    get has_new_changes() {
+        return Date.parse(this.activity_at) > Date.parse(this.read_at);
+    }
+
+    get my_participant() {
         const account = useAuthStore().account;
 
-        return this.collaborations.firstWhere('account_id', account.id)?.role;
+        return this.participants.firstWhere('account_id', account.id);
     }
+
+    get my_role() {
+        return this.my_participant?.role;
+    }
+
     get my_role_name() {
-        return {
-            owner: 'Owner',
-            editor: 'Editor',
-            reviewer: 'Reviewer'
-        }[this.my_role] ?? null;
+        return this.my_participant?.role_name ?? null;
+    }
+
+    get can_collaborate() {
+        return ['owner', 'editor', 'viewer'].includes(this.my_role);
+    }
+
+    get can_follow() {
+        return this.is_public && !this.archived_at && !this.my_role;
     }
 
     get can_manage() {

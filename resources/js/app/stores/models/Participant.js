@@ -1,7 +1,7 @@
 import Model from '@/stores/Model';
 
-export default class Collaboration extends Model {
-    static repository_name = 'collaborations';
+export default class Participant extends Model {
+    static repository_name = 'participants';
 
     get project() {
         return this.constructor.repository('projects').find(this.project_id);
@@ -11,7 +11,8 @@ export default class Collaboration extends Model {
         return {
             owner: 'Owner',
             editor: 'Editor',
-            reviewer: 'Reviewer'
+            follower: 'Follower',
+            viewer: 'Viewer'
         }[this.role];
     }
 }

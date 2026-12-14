@@ -6,7 +6,10 @@ enum Role: string
 {
     case OWNER = 'owner';
     case EDITOR = 'editor';
-    case REVIEWER = 'reviewer';
+    case VIEWER = 'viewer';
+    case FOLLOWER = 'follower';
+
+    public const COLLABORATORS = [self::OWNER, self::EDITOR, self::VIEWER];
 
     public function name()
     {

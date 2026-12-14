@@ -60,7 +60,7 @@
                     <div class="border-b border-gray-100 pb-6 mb-8 dark:border-gray-800">
                         <h2 class="text-xl font-semibold mb-3">Build with clarity</h2>
                         <p class="mb-4">Turn your ideas into clear specifications your team can shape together. Capture requirements, uncover unknowns, and give AI coding agents the context they need to build.</p>
-                        <p class="mb-4">Create an account to start your own project, or open this specification in the app for extra features like filtering and AI integration.</p>
+                        <p class="mb-4">Open this specification in the app and choose <em>Follow Project</em> to see it in your Projects list and spot new changes.</p>
                         <a href="/app/register" class="btn btn-primary">Create an account</a>
                     </div>
 

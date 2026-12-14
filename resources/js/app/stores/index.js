@@ -2,12 +2,12 @@ import alerts from './modules/alerts';
 import auth from './modules/auth';
 import Actor from './models/Actor';
 import Assignment from './models/Assignment';
-import Collaboration from './models/Collaboration';
 import Criterion from './models/Criterion';
 import Feature from './models/Feature';
 import Invitation from './models/Invitation';
 import modal from './modules/modal';
 import Model from './Model';
+import Participant from './models/Participant';
 import piniaPluginPersistedstate from 'pinia-plugin-persistedstate';
 import Project from './models/Project';
 import Requirement from './models/Requirement';
@@ -26,10 +26,10 @@ export const useModalStore = defineStore('modal', modal);
 Model.repositories = {
     actors: defineStore('actors', Repository(Actor)),
     assignments: defineStore('assignments', Repository(Assignment)),
-    collaborations: defineStore('collaborations', Repository(Collaboration)),
     criteria: defineStore('criteria', Repository(Criterion)),
     features: defineStore('features', Repository(Feature)),
     invitations: defineStore('invitations', Repository(Invitation)),
+    participants: defineStore('participants', Repository(Participant)),
     projects: defineStore('projects', Repository(Project)),
     requirements: defineStore('requirements', Repository(Requirement)),
     tokens: defineStore('tokens', Repository(Token)),

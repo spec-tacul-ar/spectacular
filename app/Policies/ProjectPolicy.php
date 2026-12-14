@@ -39,6 +39,30 @@ class ProjectPolicy
         return $account->canCollaborate($project) ? Response::allow() : Response::deny();
     }
 
+    public function follow(Account $account, Project $project): Response
+    {
+        if ($account->canCollaborate($project)) {
+            return Response::deny();
+        }
+
+        if ($project->slug === null) {
+            return Response::denyAsNotFound();
+        }
+
+        return $project->isArchived() ? Response::deny() : Response::allow();
+    }
+
+    public function markAsRead(Account $account, Project $project): Response
+    {
+        if ($this->view($account, $project)->denied()) {
+            return Response::denyAsNotFound();
+        }
+
+        return $project->participants()->forAccount($account)->exists()
+            ? Response::allow()
+            : Response::deny();
+    }
+
     /**
      * Determine whether the Account can update the model.
      *

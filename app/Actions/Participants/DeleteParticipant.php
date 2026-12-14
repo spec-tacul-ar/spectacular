@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Actions\Collaborations;
+namespace App\Actions\Participants;
 
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Support\Facades\Gate;
@@ -8,30 +8,30 @@ use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
-use App\Models\Collaboration;
+use App\Models\Participant;
 
-class DeleteCollaboration
+class DeleteParticipant
 {
     use AsAction;
 
     public function authorize(ActionRequest $request): GateResponse
     {
-        return Gate::inspect('delete', $request->route('collaboration'));
+        return Gate::inspect('delete', $request->route('participant'));
     }
 
     public static function routes(Router $router): void
     {
-        $router->post('collaborations/{collaboration}/delete', static::class);
+        $router->post('participants/{participant}/delete', static::class);
     }
 
-    public function handle(Collaboration $collaboration): void
+    public function handle(Participant $participant): void
     {
-        $collaboration->delete();
+        $participant->delete();
     }
 
-    public function asController(Collaboration $collaboration): Response
+    public function asController(Participant $participant): Response
     {
-        $this->handle($collaboration);
+        $this->handle($participant);
 
         return response()->noContent();
     }

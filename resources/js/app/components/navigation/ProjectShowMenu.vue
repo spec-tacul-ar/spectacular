@@ -3,7 +3,7 @@
 
     <NavbarButton v-if="project.can_write && project.features.isNotEmpty()" :to="{ name: 'projects.requirements.create' }" icon="plus-lg" tooltip="Add requirement" class="hidden sm:flex" />
     <NavbarButton v-if="project.can_write" :to="{ name: 'projects.organise' }" icon="organise" tooltip="Organise" class="hidden sm:flex" />
-    <NavbarButton v-if="project.my_role" :to="{ name: 'projects.collaboration' }" icon="people" tooltip="Collaboration" class="hidden sm:flex" />
+    <NavbarButton v-if="project.can_collaborate" :to="{ name: 'projects.collaboration' }" icon="people" tooltip="Collaboration" class="hidden sm:flex" />
 
     <DropdownMenu class="hidden sm:flex">
         <template #trigger="{ toggle }">

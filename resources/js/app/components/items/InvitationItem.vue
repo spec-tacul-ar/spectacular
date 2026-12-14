@@ -27,6 +27,7 @@
 
 <script>
 import Invitation from '@/stores/models/Invitation';
+import Project from '@/stores/models/Project';
 import { formatDistance } from 'date-fns';
 import { useAlertsStore } from '@/stores';
 
@@ -53,6 +54,12 @@ export default {
                 .then(() => {
                     useAlertsStore().push('Invitation accepted.');
                     
+                    const project = Project.repository().find(this.invitation.project_id);
+                    
+                    if (project) {
+                        project.is_hydrated = false;
+                    }
+
                     Invitation.repository().delete(this.invitation.id);
 
                     this.$router.push({ name: 'projects.show', params: { project_id: this.invitation.project_id }});

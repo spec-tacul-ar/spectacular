@@ -140,7 +140,7 @@ class SpecificationsToolTest extends TestCase
         $project = Project::factory()->create(['name' => 'My Project']);
         $otherProject = Project::factory()->create(['name' => 'Hidden Project']);
 
-        $this->attachCollaboration($account, $project, Role::OWNER);
+        $this->attachParticipant($account, $project, Role::OWNER);
 
         SpecificationsServer::actingAs($account)
             ->tool(ProjectListTool::class)
@@ -153,6 +153,27 @@ class SpecificationsToolTest extends TestCase
                 ->has('generated_at'),
             )
             ->assertDontSee($otherProject->sqid);
+    }
+
+    public function test_followers_can_list_public_projects_without_access_to_team_details_or_history(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $project = $fixture['project'];
+        $project->update(['slug' => 'shared']);
+        $account = Account::factory()->create();
+        $this->attachParticipant($account, $project, Role::FOLLOWER);
+        $server = SpecificationsServer::actingAs($account);
+        $input = ['id' => $project->sqid];
+
+        $server->tool(ProjectListTool::class)->assertOk()->assertSee($project->sqid);
+        $server->tool(ProjectGetTool::class, $input)->assertOk();
+        $server->tool(ProjectListAccountsTool::class, $input)->assertHasErrors();
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => now()->subDay()->toISOString()])->assertHasErrors();
+
+        $project->update(['slug' => null]);
+        $server = SpecificationsServer::actingAs($account->fresh());
+        $server->tool(ProjectListTool::class)->assertOk()->assertDontSee($project->sqid);
+        $server->tool(ProjectGetTool::class, $input)->assertHasErrors();
     }
 
     public function test_list_project_accounts_returns_only_names_and_ids_for_project_collaborators(): void
@@ -171,8 +192,8 @@ class SpecificationsToolTest extends TestCase
         ]);
         $project = Project::factory()->create();
 
-        $this->attachCollaboration($owner, $project, Role::OWNER);
-        $this->attachCollaboration($editor, $project, Role::EDITOR);
+        $this->attachParticipant($owner, $project, Role::OWNER);
+        $this->attachParticipant($editor, $project, Role::EDITOR);
 
         SpecificationsServer::actingAs($owner)
             ->tool(ProjectListAccountsTool::class, [
@@ -513,7 +534,7 @@ class SpecificationsToolTest extends TestCase
 
     public function test_requirement_completion_tool_requires_edit_access(): void
     {
-        $fixture = $this->createProjectFixture(Role::REVIEWER);
+        $fixture = $this->createProjectFixture(Role::VIEWER);
         $fixture['requirement']->update(['blocked_reason' => null]);
 
         foreach ([true, false] as $isComplete) {

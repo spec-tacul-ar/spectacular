@@ -25,11 +25,11 @@ class AuthenticationTest extends TestCase
             ->for($fixture['project'])
             ->create([
                 'email' => 'invitee@example.test',
-                'role' => Role::REVIEWER,
+                'role' => Role::VIEWER,
             ]);
 
         $bindings = [
-            'collaboration' => $fixture['collaboration']->sqid,
+            'participant' => $fixture['participant']->sqid,
             'feature' => $fixture['feature']->sqid,
             'invitation' => $invitation->sqid,
             'project' => $fixture['project']->sqid,
@@ -75,9 +75,9 @@ class AuthenticationTest extends TestCase
             'account.read' => ['GET', '/api/account'],
             'account.edit' => ['POST', '/api/account/edit', ['name' => 'Renamed']],
             'account.delete' => ['POST', '/api/account/delete', ['confirmation' => true]],
-            'collaborations.browse' => ['GET', '/api/collaborations?project_id={project}'],
-            'collaborations.edit' => ['POST', '/api/collaborations/{collaboration}/edit', ['role' => Role::EDITOR->value]],
-            'collaborations.delete' => ['POST', '/api/collaborations/{collaboration}/delete'],
+            'participants.browse' => ['GET', '/api/participants?project_id={project}'],
+            'participants.edit' => ['POST', '/api/participants/{participant}/edit', ['role' => Role::EDITOR->value]],
+            'participants.delete' => ['POST', '/api/participants/{participant}/delete'],
             'features.add' => ['POST', '/api/features', [
                 'name' => 'Workflow',
                 'project_id' => '{project}',
@@ -87,7 +87,7 @@ class AuthenticationTest extends TestCase
             'invitations.add' => ['POST', '/api/invitations', [
                 'email' => 'invitee@example.test',
                 'project_id' => '{project}',
-                'role' => Role::REVIEWER->value,
+                'role' => Role::VIEWER->value,
             ]],
             'invitations.browse' => ['GET', '/api/invitations?project_id={project}'],
             'invitations.accept' => ['POST', '/api/invitations/{invitation}/accept'],
@@ -96,12 +96,14 @@ class AuthenticationTest extends TestCase
             'projects.browse' => ['GET', '/api/projects'],
             'projects.delete' => ['POST', '/api/projects/{project}/delete'],
             'projects.edit' => ['POST', '/api/projects/{project}/edit', ['name' => 'Roadmap Updated']],
+            'projects.follow' => ['POST', '/api/projects/{project}/follow'],
             'actors.reorder' => ['POST', '/api/projects/{project}/actors/reorder', ['actors' => []]],
             'features.reorder' => ['POST', '/api/projects/{project}/features/reorder', ['features' => []]],
             'requirements.move' => ['POST', '/api/projects/{project}/requirements/move', ['requirements' => []]],
             'projects.organise' => ['POST', '/api/projects/{project}/organise', []],
             'requirements.reorder' => ['POST', '/api/features/{feature}/requirements/reorder', ['requirements' => []]],
             'projects.read' => ['GET', '/api/projects/{project}'],
+            'projects.unfollow' => ['POST', '/api/projects/{project}/unfollow'],
             'requirements.add' => ['POST', '/api/requirements', [
                 'feature_id' => '{feature}',
                 'name' => 'deliver notifications',

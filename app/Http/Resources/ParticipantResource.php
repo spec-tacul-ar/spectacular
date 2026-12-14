@@ -4,7 +4,7 @@ namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
 
-class CollaborationResource extends JsonResource
+class ParticipantResource extends JsonResource
 {
     public function toArray($request)
     {

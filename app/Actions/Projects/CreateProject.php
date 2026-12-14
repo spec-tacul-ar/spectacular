@@ -63,7 +63,7 @@ class CreateProject
             $project->features()->createMany($features);
         }
 
-        $project->addCollaboration($account, Role::OWNER);
+        $project->addParticipant($account, Role::OWNER);
 
         return $project;
     }

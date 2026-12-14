@@ -319,7 +319,7 @@ class RequirementDraftTest extends TestCase
         }
 
         $viewer = Account::factory()->create();
-        $this->attachCollaboration($viewer, $fixture['project'], Role::REVIEWER);
+        $this->attachParticipant($viewer, $fixture['project'], Role::VIEWER);
         $this->actingAsAccount($viewer);
         $this->postJson($endpoint, ['is_draft' => true])->assertForbidden();
 

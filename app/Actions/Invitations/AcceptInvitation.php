@@ -2,14 +2,15 @@
 
 namespace App\Actions\Invitations;
 
+use App\Enums\Role;
+use App\Models\Invitation;
 use Illuminate\Auth\Access\Response as GateResponse;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
-use App\Models\Invitation;
 
 class AcceptInvitation
 {
@@ -27,14 +28,15 @@ class AcceptInvitation
 
     public function handle(Request $request, Invitation $invitation): void
     {
-        $collaboration = $invitation->project->collaborations()
-            ->make(['role' => $invitation->role])
-            ->account()->associate($request->user());
+        $project = $invitation->project;
 
-        $collaboration->save();
+        $participant = $project->participants()->forAccount($request->user())->first();
 
-        // Disabled, for now.
-        // $invitation->account->notify(new InvitationAccepted($collaboration));
+        if (!$participant) {
+            $project->addParticipant($request->user(), $invitation->role);
+        } elseif ($participant->role === Role::FOLLOWER) {
+            $participant->update(['role' => $invitation->role]);
+        }
 
         $invitation->delete();
     }
