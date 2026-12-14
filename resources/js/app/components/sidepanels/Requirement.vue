@@ -135,7 +135,7 @@
                     class="space-y-4">
 
                     <template #item="{index, element}">
-                        <div class="border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+                        <div :id="elementId('criterion_' + index)" class="scroll-mb-24 border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
                             <div class="flex">
                                 <div class="px-4 py-1 bg-gray-200 cursor-grab rounded-br-xl dark:bg-gray-800"><IconSet name="grip-horizontal" class="size-4 handle" /></div>
                                 <button type="button" aria-label="Remove acceptance criterion" class="ml-auto px-4 py-1 bg-red-400 rounded-bl-xl text-white dark:bg-red-950 dark:text-red-100 dark:hover:bg-red-900" v-on:click="removeCriterion(index)"><IconSet name="x-lg" /></button>
@@ -317,7 +317,13 @@ export default {
             this.form.unknowns.push({'_key': nanoid(), 'name': ''});
         },
         addCriterion() {
+            const index = this.form.criteria.length;
+
             this.form.criteria.push({'_key': nanoid(), 'name': '', 'is_complete': false});
+
+            this.$nextTick(() => {
+                document.getElementById(this.elementId('criterion_' + index)).scrollIntoView({ block: 'nearest' });
+            });
         },
         removeUnknown(index) {
             if (this.form.unknowns[index].id) {

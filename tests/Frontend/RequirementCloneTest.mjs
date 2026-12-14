@@ -40,6 +40,27 @@ try {
 
     globalThis.localStorage = { getItem: () => null, removeItem: () => {} };
 
+    await test('adding a criterion scrolls the newly rendered row into view', t => {
+        const criteria = [{ name: 'Existing criterion' }];
+        const rows = new Map();
+        const scrolls = [];
+        globalThis.document = { getElementById: id => rows.get(id) };
+        t.after(() => delete globalThis.document);
+
+        Form.methods.addCriterion.call({
+            form: { criteria },
+            elementId: name => name,
+            $nextTick(callback) {
+                criteria.forEach((criterion, index) => rows.set('criterion_' + index, {
+                    scrollIntoView: options => scrolls.push({ index, options }),
+                }));
+                callback();
+            },
+        });
+
+        assert.deepEqual(scrolls, [{ index: 1, options: { block: 'nearest' } }]);
+    });
+
     await test('cloning prefills editable fields and creates a separate requirement on save', async () => {
         const requests = [];
         const props = { project_id: 'project', source_requirement_id: 'original' };
