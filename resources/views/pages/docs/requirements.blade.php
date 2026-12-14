@@ -18,7 +18,7 @@
 
         <x-docs.examples>
             <x-slot:good>
-                <x-docs.example>Visitors can see the latest news items on the homepage.</x-docs.example>
+                <x-docs.example>Anonymous Visitors can see the latest news items on the homepage.</x-docs.example>
                 <x-docs.example>Staff can submit new sales reports.</x-docs.example>
                 <x-docs.example>Managers can compile a roster of volunteers.</x-docs.example>
             </x-slot:good>
@@ -26,7 +26,7 @@
             <x-slot:bad>
                 <x-docs.example>Users can news.</x-docs.example>
                 <x-docs.example>Staff can submit new sales reports on the last Friday of the month if requested by management. This can be achieved through the dashboard.</x-docs.example>
-                <x-docs.example>Supervisors, administrators, agents, team coordinators and team leads can compile a roster of volunteers.</x-docs.example>
+                <x-docs.example>Supervisors, Administrators, Agents, Team Coordinators and Team Leads can compile a roster of volunteers.</x-docs.example>
             </x-slot:bad>
         </x-docs.examples>
 

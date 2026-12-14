@@ -20,7 +20,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('actor-create')]
 #[Description(
     'Creates a product user role in a specification and appends it to the role display order. '
-    . 'Use plural roles such as Waiters, Managers or API Clients, with a plain-text summary of duties and motivation. '
+    . 'Use plural role names in title case, such as Waiters, Restaurant Managers or API Clients, with a plain-text summary of duties and motivation. '
     . 'These roles describe who uses the product; they are not personas, accounts or collaborators. '
     . 'Read the current specification to avoid duplicates. '
     . 'Use assignment-create to attach this role to requirements. '
@@ -46,7 +46,7 @@ class ActorCreateTool extends Tool
     {
         return [
             'project_id' => $schema->string()->description('Opaque ID of the parent project from a read tool; it must be in an active specification you can edit.')->required(),
-            'name' => $schema->string()->description('A succinct plural product role, e.g. Waiters, Managers, AI Agents or API Clients; up to 250 characters. Avoid individual personas or collaborator names.')->required(),
+            'name' => $schema->string()->description('A succinct plural product role in title case, e.g. Waiters, Restaurant Managers, AI Agents or API Clients; up to 250 characters. Avoid individual personas or collaborator names.')->required(),
             'summary' => $schema->string()->nullable()->description('Plain text describing this role’s duties, interactions and motivation; up to 2500 characters. Null clears it.'),
         ];
     }

@@ -21,12 +21,12 @@
             <div class="mb-4">
                 <FormInput type="text" :id="elementId('name')" label="Name" :error="errors.name" v-model="form.name" required>
                     <template v-slot:help>
-                        <p class="font-semibold mb-4">A succinctly label for this kind of user. Plural is best.</p>
+                        <p class="font-semibold mb-4">Use a short, plural role name in title case.</p>
                         <p>Examples:</p>
                         <ul class="list-disc italic ml-6">
                             <li>Users</li>
                             <li>Members</li>
-                            <li>Anonymous visitors</li>
+                            <li>Anonymous Visitors</li>
                             <li>Employees</li>
                             <li>Editors</li>
                         </ul>

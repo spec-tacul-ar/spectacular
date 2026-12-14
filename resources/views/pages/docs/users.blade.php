@@ -14,7 +14,7 @@
 
         <h3>Name</h3>
 
-        <p>A succinct label for this kind of user. Plural works best.</p>
+        <p>Use a short, plural role name in title case.</p>
         
         <x-docs.examples>
             <x-slot:good>
@@ -26,6 +26,7 @@
             </x-slot:good>
 
             <x-slot:bad>
+                <x-docs.example>Anonymous visitors</x-docs.example>
                 <x-docs.example>User</x-docs.example>
                 <x-docs.example>People</x-docs.example>
                 <x-docs.example>Registered users with more than two roles</x-docs.example>

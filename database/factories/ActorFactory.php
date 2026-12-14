@@ -10,7 +10,7 @@ class ActorFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => Str::plural($this->faker->jobTitle()),
+            'name' => Str::apa(Str::plural($this->faker->jobTitle())),
             'summary' => $this->faker->paragraph(),
             'weight' => null,
         ];

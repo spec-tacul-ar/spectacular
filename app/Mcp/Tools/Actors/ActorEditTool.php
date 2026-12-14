@@ -22,7 +22,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('actor-edit')]
 #[Description(
     'Edits a product user role’s plural name or plain-text summary of duties and motivation. '
-    . 'Read the current role first. '
+    . 'Read the current role first. Use title case when renaming it. '
     . 'Existing requirement assignments are preserved and their generated titles reflect the role name. '
     . 'This does not edit an account, collaborator or persona. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
@@ -51,7 +51,7 @@ class ActorEditTool extends Tool
     {
         return [
             'id' => $schema->string()->description('Opaque ID of the current actor from a read tool.')->required(),
-            'name' => $schema->string()->description('A succinct plural product role, e.g. Waiters, Managers, AI Agents or API Clients; up to 250 characters. Avoid individual personas or collaborator names.'),
+            'name' => $schema->string()->description('A succinct plural product role in title case, e.g. Waiters, Restaurant Managers, AI Agents or API Clients; up to 250 characters. Avoid individual personas or collaborator names.'),
             'summary' => $schema->string()->nullable()->description('Plain text describing this role’s duties, interactions and motivation; up to 2500 characters. Null clears it.'),
         ];
     }

@@ -68,7 +68,7 @@ use Laravel\Mcp\Server\Tools\ToolSearch;
     . 'Only mark a requirement complete when the user explicitly instructs you to do so and its stated behaviour has been implemented and verified. '
     . 'When the user asks to author or revise a specification, you may edit draft requirements as specification content; the restriction on drafts applies to implementation work. '
     . 'Use search_tools to discover individual entity operations, including project-create for a new specification, and execute_tools to invoke them. '
-    . 'Use the write tools only for user-authorized specification changes. Write product context, plural user roles, capability features and small user stories with acceptance criteria. '
+    . 'Use the write tools only for user-authorized specification changes. Write product context, plural user roles in title case, capability features and small user stories with acceptance criteria. '
     . 'Use HTML for description fields and unknown clarifications. '
     . 'Requirement names contain only the action phrase; actor assignments generate their titles. Capture unresolved questions as unknowns instead of guessing. '
     . 'Each write targets one specification and appends revisions. Accounts, collaboration settings, historical revisions, permanent references and timestamps are not writable. '

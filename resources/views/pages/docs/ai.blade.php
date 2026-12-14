@@ -122,7 +122,7 @@
 
         <h2 id="writing-specifications">Writing specifications</h2>
 
-        <p>Ask your agent to read the current specification before changing it. Start with project purpose and scope, identify plural user roles such as <em>Managers</em> and <em>Waiters</em>, group capabilities into features such as <em>Orders</em>, and then write small requirements with clear acceptance criteria. Criteria describe observable acceptance conditions; unknowns record unanswered product questions.</p>
+        <p>Ask your agent to read the current specification before changing it. Start with the project purpose and scope. Use plural role names in title case, such as <em>Restaurant Managers</em> and <em>Waiters</em>. Group capabilities into features such as <em>Orders</em>, then write small requirements with clear acceptance criteria. Criteria describe observable acceptance conditions; unknowns record unanswered product questions.</p>
 
         <p>Requirement names contain only the action, such as <em>take orders</em>. Attach the <em>Waiters</em> role through an assignment to produce the title <em>Waiters can take orders</em>. Assignments refer to product users, not project collaborators.</p>
 
