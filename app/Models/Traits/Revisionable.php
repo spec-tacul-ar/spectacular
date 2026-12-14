@@ -3,6 +3,7 @@
 namespace App\Models\Traits;
 
 use App\Casts\CompressedCollection;
+use App\Models\Scopes\WeightedScope;
 use App\Models\Scopes\WithoutHistoryScope;
 use Carbon\CarbonImmutable;
 use DateTime;
@@ -73,7 +74,7 @@ trait Revisionable
     public function getHistory(?string $since = null): Collection
     {
         $this->loadHistory();
-        
+
         if ($since !== null) {
             $since = CarbonImmutable::parse($since)->utc()->toISOString();
         }
@@ -118,7 +119,8 @@ trait Revisionable
                         ->afterQuery(fn($models) => $models
                             ->where('created_at', '<', $timestamp->toDateTimeString())
                             ->each->rollBack($timestamp)
-                            ->whereNull('deleted_at'));
+                            ->whereNull('deleted_at')
+                            ->when($query->getRelated()::hasGlobalScope(WeightedScope::class), WeightedScope::sort(...)));
                 },
             ]);
         }
