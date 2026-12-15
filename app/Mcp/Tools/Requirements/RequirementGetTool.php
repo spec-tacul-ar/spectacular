@@ -15,7 +15,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 #[Name('requirement-get')]
 #[Description(
-    'Returns one requirement with its action phrase, generated title, description, source, permanent reference, draft status, blocker and activity/completion timestamps. '
+    'Returns one requirement with its action phrase, generated title, description, source, permanent reference, draft status, blocker, activity timestamp and verification flag. '
     . 'Inspect the current requirement before editing, implementing or reporting progress. '
     . 'Draft requirements and their criteria must not be implemented. '
     . 'Use project-get for complete context, including assignments, criteria and unresolved unknowns. '

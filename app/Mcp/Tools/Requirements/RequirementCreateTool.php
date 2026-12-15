@@ -50,8 +50,8 @@ class RequirementCreateTool extends Tool
             'name' => $schema->string()->description('Only the action phrase, e.g. take orders; up to 250 characters. Never include Waiters can: actor assignments generate the full title. Keep the behaviour small enough to implement in about a day.')->required(),
             'description' => $schema->string()->nullable()->description('Observable behaviour, interactions, acceptance criteria, motivation and explicit exclusions. Preserve established facts and record unresolved questions as unknowns. Provide HTML, limited to 10000 characters. On edits this replaces the entire description; include existing content you want to retain. Null clears it.'),
             'source' => $schema->string()->nullable()->description('Traceable provenance, e.g. Project kickoff meeting or Email from Jane, 14 Jan 2026; up to 250 characters. Preserve earlier provenance when adding more. Null clears it.'),
-            'blocked_reason' => $schema->string()->nullable()->description('A concrete delivery obstacle, e.g. API keys provided by client do not work; up to 250 characters. Use unknowns for unanswered product questions. Null unblocks. Setting a blocker reopens completed work.'),
-            'is_draft' => $schema->boolean()->description('True for tentative or future scope; false for actionable requirements. Defaults to false. Specification authors may edit drafts, but agents must not implement drafts or their criteria. Reopen a completed requirement before marking it draft.'),
+            'blocked_reason' => $schema->string()->nullable()->description('A concrete delivery obstacle, e.g. API keys provided by client do not work; up to 250 characters. Use unknowns for unanswered product questions. Null unblocks. Setting a blocker clears verification.'),
+            'is_draft' => $schema->boolean()->description('True for tentative or future scope; false for actionable requirements. Defaults to false. Specification authors may edit drafts, but agents must not implement drafts or their criteria. Mark a verified requirement unverified before making it a draft.'),
         ];
     }
 }

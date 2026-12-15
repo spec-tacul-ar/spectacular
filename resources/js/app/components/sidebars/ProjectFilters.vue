@@ -43,10 +43,10 @@
                 </FilterSwitch>
 
                 <FilterSwitch
-                    :value="filters.statuses.completed"
-                    @change="filters.setFilter('statuses', 'completed', $event)">
+                    :value="filters.statuses.verified"
+                    @change="filters.setFilter('statuses', 'verified', $event)">
 
-                    Completed
+                    Verified
                 </FilterSwitch>
 
                 <FilterSwitch

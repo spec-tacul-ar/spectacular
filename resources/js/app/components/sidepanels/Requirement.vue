@@ -197,7 +197,7 @@
                 <button type="button" class="btn btn-primary btn-sm mt-2" v-on:click="addUnknown()">{{ form.unknowns.length ? 'Add another unknown' : 'Add unknown' }}</button>
             </fieldset>
             <div class="mt-6">
-                <FormInput type="checkbox" :id="elementId('is_draft')" label="This requirement is a draft." :error="errors.is_draft" v-model="form.is_draft" :disabled="!form.is_draft && !requirement?.is_draft && is_complete">
+                <FormInput type="checkbox" :id="elementId('is_draft')" label="This requirement is a draft." :error="errors.is_draft" v-model="form.is_draft" :disabled="!form.is_draft && !requirement?.is_draft && is_verified">
                     <template #help>
                         <p>Use drafts for requirements that need more detail or belong to a later phase.</p>
                     </template>
@@ -256,8 +256,8 @@ export default {
         ValidationMessages,
     },
     computed: {
-        is_complete() {
-            return this.requirement?.is_complete ?? false;
+        is_verified() {
+            return this.requirement?.is_verified ?? false;
         },
         features() {
             return this.project.features.sortBy('weight').all();

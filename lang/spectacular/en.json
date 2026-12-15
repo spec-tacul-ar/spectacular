@@ -6,6 +6,8 @@
     "Unknowns": "Unknowns",
     "Source": "Source",
     "Complete": "Complete",
+    "Ready": "Ready",
+    "Verified": "Verified",
     "Implemented": "Implemented",
     "Blocked": "Blocked",
     "No features or requirements match your filters.": "No features or requirements match your filters.",

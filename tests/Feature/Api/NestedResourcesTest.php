@@ -34,7 +34,7 @@ class NestedResourcesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.id', $requirement->sqid)
             ->assertJsonPath('data.activity_at', $requirement->activity_at->toJSON())
-            ->assertJsonPath('data.completed_at', null);
+            ->assertJsonPath('data.is_verified', false);
 
         $this->actingAsAccount(Account::factory()->create());
 
@@ -335,8 +335,8 @@ class NestedResourcesTest extends TestCase
         $this->travelTo(now()->startOfSecond());
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $requirement = $fixture['requirement'];
-        $requirement->complete();
-        $completedAt = $requirement->fresh()->completed_at;
+        $requirement->markVerified();
+        $previous_activity = $requirement->fresh()->activity_at;
         $this->travelTo(now()->addMinute());
         $this->actingAsAccount($fixture['account']);
 
@@ -351,10 +351,10 @@ class NestedResourcesTest extends TestCase
                 ['id' => $fixture['criterion']->sqid, 'name' => 'Updated criterion', 'is_complete' => true],
                 ['name' => 'New criterion', 'is_complete' => false],
             ],
-        ])->assertOk()->assertJsonCount(2, 'data.criteria');
+        ])->assertOk()->assertJsonCount(2, 'data.criteria')->assertJsonPath('data.is_verified', false);
 
-        $this->assertTrue(\Illuminate\Support\Carbon::parse($response->json('data.activity_at'))->greaterThan($completedAt));
-        $this->assertFalse($requirement->fresh()->is_complete);
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($response->json('data.activity_at'))->greaterThan($previous_activity));
+        $this->assertFalse($requirement->fresh()->is_verified);
         $this->travelBack();
     }
 
@@ -410,8 +410,8 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/requirements/' . $requirement->sqid . '/block', [
             'reason' => 'Blocked block',
         ])->assertForbidden();
-        $this->postJson('/api/requirements/' . $requirement->sqid . '/complete')->assertForbidden();
-        $this->postJson('/api/requirements/' . $requirement->sqid . '/reopen')->assertForbidden();
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/verify')->assertForbidden();
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/unverify')->assertForbidden();
         $this->postJson('/api/requirements/' . $requirement->sqid . '/delete')->assertForbidden();
         $this->postJson('/api/requirements/' . $requirement->sqid . '/unblock')->assertForbidden();
 
@@ -437,7 +437,7 @@ class NestedResourcesTest extends TestCase
             'reason' => 'Waiting on API access',
         ])->assertOk();
 
-        $this->postJson('/api/requirements/' . $requirement->sqid . '/complete')
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/verify')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('requirement');
 
@@ -453,36 +453,36 @@ class NestedResourcesTest extends TestCase
             'blocked_reason' => null,
         ]);
 
-        $this->postJson('/api/requirements/' . $requirement->sqid . '/complete')
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/verify')
             ->assertUnprocessable()
             ->assertJsonValidationErrors('requirement')
-            ->assertJsonPath('errors.requirement.0', 'Requirements cannot be completed while acceptance criteria are unmet.');
+            ->assertJsonPath('errors.requirement.0', 'Requirements cannot be verified while acceptance criteria are unmet.');
 
-        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'completed_at' => null]);
+        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'is_verified' => false]);
 
         $this->postJson('/api/criteria/' . $criterionA->sqid . '/toggle')->assertOk();
         $this->postJson('/api/criteria/' . $criterionB->sqid . '/toggle')->assertOk();
 
         $activityAt = $requirement->fresh()->activity_at->toJSON();
 
-        $completeResponse = $this->postJson('/api/requirements/' . $requirement->sqid . '/complete', [
+        $completeResponse = $this->postJson('/api/requirements/' . $requirement->sqid . '/verify', [
             'activity_at' => now()->addYear()->toISOString(),
         ])
             ->assertOk()
             ->assertJsonPath('data.activity_at', $activityAt);
 
-        $this->assertNotNull($completeResponse->json('data.completed_at'));
+        $this->assertTrue($completeResponse->json('data.is_verified'));
 
-        $this->assertDatabaseMissing('requirements', ['id' => $requirement->id, 'completed_at' => null]);
+        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'is_verified' => true]);
         $this->assertDatabaseHas('criteria', ['id' => $criterionA->id, 'is_complete' => true]);
         $this->assertDatabaseHas('criteria', ['id' => $criterionB->id, 'is_complete' => true]);
 
-        $this->postJson('/api/requirements/' . $requirement->sqid . '/reopen')
+        $this->postJson('/api/requirements/' . $requirement->sqid . '/unverify')
             ->assertOk()
-            ->assertJsonPath('data.completed_at', null)
+            ->assertJsonPath('data.is_verified', false)
             ->assertJsonPath('data.activity_at', $activityAt);
 
-        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'completed_at' => null]);
+        $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'is_verified' => false]);
 
         $this->postJson('/api/requirements/' . $requirement->sqid . '/delete')->assertNoContent();
         $this->assertSoftDeleted('requirements', ['id' => $requirement->id]);

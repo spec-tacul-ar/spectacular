@@ -23,7 +23,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Description(
     'Soft-deletes a current criterion and records its removal while retaining prior revisions. '
     . 'The parent requirement and its other children remain in place. '
-    . 'Removal changes requirement activity and can invalidate completion. '
+    . 'Removal changes requirement activity and can invalidate verification. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '

@@ -63,14 +63,14 @@ class HistoryTest extends TestCase
         $requirement->saveRevision([
             'feature_id' => $feature->id,
             'is_draft' => 0,
-            'completed_at' => '2026-01-01 12:00:00',
+            'is_verified' => 1,
             'blocked_reason' => null,
         ]);
 
         $this->assertSame([
             'feature_id' => $feature->sqid,
             'is_draft' => false,
-            'completed_at' => '2026-01-01T12:00:00.000000Z',
+            'is_verified' => true,
             'blocked_reason' => null,
         ], $requirement->getHistory()->last()['data']);
     }

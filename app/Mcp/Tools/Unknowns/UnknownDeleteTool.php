@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Soft-deletes a current unknown and records its removal while retaining prior revisions. '
     . 'The parent requirement and its other children remain in place. '
     . 'To record an answer, prefer unknown-resolve, which appends the clarification before removing the question. '
-    . 'Removal can invalidate completion. '
+    . 'Removal can invalidate verification. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '

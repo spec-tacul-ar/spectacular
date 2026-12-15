@@ -32,9 +32,9 @@ class SetRequirementDraft
 
     public function handle(Requirement $requirement, bool $is_draft): Requirement
     {
-        if ($is_draft && $requirement->is_complete) {
+        if ($is_draft && $requirement->is_verified) {
             throw ValidationException::withMessages([
-                'is_draft' => 'Completed requirements cannot be marked as draft.',
+                'is_draft' => 'Verified requirements cannot be marked as draft.',
             ]);
         }
 

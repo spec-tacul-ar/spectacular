@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Soft-deletes a current assignment and records its removal while retaining prior revisions. '
     . 'Detaches a product user role from its requirement, updating the generated title. '
     . 'It does not delete the actor, account or collaborator. '
-    . 'Removal can invalidate requirement completion. '
+    . 'Removal can invalidate requirement verification. '
     . 'No purge, restore, rollback or history edits are available. '
     . 'Returns success; live clients receive removal events. '
     . 'Only owners/editors may write to active specifications. '

@@ -23,8 +23,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Read the parent requirement, including its draft status, blockers and unknowns, before planning implementation. '
     . 'Describe an observable outcome such as Orders include a table number rather than an implementation step. '
     . 'Criteria under drafts are tentative and must not be implemented. '
-    . 'is_complete tracks whether this condition is met and never completes the requirement. '
-    . 'Changes can invalidate parent completion. '
+    . 'Users call a criterion "ready" when is_complete is true. '
+    . 'Changes can invalidate parent verification. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]
@@ -48,7 +48,7 @@ class CriterionCreateTool extends Tool
         return [
             'requirement_id' => $schema->string()->description('Opaque ID of the parent requirement from a read tool; it must be in an active specification you can edit.')->required(),
             'name' => $schema->string()->description('An observable acceptance condition, e.g. Orders include a table number; up to 250 characters. Avoid implementation instructions.')->required(),
-            'is_complete' => $schema->boolean()->description('True only after this acceptance condition is verified; false reopens it. Defaults to false. Criterion completion never completes the parent requirement; use requirement-set-completion for verified requirement completion.'),
+            'is_complete' => $schema->boolean()->description('True for ready, false for not ready. Defaults to false. Marking a criterion ready never verifies its parent. Use requirement-set-verification to verify a requirement.'),
         ];
     }
 }

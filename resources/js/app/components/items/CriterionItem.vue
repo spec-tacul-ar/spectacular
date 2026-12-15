@@ -6,16 +6,16 @@
 
         <span v-if="criterion.is_complete" class="flex items-center gap-1 text-green-400 text-nowrap dark:text-green-500">
             <IconSet name="check" />
-            {{ $t('Complete', project.locale) }}
+            {{ $t('Ready', project.locale) }}
         </span>
 
         <DropdownMenu v-if="project.can_write" ref="dropdown">
             <DropdownMenuItem
                 :icon="!criterion.is_complete ? 'check-lg' : 'x-lg'"
-                :loading="is_waiting_for_complete"
-                @click.stop="toggleComplete()">
+                :loading="is_waiting_for_readiness"
+                @click.stop="toggleReady()">
 
-                Mark as {{ criterion.is_complete ? 'incomplete' : 'complete' }}
+                Mark {{ criterion.is_complete ? 'not ready' : 'ready' }}
             </DropdownMenuItem>
 
             <DropdownMenuItem
@@ -47,13 +47,13 @@ export default {
     },
     data() {
         return {
-            'is_waiting_for_complete': false,
+            'is_waiting_for_readiness': false,
             'is_waiting_for_remove': false
         };
     },
     methods: {
-        toggleComplete() {
-            this.is_waiting_for_complete = true;
+        toggleReady() {
+            this.is_waiting_for_readiness = true;
 
             this.api.post('criteria/' + this.criterion.id + '/toggle', {
                 'is_complete': !this.criterion.is_complete
@@ -61,7 +61,7 @@ export default {
                 .then(async (result) => {
                     Criterion.repository().save(result.data);
 
-                    // Criterion activity can make the requirement incomplete, so reload its timestamps.
+                    // Changing a criterion can revoke requirement verification.
                     const requirement = await this.api.get('requirements/' + this.criterion.requirement_id);
 
                     Requirement.repository().save(requirement.data);
@@ -70,7 +70,7 @@ export default {
 
                     this.$refs.dropdown.close();
                 })
-                .finally(() => this.is_waiting_for_complete = false);
+                .finally(() => this.is_waiting_for_readiness = false);
         },
         remove() {
             this.is_waiting_for_remove = true;

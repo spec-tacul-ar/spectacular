@@ -22,7 +22,7 @@ class RequirementResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
             'activity_at' => $this->activity_at,
-            'completed_at' => $this->completed_at,
+            'is_verified' => $this->is_verified,
 
             'assignments' => AssignmentResource::collection($this->whenLoaded('assignments')),
             'criteria' => CriterionResource::collection($this->whenLoaded('criteria')),

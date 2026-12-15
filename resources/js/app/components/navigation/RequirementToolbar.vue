@@ -5,8 +5,8 @@
         </RouterLink>
 
         <DropdownMenu>
-            <DropdownMenuItem v-if="can_complete" type="button" :loading="is_waiting" icon="check-lg" @click.stop="markComplete()">Mark complete</DropdownMenuItem>
-            <DropdownMenuItem v-if="project.can_write && requirement.is_complete" type="button" :loading="is_waiting" icon="x-lg" @click.stop="reopen()">Reopen</DropdownMenuItem>
+            <DropdownMenuItem v-if="can_verify" type="button" :loading="is_waiting" icon="check-lg" @click.stop="markVerified()">Mark verified</DropdownMenuItem>
+            <DropdownMenuItem v-if="project.can_write && requirement.is_verified" type="button" :loading="is_waiting" icon="x-lg" @click.stop="markUnverified()">Mark unverified</DropdownMenuItem>
             <DropdownMenuItem v-if="project.can_write && requirement.is_blocked" type="button" :loading="is_waiting" icon="unblock" @click.stop="unblock()">Unblock</DropdownMenuItem>
             <DropdownMenuItem v-if="project.can_write" icon="copy" :to="{ name: 'projects.requirements.clone', params: { source_requirement_id: requirement.id }}">Clone</DropdownMenuItem>
                         
@@ -33,11 +33,11 @@ export default {
         IconSet,
     },
     computed: {
-        can_complete() {
+        can_verify() {
             return this.project.can_write
                 && !this.requirement.is_draft
                 && !this.requirement.is_blocked
-                && !this.requirement.is_complete
+                && !this.requirement.is_verified
                 && (!this.requirement.has_criteria || this.requirement.is_implemented);
         },
     },
@@ -47,28 +47,28 @@ export default {
         };
     },
     methods: {
-        markComplete() {
+        markVerified() {
             this.is_waiting = true;
 
-            this.api.post('requirements/' + this.requirement.id + '/complete')
+            this.api.post('requirements/' + this.requirement.id + '/verify')
                 .then((result) => {
                     Requirement.repository().save(result.data);
 
-                    useAlertsStore().push('Requirement completed.');
+                    useAlertsStore().push('Requirement marked verified.');
                 })
                 .finally(() => this.is_waiting = false);
         },
         openRequirementDeleteModal() {
             useModalStore().open(RequirementDelete, {requirement: this.requirement});
         },
-        reopen() {
+        markUnverified() {
             this.is_waiting = true;
 
-            this.api.post('requirements/' + this.requirement.id + '/reopen')
+            this.api.post('requirements/' + this.requirement.id + '/unverify')
                 .then((result) => {
                     Requirement.repository().save(result.data);
 
-                    useAlertsStore().push('Requirement reopened.');
+                    useAlertsStore().push('Requirement marked unverified.');
                 })
                 .finally(() => this.is_waiting = false);
         },

@@ -47,7 +47,7 @@
 
         <h2 id="available-tools">Available tools</h2>
 
-        <p>The Spectacular MCP server lets agents inspect, author and organise specifications, track criterion progress, resolve unknowns and update requirement completion. Writing requires owner or editor access to an active project.</p>
+        <p>The Spectacular MCP server lets agents inspect, author and organise specifications, track criterion progress, resolve unknowns and update requirement verification. Writing requires owner or editor access to an active project.</p>
 
         <p>Use <code>search_tools</code> to find individual entity operations and <code>execute_tools</code> to call them. Project listing, the full specification, changes and account listing remain directly available.</p>
 
@@ -97,7 +97,7 @@
                 </tr>
                 <tr>
                     <td><code>criterion-create</code><br><code>criterion-edit</code><br><code>criterion-delete</code><br><code>criterion-move</code><br><code>criterion-reorder</code></td>
-                    <td>Manages acceptance conditions, criterion completion and display order. Criteria can move between requirements in the same specification.</td>
+                    <td>Manages acceptance conditions, criterion readiness and display order. Criteria can move between requirements in the same specification.</td>
                 </tr>
                 <tr>
                     <td><code>unknown-create</code><br><code>unknown-edit</code><br><code>unknown-delete</code><br><code>unknown-move</code></td>
@@ -112,8 +112,8 @@
                     <td>Appends an established clarification to the requirement description and removes the unknown in one operation.</td>
                 </tr>
                 <tr>
-                    <td><code>requirement-set-completion</code></td>
-                    <td>Marks an unblocked requirement as complete or reopens it.</td>
+                    <td><code>requirement-set-verification</code></td>
+                    <td>Marks a requirement verified or unverified. Blocked requirements cannot be verified.</td>
                 </tr>
             </tbody>
         </table>
@@ -128,7 +128,9 @@
 
         <p>Provide description fields and clarifications as HTML for storage and rich text display. Clarifications supplied when resolving unknowns are appended to the existing description. User summaries are plain text. Editing an item changes only the supplied fields; omitted fields and child items remain in place. Supplying a description replaces its current content, so include any existing content you want to retain. Use the separate tools to add or remove criteria, unknowns and assignments. To clear a nullable field, supply <code>null</code>.</p>
 
-        <p>Agents may author and revise draft requirements when you ask them to write a specification. Drafts still must not be implemented or marked complete as part of development work. Full specification and requirement reads include a state: <code>draft</code>, <code>blocked</code>, <code>open</code>, <code>implemented</code> or <code>complete</code>; draft and blocked take display precedence. Implemented means at least one criterion exists and all criteria are met. Changes are deltas without a derived state, so fetch the requirement again when its current state is needed. Completing criteria does not complete the parent requirement. An agent should mark a requirement complete only when you explicitly instruct it to do so, and it cannot do so while criteria are unmet. Changes to a completed requirement or its related items can make it incomplete again.</p>
+        <p>Agents may author and revise draft requirements when you ask them to write a specification. They must leave drafts out of implementation and verification. Full specification and requirement reads include a state of <code>draft</code>, <code>blocked</code>, <code>open</code>, <code>implemented</code> or <code>verified</code>. Draft and blocked take display precedence. Implemented means at least one criterion exists and all criteria are met. Changes omit the derived state, so fetch the requirement again when you need its current state.</p>
+
+        <p>Verification means a human has checked the work and believes it is ready. An agent can record your sign-off when you explicitly ask it to and all existing criteria are met. Passing tests or marking the criteria ready alone does not verify the requirement. Changes to the requirement or its child items clear verification.</p>
 
         <p>Every edit appends a revision attributed to the authenticated account and marked as an AI change. Removals are soft deletions; prior revisions are retained. Account settings, collaborators, timestamps, permanent references and historical revisions are also outside the write interface. Projects cannot be deleted, and there are no purge, restore or rollback operations through MCP.</p>
 

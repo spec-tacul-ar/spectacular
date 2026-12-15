@@ -27,7 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'It appends to destination display order; use criterion-reorder afterwards. '
     . 'Cross-specification moves are forbidden. '
     . 'Both source and destination require edit access. '
-    . 'Moving changes activity on both parents and can invalidate completion. '
+    . 'Moving changes activity on both parents and can invalidate verification. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]

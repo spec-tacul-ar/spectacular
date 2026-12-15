@@ -86,9 +86,9 @@ class EditRequirement
 
             Gate::authorize('update', $requirement);
 
-            if (!empty($validated['is_draft']) && !$requirement->is_draft && $requirement->is_complete) {
+            if (!empty($validated['is_draft']) && !$requirement->is_draft && $requirement->is_verified) {
                 throw ValidationException::withMessages([
-                    'is_draft' => 'Completed requirements cannot be marked as draft.',
+                    'is_draft' => 'Verified requirements cannot be marked as draft.',
                 ]);
             }
 

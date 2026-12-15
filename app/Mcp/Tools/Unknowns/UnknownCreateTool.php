@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Unknowns document ambiguities to resolve before implementation; use blocked_reason on the requirement for concrete delivery obstacles. '
     . 'Do not invent answers. '
     . 'Use unknown-resolve when the user or established evidence provides a clarification. '
-    . 'Adding an unknown changes parent activity and can invalidate completion. '
+    . 'Adding an unknown changes parent activity and can invalidate verification. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]

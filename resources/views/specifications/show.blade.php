@@ -132,8 +132,8 @@
                                                     <span class="bg-gray-400 text-white rounded-full px-4 py-1 dark:bg-gray-700 dark:text-gray-100">{{ __('Draft', locale: $project->locale) }}</span>
                                                 @elseif ($requirement->state === RequirementState::BLOCKED)
                                                     <span class="bg-red-400 text-white rounded-full px-4 py-1 dark:bg-red-950 dark:text-red-100">{{ __('Blocked', locale: $project->locale) }}</span>
-                                                @elseif ($requirement->state === RequirementState::COMPLETE)
-                                                    <span class="bg-green-400 text-white rounded-full px-4 py-1 dark:bg-green-950 dark:text-green-100">{{ __('Complete', locale: $project->locale) }}</span>
+                                                @elseif ($requirement->state === RequirementState::VERIFIED)
+                                                    <span class="bg-green-400 text-white rounded-full px-4 py-1 dark:bg-green-950 dark:text-green-100">{{ __('Verified', locale: $project->locale) }}</span>
                                                 @elseif ($requirement->state === RequirementState::IMPLEMENTED)
                                                     <span class="bg-blue-400 text-white rounded-full px-4 py-1 dark:bg-blue-950 dark:text-blue-100">{{ __('Implemented', locale: $project->locale) }}</span>
                                                 @endif
@@ -184,7 +184,7 @@
                                                                             <path d="M10.97 4.97a.75.75 0 0 1 1.07 1.05l-3.99 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/>
                                                                         </svg>
 
-                                                                        {{ __('Complete', locale: $project->locale) }}
+                                                                        {{ __('Ready', locale: $project->locale) }}
                                                                     </span>
                                                                 @endif
                                                             </li>

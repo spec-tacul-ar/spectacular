@@ -54,6 +54,6 @@ When we are dealing with a specific entity, we specify it after the entity type.
 
 `comments/234/update`
 
-Domain actions use a verb that describes the state transition. In the example below, we mark requirement 345 as complete.
+Domain actions use a verb that describes the state transition. In the example below, we mark requirement 345 as verified.
 
-`requirements/345/complete`
+`requirements/345/verify`

@@ -82,7 +82,7 @@ To enable it, configure a Laravel broadcasting driver and a queue worker for you
 
 ## MCP for AI Agents
 
-Connect AI coding agents to Spectacular's MCP server so they can read the latest specification while they work and author changes when you ask. Owners and editors can create, edit, move, reorder and soft-delete specification items, resolve unknowns and track completion. Historical revisions are not writable through MCP.
+Connect AI coding agents to Spectacular's MCP server so they can read the latest specification while they work and author changes when you ask. Owners and editors can create, edit, move, reorder and soft-delete specification items, resolve unknowns and track criterion readiness. A verified requirement means a human has checked the work and believes it is ready. Agents can record that decision when explicitly asked. Historical revisions are not writable through MCP.
 
 Cloud endpoint:
 

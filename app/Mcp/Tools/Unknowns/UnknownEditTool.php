@@ -24,7 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     'Edits the wording of an unresolved product question. '
     . 'Keep it precise and preserve established context. '
     . 'This does not record an answer: use unknown-resolve to append an established clarification to the requirement and remove the question atomically. '
-    . 'Changes can invalidate requirement completion. '
+    . 'Changes can invalidate requirement verification. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',

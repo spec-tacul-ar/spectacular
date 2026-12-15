@@ -10,7 +10,7 @@ class ProjectImportCompletionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_import_ignores_requirement_activity_and_completion_timestamps(): void
+    public function test_import_ignores_requirement_activity_and_verification(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
 
@@ -22,7 +22,7 @@ class ProjectImportCompletionTest extends TestCase
                 'requirements' => [[
                     'name' => 'Requirement',
                     'activity_at' => '2026-08-17T10:00:00Z',
-                    'completed_at' => '2026-08-17T10:01:00Z',
+                    'is_verified' => true,
                 ]],
             ]],
         ]);
@@ -30,8 +30,7 @@ class ProjectImportCompletionTest extends TestCase
         $requirement = $project->requirements()->firstOrFail();
 
         $this->assertSame('2026-08-18T10:00:00.000000Z', $requirement->activity_at->toJSON());
-        $this->assertNull($requirement->completed_at);
-        $this->assertFalse($requirement->is_complete);
+        $this->assertFalse($requirement->is_verified);
 
         $this->travelBack();
     }

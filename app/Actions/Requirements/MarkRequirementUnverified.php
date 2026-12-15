@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
-class ReopenRequirement
+class MarkRequirementUnverified
 {
     use AsAction;
 
@@ -21,12 +21,12 @@ class ReopenRequirement
 
     public static function routes(Router $router): void
     {
-        $router->post('requirements/{requirement}/reopen', static::class);
+        $router->post('requirements/{requirement}/unverify', static::class);
     }
 
     public function handle(Requirement $requirement): Requirement
     {
-        $requirement->reopen();
+        $requirement->markUnverified();
 
         return $requirement;
     }

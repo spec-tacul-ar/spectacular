@@ -47,7 +47,7 @@ class ExportAuthorizationTest extends TestCase
         $fixture['requirement']->update(['blocked_reason' => null]);
 
         $this->travelTo('2026-08-18 10:01:00');
-        $fixture['requirement']->complete();
+        $fixture['requirement']->markVerified();
         $this->actingAs($fixture['account']);
 
         $response = $this->getJson('/exports/' . $fixture['project']->sqid . '/json');
@@ -55,16 +55,16 @@ class ExportAuthorizationTest extends TestCase
         $response->assertOk();
         $response->assertJsonPath('name', $fixture['project']->name);
         $response->assertJsonPath('locale', $fixture['project']->locale);
-        $response->assertJsonMissingPath('features.0.requirements.0.completed_at');
+        $response->assertJsonMissingPath('features.0.requirements.0.is_verified');
         $response->assertJsonMissingPath('features.0.requirements.0.activity_at');
 
         $this->get('/exports/' . $fixture['project']->sqid . '/html')
             ->assertOk()
-            ->assertSeeText('Complete');
+            ->assertSeeText('Verified');
 
         $this->get('/exports/' . $fixture['project']->sqid . '/markdown')
             ->assertOk()
-            ->assertSee('[Complete]');
+            ->assertSee('[Verified]');
 
         $this->travelBack();
     }
@@ -174,7 +174,7 @@ class ExportAuthorizationTest extends TestCase
             'is_complete' => true,
         ]);
         $this->travelTo('2026-08-18 10:01:00');
-        $complete_requirement->complete();
+        $complete_requirement->markVerified();
 
         $this->attachParticipant($account, $project, Role::VIEWER);
         $this->actingAs($account);
@@ -189,7 +189,7 @@ class ExportAuthorizationTest extends TestCase
             ->assertSeeText('Source: Project brief')
             ->assertSeeText('Questions en suspens')
             ->assertSeeText('Critères d’acceptation')
-            ->assertSeeText('Terminé');
+            ->assertSeeText('Prêt');
 
         $this->get('/exports/' . $project->sqid . '/markdown')
             ->assertOk()
@@ -199,9 +199,9 @@ class ExportAuthorizationTest extends TestCase
             ->assertSee('**[Bloqué] Waiting on dependency**', false)
             ->assertSee('*Source: Project brief*', false)
             ->assertSee('##### Questions en suspens', false)
-            ->assertSee('#### (' . $complete_requirement->reference . ') Utilisateurs peuvent perform complete action [Terminé]', false)
+            ->assertSee('#### (' . $complete_requirement->reference . ') Utilisateurs peuvent perform complete action [Vérifié]', false)
             ->assertSee('##### Critères d’acceptation', false)
-            ->assertSee('* Export Criterion [Terminé]', false);
+            ->assertSee('* Export Criterion [Prêt]', false);
 
         $this->assertSame('en', app()->getLocale());
         $this->travelBack();

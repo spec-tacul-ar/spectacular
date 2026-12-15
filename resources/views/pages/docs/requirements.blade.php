@@ -76,13 +76,15 @@
             </x-slot:bad>
         </x-docs.examples>
 
-        <h3>Completion</h3>
+        <h3>Verification</h3>
 
-        <p>Use the requirement's dropdown menu to mark it as complete or reopen it. A blocked requirement cannot be marked as complete. The menu hides this action for drafts, but API completion requests automatically remove draft status.</p>
+        <p><strong>Verified</strong> means a human has checked the work and believes it is ready.</p>
 
-        <p>A requirement with acceptance criteria is Implemented when all its criteria are met. A requirement without criteria remains Open. Before marking a requirement Complete, confirm the work is correct; any criteria must be met first. Requirements without criteria can also be marked Complete.</p>
+        <p>Choose <strong>Mark verified</strong> in the requirement's dropdown menu to record your sign-off. Choose <strong>Mark unverified</strong> to withdraw that sign-off. Blocked requirements cannot be verified. The menu hides verification for drafts, but verifying a draft through the API clears its draft status.</p>
 
-        <p>If the requirement or one of its related items changes after it was completed, the requirement is considered incomplete until it is marked complete again. Draft and Blocked take precedence over Implemented when displaying its state.</p>
+        <p>If a requirement has acceptance criteria, mark them all Ready before verifying it. Marking the last criterion Ready makes the requirement Implemented. A requirement without criteria stays Open until you verify it.</p>
+
+        <p>Changing the requirement, its criteria, unknowns or actor assignments clears verification. Draft and Blocked take precedence over Implemented when displaying its state.</p>
 
         <h3 id="criteria">Acceptance Criteria</h3>
 
@@ -106,7 +108,7 @@
 
         <h4>Is ready</h4>
 
-        <p>Check this box when a criterion has been satisfied. Criterion completion helps track outcomes within a requirement, but does not automatically complete the requirement itself.</p>
+        <p>Check this box when the acceptance condition is met. A green tick and the label Ready appear beside the criterion. You can also choose Mark ready or Mark not ready from its dropdown menu.</p>
 
         <h3 id="unknowns">Unknowns</h3>
 
@@ -131,7 +133,7 @@
 
         <h4 id="drafts">Draft requirements</h4>
 
-        <p>Mark a requirement as draft when it needs more detail or belongs to a later phase. Completed requirements cannot be marked as draft. Requirements can be both draft and blocked. Drafts are excluded from the project completion percentage, which includes all non-draft requirements regardless of their acceptance criteria.</p>
+        <p>Mark a requirement as draft when it needs more detail or belongs to a later phase. Verified requirements cannot be marked as draft. Requirements can be both draft and blocked. Drafts are excluded from the project verification percentage, which includes all non-draft requirements regardless of their acceptance criteria.</p>
 
         <p>When AI agents read the specification through MCP, they should not work on draft requirements or their acceptance criteria.</p>
 

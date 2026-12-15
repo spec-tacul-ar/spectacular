@@ -23,20 +23,12 @@ export default class Requirement extends Model {
         return this.criteria.isNotEmpty();
     }
 
-    get is_complete() {
-        if (this.completed_at === null || this.activity_at === null) {
-            return false;
-        }
-
-        return Date.parse(this.completed_at) > Date.parse(this.activity_at);
-    }
-
     get is_blocked() {
         return this.blocked_reason !== null;
     }
 
     get is_implemented() {
-        return !this.is_draft && !this.is_blocked && !this.is_complete
+        return !this.is_draft && !this.is_blocked && !this.is_verified
             && this.has_criteria && this.criteria.all().every(criterion => criterion.is_complete);
     }
 
@@ -79,7 +71,7 @@ export default class Requirement extends Model {
             return true;
         }
 
-        if (typeof filters.statuses.completed === 'boolean' && this.is_complete !== filters.statuses.completed) {
+        if (typeof filters.statuses.verified === 'boolean' && this.is_verified !== filters.statuses.verified) {
             return true;
         }
 

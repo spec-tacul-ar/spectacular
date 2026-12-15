@@ -170,6 +170,22 @@ class SpecificationRollbackTest extends TestCase
         $this->assertSame($description, $requirement->description);
     }
 
+    public function test_rollback_restores_completion_before_a_criterion_edit(): void
+    {
+        $requirement = $this->createRequirement();
+        $criterion = Criterion::factory()->for($requirement)->create(['is_complete' => true]);
+        $this->travel(1)->minute();
+        $requirement->refresh()->markVerified();
+        $this->assertTrue($requirement->is_verified);
+        $at = $this->checkpoint();
+        $criterion->update(['name' => 'Articles must have a title']);
+        $this->assertFalse($requirement->refresh()->is_verified);
+
+        $requirement->rollBack($at, ['criteria']);
+
+        $this->assertTrue($requirement->is_verified);
+    }
+
     public function test_rollback_uses_the_original_project_locale_in_story_titles(): void
     {
         $requirement = $this->createRequirement();
@@ -181,6 +197,17 @@ class SpecificationRollbackTest extends TestCase
         $project->rollBack($at, ['features', 'features.requirements']);
 
         $this->assertSame('Users can publish articles', $project->features->sole()->requirements->sole()->title);
+    }
+
+    public function test_rollback_includes_a_child_at_its_exact_creation_time(): void
+    {
+        $project = Project::factory()->create();
+        $this->travel(1)->minute();
+        $feature = Feature::factory()->for($project)->create();
+
+        $project->rollBack($feature->created_at, ['features']);
+
+        $this->assertSame([$feature->id], $project->features->modelKeys());
     }
 
     private function createRequirement(): Requirement

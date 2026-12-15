@@ -40,7 +40,7 @@ use App\Mcp\Tools\Requirements\RequirementEditTool;
 use App\Mcp\Tools\Requirements\RequirementGetTool;
 use App\Mcp\Tools\Requirements\RequirementGetHistoryTool;
 use App\Mcp\Tools\Requirements\RequirementReorderTool;
-use App\Mcp\Tools\Requirements\RequirementSetCompletionTool;
+use App\Mcp\Tools\Requirements\RequirementSetVerificationTool;
 use App\Mcp\Tools\Unknowns\UnknownCreateTool;
 use App\Mcp\Tools\Unknowns\UnknownDeleteTool;
 use App\Mcp\Tools\Unknowns\UnknownEditTool;
@@ -60,12 +60,12 @@ use Laravel\Mcp\Server\Tools\ToolSearch;
     'Use this server to understand the intended product behaviour before planning, implementing, reviewing, or reporting progress. '
     . 'For existing projects, start with the full specification, then use its generated_at timestamp to request incremental changes during longer work. '
     . 'For a public specification URL or slug, search for project-find-public and execute it to obtain the ID. Change feeds and history require collaboration; if unavailable, fetch the full specification again to refresh it. '
-    . 'A requirement is actionable only when is_draft is false. Draft requirements and their criteria are tentative, subject to change, and may only hint at future direction; do not plan, implement, or mark them complete. '
+    . 'A requirement is actionable only when is_draft is false. Draft requirements and their criteria are tentative, subject to change, and may only hint at future direction; do not plan, implement, or mark them verified. '
     . 'Before acting on a requirement, surface any blocked_reason or unknowns that affect the work; do not invent answers to unresolved unknowns. '
-    . 'Criteria describe acceptance conditions; their completion does not mean the parent requirement is complete. '
-    . 'Full specification and requirement reads include a state: draft, blocked, open, implemented or complete. Draft takes precedence over blocked; blocked takes precedence over complete and implemented. Implemented requires at least one criterion and all criteria met; requirements without criteria remain open until completed. '
+    . 'Criteria describe acceptance conditions. For a criterion, "ready" means is_complete is true and "not ready" means is_complete is false. Marking a criterion ready does not verify the parent requirement. '
+    . 'Full specification and requirement reads include a state: draft, blocked, open, implemented or verified. Draft takes precedence over blocked; blocked takes precedence over verified and implemented. Implemented requires at least one criterion and all criteria met; requirements without criteria remain open until verified. '
     . 'Changes are deltas and do not include the derived state; fetch the requirement or full specification again when its current state is needed after changes. '
-    . 'Only mark a requirement complete when the user explicitly instructs you to do so and its stated behaviour has been implemented and verified. '
+    . 'Verified means a human has checked the work and believes it is ready. Only mark a requirement verified when the user explicitly instructs you to record that decision. '
     . 'When the user asks to author or revise a specification, you may edit draft requirements as specification content; the restriction on drafts applies to implementation work. '
     . 'Use search_tools to discover individual entity operations, including project-create for a new specification, and execute_tools to invoke them. '
     . 'Use the write tools only for user-authorized specification changes. Write product context, plural user roles in title case, capability features and small user stories with acceptance criteria. '
@@ -118,7 +118,7 @@ class SpecificationsServer extends Server
             RequirementGetTool::class,
             RequirementGetHistoryTool::class,
             RequirementReorderTool::class,
-            RequirementSetCompletionTool::class,
+            RequirementSetVerificationTool::class,
             UnknownCreateTool::class,
             UnknownDeleteTool::class,
             UnknownEditTool::class,

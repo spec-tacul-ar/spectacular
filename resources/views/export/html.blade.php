@@ -48,8 +48,8 @@
                                                 <span class="status status-draft">{{ __('Draft', locale: $project->locale) }}</span>
                                             @elseif ($requirement->is_blocked)
                                                 <span class="status status-blocked">{{ __('Blocked', locale: $project->locale) }}</span>
-                                            @elseif ($requirement->is_complete)
-                                                <span class="status status-complete">{{ __('Complete', locale: $project->locale) }}</span>
+                                            @elseif ($requirement->is_verified)
+                                                <span class="status status-complete">{{ __('Verified', locale: $project->locale) }}</span>
                                             @elseif ($requirement->state === \App\Enums\RequirementState::IMPLEMENTED)
                                                 <span class="status status-implemented">{{ __('Implemented', locale: $project->locale) }}</span>
                                             @endif
@@ -90,7 +90,7 @@
                                                         <li>
                                                             {{ $criterion->name }}
                                                             @if ($criterion->is_complete)
-                                                                <span class="status status-complete">{{ __('Complete', locale: $project->locale) }}</span>
+                                                                <span class="status status-complete">{{ __('Ready', locale: $project->locale) }}</span>
                                                             @endif
                                                         </li>
                                                     @endforeach

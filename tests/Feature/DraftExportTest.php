@@ -37,7 +37,7 @@ class DraftExportTest extends TestCase
                 ->assertOk()
                 ->assertJsonPath('features.0.requirements.0.is_draft', $isDraft)
                 ->assertJsonMissingPath('features.0.requirements.0.activity_at')
-                ->assertJsonMissingPath('features.0.requirements.0.completed_at');
+                ->assertJsonMissingPath('features.0.requirements.0.is_verified');
 
             $imported = Project::import($response->json());
             $this->assertSame($isDraft, $imported->features->first()->requirements->first()->is_draft);
@@ -83,7 +83,7 @@ class DraftExportTest extends TestCase
                 $markdown = $this->get('/exports/' . $fixture['project']->sqid . '/markdown')
                     ->assertOk()->assertSee('[Draft]', false);
                 preg_match('/^#### .*$/m', $markdown->getContent(), $heading);
-                $this->assertStringNotContainsString('[Complete]', $heading[0]);
+                $this->assertStringNotContainsString('[Verified]', $heading[0]);
 
                 if ($reason) {
                     $this->assertMatchesRegularExpression('/<p class="blocker">\s*<strong>Blocked:<\/strong>\s*Waiting for details\s*<\/p>/', $html->getContent());
@@ -100,14 +100,14 @@ class DraftExportTest extends TestCase
         $fixture['criterion']->update(['is_complete' => true]);
         $fixture['requirement']->update(['blocked_reason' => null]);
         $this->travel(1)->minutes();
-        $fixture['requirement']->complete();
+        $fixture['requirement']->markVerified();
 
         $this->get('/exports/' . $fixture['project']->sqid . '/html')
             ->assertOk()
-            ->assertSee('<span class="status status-complete">Complete</span>', false)
+            ->assertSee('<span class="status status-complete">Verified</span>', false)
             ->assertDontSee('<span class="status status-draft">', false);
         $this->get('/exports/' . $fixture['project']->sqid . '/markdown')
-            ->assertOk()->assertSee('[Complete]', false)->assertDontSee('[Draft]', false);
+            ->assertOk()->assertSee('[Verified]', false)->assertDontSee('[Draft]', false);
 
         $fixture['requirement']->update(['blocked_reason' => 'Waiting for details']);
         $this->get('/exports/' . $fixture['project']->sqid . '/html')
@@ -121,16 +121,15 @@ class DraftExportTest extends TestCase
         $this->actingAs($fixture['account']);
         $fixture['requirement']->update(['blocked_reason' => null]);
         $this->travelTo('2026-08-18 10:01:00');
-        $fixture['requirement']->complete();
+        $fixture['requirement']->markVerified();
 
         $data = $this->getJson('/exports/' . $fixture['project']->sqid . '/json')
             ->assertOk()
-            ->assertJsonMissingPath('features.0.requirements.0.completed_at')
+            ->assertJsonMissingPath('features.0.requirements.0.is_verified')
             ->json();
         $imported = Project::import($data)->requirements()->firstOrFail();
 
-        $this->assertFalse($imported->is_complete);
-        $this->assertNull($imported->completed_at);
+        $this->assertFalse($imported->is_verified);
 
         $this->travelBack();
     }

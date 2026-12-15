@@ -29,7 +29,7 @@ class IndexProjects
                 'requirements as blocked_requirements_count' => fn($query) => $query->whereNotNull('blocked_reason'),
                 'unknowns',
                 'requirements as non_draft_requirements_count' => fn($query) => $query->draft(false),
-                'requirements as completed_requirements_count' => fn($query) => $query->draft(false)->completed(),
+                'requirements as verified_requirements_count' => fn($query) => $query->draft(false)->verified(),
             ])
             ->with(['participants' => fn($query) => $query->whereBelongsTo($account)])
             ->orderBy('name', 'asc')

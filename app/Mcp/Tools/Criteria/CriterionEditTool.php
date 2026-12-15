@@ -21,10 +21,10 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsOpenWorld(false)]
 #[Name('criterion-edit')]
 #[Description(
-    'Edits an acceptance condition or its completion flag. '
+    'Edits an acceptance condition or its readiness flag. '
     . 'Read its parent requirement before implementing or reporting completion; draft requirements and their criteria must not be implemented. '
-    . 'True is_complete means this condition was verified, not that the entire requirement was verified. '
-    . 'Editing a criterion can invalidate requirement completion. '
+    . 'To mark a criterion ready, set is_complete to true. To mark it not ready, set is_complete to false. '
+    . 'Editing a criterion can invalidate requirement verification. '
     . 'Use criterion-move to change its requirement and criterion-reorder for display order. '
     . 'Omitted fields stay unchanged; null clears nullable fields. '
     . 'Only owners/editors may write to active specifications. '
@@ -53,7 +53,7 @@ class CriterionEditTool extends Tool
         return [
             'id' => $schema->string()->description('Opaque ID of the current criterion from a read tool.')->required(),
             'name' => $schema->string()->description('An observable acceptance condition, e.g. Orders include a table number; up to 250 characters. Avoid implementation instructions.'),
-            'is_complete' => $schema->boolean()->description('True only after this acceptance condition is verified; false reopens it. Defaults to false. Criterion completion never completes the parent requirement; use requirement-set-completion for verified requirement completion.'),
+            'is_complete' => $schema->boolean()->description('True for ready, false for not ready. Omit to leave readiness unchanged. Marking a criterion ready never verifies its parent. Use requirement-set-verification to verify a requirement.'),
         ];
     }
 }

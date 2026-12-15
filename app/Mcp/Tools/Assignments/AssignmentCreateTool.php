@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'They are not task assignments to collaborators or accounts. '
     . 'An already attached role returns its existing assignment ID without duplicating or rewriting history. '
     . 'assignment-delete detaches a role; reattaching after removal creates a new assignment and retains the deleted one in history. '
-    . 'Changes can invalidate requirement completion. '
+    . 'Changes can invalidate requirement verification. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]

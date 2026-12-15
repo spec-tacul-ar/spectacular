@@ -26,7 +26,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Existing IDs, content and revisions are retained; a new revision records the parent change. '
     . 'Cross-specification moves are forbidden. '
     . 'Both source and destination require edit access. '
-    . 'Moving changes activity on both parents and can invalidate completion. '
+    . 'Moving changes activity on both parents and can invalidate verification. '
     . 'Only owners/editors may write to active specifications. '
     . 'Writes append revisions and cannot change accounts, collaborators, timestamps or history.',
 )]

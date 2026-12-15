@@ -143,6 +143,10 @@ try {
         assert.equal(requirement.is_implemented, false);
         criteria.delete('second');
         assert.equal(requirement.is_implemented, true);
+        Model.repository('requirements').save({ id: 'take-orders', is_verified: true });
+        assert.equal(requirement.is_implemented, false);
+        Model.repository('requirements').save({ id: 'take-orders', is_verified: false });
+        assert.equal(requirement.is_implemented, true);
         criteria.delete('criterion');
         assert.equal(requirement.is_implemented, false);
     });

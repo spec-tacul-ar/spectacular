@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
     . 'Provide the clarification as HTML; it is appended to the stored description. The combined HTML must fit within the 10000-character description limit. '
     . 'The question and revisions remain in history. '
     . 'Requires owner/editor access to an active specification. '
-    . 'This changes requirement activity and can invalidate completion. '
+    . 'This changes requirement activity and can invalidate verification. '
     . 'Returns the updated requirement and removed unknown ID.',
 )]
 class UnknownResolveTool extends Tool

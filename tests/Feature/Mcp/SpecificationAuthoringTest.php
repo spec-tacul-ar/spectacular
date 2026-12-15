@@ -311,7 +311,7 @@ class SpecificationAuthoringTest extends TestCase
         $this->travelTo('2026-08-18 10:00:00');
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $this->travelTo('2026-08-18 10:01:00');
-        $fixture['requirement']->fresh()->complete();
+        $fixture['requirement']->fresh()->markVerified();
         $activity = $fixture['requirement']->fresh()->activity_at;
 
         $this->travelTo('2026-08-18 10:02:00');
@@ -320,7 +320,7 @@ class SpecificationAuthoringTest extends TestCase
             'name' => $fixture['requirement']->name,
         ])->assertOk();
 
-        $this->assertTrue($fixture['requirement']->fresh()->is_complete);
+        $this->assertTrue($fixture['requirement']->fresh()->is_verified);
         $this->assertTrue($fixture['requirement']->fresh()->activity_at->equalTo($activity));
     }
 
@@ -331,8 +331,8 @@ class SpecificationAuthoringTest extends TestCase
         $server = SpecificationsServer::actingAs($fixture['account']);
         $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'is_draft' => true, 'blocked_reason' => null])->assertOk();
         $this->travel(1)->minutes();
-        $fixture['requirement']->fresh()->complete();
-        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'is_draft' => true])->assertHasErrors(['Completed requirements cannot be marked as draft.']);
+        $fixture['requirement']->fresh()->markVerified();
+        $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'is_draft' => true])->assertHasErrors(['Verified requirements cannot be marked as draft.']);
         $this->assertFalse($fixture['requirement']->fresh()->is_draft);
     }
 
@@ -380,7 +380,7 @@ class SpecificationAuthoringTest extends TestCase
         foreach (['CreateItemTool', 'EditItemTool', 'DeleteItemTool', 'MoveItemTool', 'ReorderItemsTool', 'ProjectDeleteTool', 'CommentCreateTool', 'CommentEditTool', 'CommentDeleteTool', 'AccountEditTool', 'ParticipantEditTool'] as $name) {
             $this->assertNotContains($name, $names);
         }
-        foreach (['history', 'uuid', 'created_at', 'updated_at', 'completed_at', 'deleted_at', 'reference', 'comments', 'is_complete', 'summary', 'actor_id', 'locale'] as $field) {
+        foreach (['history', 'uuid', 'created_at', 'updated_at', 'is_verified', 'deleted_at', 'reference', 'comments', 'is_complete', 'summary', 'actor_id', 'locale'] as $field) {
             $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, $field => 'Forbidden'])->assertOk();
         }
         $this->assertSame($fixture['requirement']->name, $fixture['requirement']->fresh()->name);

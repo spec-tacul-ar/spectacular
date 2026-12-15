@@ -15,8 +15,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly]
 #[Name('criterion-get')]
 #[Description(
-    'Returns one acceptance condition, including its name, completion flag and parent requirement ID. '
-    . 'Criterion completion does not establish requirement completion. '
+    'Returns one acceptance condition, including its name, readiness flag (is_complete) and parent requirement ID. '
+    . 'Criterion readiness does not establish requirement verification. '
     . 'Fetch the parent requirement before acting with requirement-get; do not implement criteria under draft requirements. '
     . 'Consult the full specification for blockers, unresolved unknowns and product acceptance criteria. '
     . 'Use criterion-get-history to inspect revisions. '

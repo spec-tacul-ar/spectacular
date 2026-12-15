@@ -42,7 +42,7 @@ class ProjectResource extends JsonResource
                 ),
                 $this->collaborators_count,
             ),
-            'completed_requirements_count' => $this->completed_requirements_count,
+            'verified_requirements_count' => $this->verified_requirements_count,
         ];
     }
 }

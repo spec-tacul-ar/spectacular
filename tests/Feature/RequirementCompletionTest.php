@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Models\Actor;
+use App\Models\Criterion;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Criterion;
+use App\Models\Unknown;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class RequirementCompletionTest extends TestCase
@@ -25,17 +28,18 @@ class RequirementCompletionTest extends TestCase
         Criterion::factory()->for($met)->create(['is_complete' => true]);
         Criterion::factory()->for($deleted_criterion)->create(['is_complete' => false])->delete();
         $this->travel(1)->minutes();
-        foreach ([$unmet, $met, $without_criteria, $deleted_criterion] as $requirement) {
-            $requirement->fresh()->complete();
-        }
+        $migration = require database_path('migrations/2026_12_14_224006_replace_completed_at_with_is_verified_on_requirements_table.php');
+        $migration->down();
+        DB::table('requirements')->update(['completed_at' => now()]);
         $history = $unmet->fresh()->getHistory()->all();
 
         (require database_path('migrations/2026_12_09_131957_reopen_requirements_with_unmet_criteria.php'))->up();
+        $migration->up();
 
-        $this->assertNull($unmet->fresh()->completed_at);
-        $this->assertTrue($met->fresh()->is_complete);
-        $this->assertTrue($without_criteria->fresh()->is_complete);
-        $this->assertTrue($deleted_criterion->fresh()->is_complete);
+        $this->assertFalse($unmet->fresh()->is_verified);
+        $this->assertTrue($met->fresh()->is_verified);
+        $this->assertTrue($without_criteria->fresh()->is_verified);
+        $this->assertTrue($deleted_criterion->fresh()->is_verified);
         $this->assertSame($history, $unmet->fresh()->getHistory()->all());
     }
 
@@ -50,47 +54,53 @@ class RequirementCompletionTest extends TestCase
 
         $this->assertNotNull($requirement->activity_at);
         $this->assertTrue($requirement->activity_at->equalTo(now()));
-        $this->assertNull($requirement->completed_at);
+        $this->assertFalse($requirement->is_verified);
         $this->assertTrue($requirement->is_blocked);
-        $this->assertFalse($requirement->is_complete);
 
         $this->travelBack();
     }
 
-    public function test_completion_is_based_on_completed_at_being_after_activity_at(): void
+    public function test_a_criterion_edit_revokes_verification_even_in_the_same_second(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
-
-        $requirement = Requirement::factory()
-            ->for(Feature::factory()->for(Project::factory()))
+        $requirement = Requirement::factory()->for(Feature::factory()->for(Project::factory()))
             ->create(['blocked_reason' => null]);
         $criterion = Criterion::factory()->for($requirement)->create(['is_complete' => true]);
+        $requirement->refresh()->markVerified();
+        $this->assertTrue($requirement->is_verified);
 
-        $this->assertFalse($requirement->fresh()->is_complete);
+        $criterion->update(['name' => 'A new condition']);
 
-        $requirement->forceFill([
-            'completed_at' => $requirement->fresh()->activity_at,
-        ])->saveQuietly();
+        $this->assertFalse($requirement->fresh()->is_verified);
+        $this->assertTrue($criterion->fresh()->is_complete);
 
-        $this->assertFalse($requirement->fresh()->is_complete);
+        $this->travel(1)->minute();
+        $criterion->update(['name' => 'Another change']);
 
-        $this->travelTo('2026-08-18 10:01:00');
-        $requirement->fresh()->complete();
-
-        $completed = $requirement->fresh();
-
-        $this->assertTrue($completed->is_complete);
-        $this->assertTrue($completed->completed_at->isAfter($completed->activity_at));
-
-        $this->travelTo('2026-08-18 10:02:00');
-        $criterion->update(['is_complete' => false]);
-
-        $this->assertFalse($requirement->fresh()->is_complete);
-
-        $this->travelBack();
+        $requirement->refresh();
+        $this->assertFalse($requirement->is_verified);
+        $this->assertTrue($requirement->activity_at->equalTo(now()));
+        $this->assertCount(1, $requirement->getHistory()->whereStrict('data.is_verified', true));
     }
 
-    public function test_reopening_a_requirement_clears_completed_at(): void
+    public function test_adding_an_unknown_and_removing_an_assignment_revoke_verification(): void
+    {
+        $project = Project::factory()->create();
+        $requirement = Requirement::factory()->for(Feature::factory()->for($project))
+            ->create(['blocked_reason' => null]);
+        $actor = Actor::factory()->for($project)->create();
+        $assignment = $requirement->assignments()->create(['actor_id' => $actor->id]);
+        $requirement->refresh()->markVerified();
+
+        Unknown::factory()->for($requirement)->create();
+        $this->assertFalse($requirement->fresh()->is_verified);
+
+        $requirement->refresh()->markVerified();
+        $assignment->delete();
+        $this->assertFalse($requirement->fresh()->is_verified);
+    }
+
+    public function test_reopening_a_requirement_clears_verification(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
 
@@ -99,12 +109,11 @@ class RequirementCompletionTest extends TestCase
             ->create(['blocked_reason' => null]);
 
         $this->travelTo('2026-08-18 10:01:00');
-        $requirement->complete();
+        $requirement->markVerified();
         $activityAt = $requirement->fresh()->activity_at;
-        $requirement->reopen();
+        $requirement->markUnverified();
 
-        $this->assertNull($requirement->fresh()->completed_at);
-        $this->assertFalse($requirement->fresh()->is_complete);
+        $this->assertFalse($requirement->fresh()->is_verified);
         $this->assertTrue($requirement->fresh()->activity_at->equalTo($activityAt));
 
         $this->travelBack();
@@ -119,22 +128,21 @@ class RequirementCompletionTest extends TestCase
         $activity_at = $requirement->activity_at->toJSON();
 
         $this->travelTo('2026-08-18 10:01:00');
-        $requirement->complete();
+        $requirement->markVerified();
         $requirement->refresh();
 
         $this->assertFalse($requirement->is_draft);
-        $this->assertTrue($requirement->is_complete);
+        $this->assertTrue($requirement->is_verified);
         $this->assertSame($activity_at, $requirement->activity_at->toJSON());
-        $this->assertSame(now()->toJSON(), $requirement->completed_at->toJSON());
         $this->assertSame(0, $requirement->criteria()->count());
 
         $this->travelTo('2026-08-18 10:02:00');
         $requirement->update(['description' => 'More detail']);
-        $this->assertFalse($requirement->fresh()->is_complete);
+        $this->assertFalse($requirement->fresh()->is_verified);
         $this->travelBack();
     }
 
-    public function test_blocking_a_requirement_clears_completed_at(): void
+    public function test_blocking_a_requirement_clears_verification(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
 
@@ -143,10 +151,10 @@ class RequirementCompletionTest extends TestCase
             ->create(['blocked_reason' => null]);
 
         $this->travelTo('2026-08-18 10:01:00');
-        $requirement->complete();
+        $requirement->markVerified();
         $requirement->update(['blocked_reason' => 'Waiting on access']);
 
-        $this->assertNull($requirement->fresh()->completed_at);
+        $this->assertFalse($requirement->fresh()->is_verified);
 
         $this->travelBack();
     }

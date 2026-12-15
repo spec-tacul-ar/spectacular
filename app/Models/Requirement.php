@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\AsSqid;
 use App\Enums\RequirementState;
 use App\Models\Scopes\WeightedScope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,21 +22,24 @@ class Requirement extends Model
     use Traits\BroadcastsActivity;
     use Traits\HasSqid;
     use Traits\Revisionable;
-    use Traits\TracksActivity;
+    use Traits\TracksActivity {
+        trackActivity as private recordActivity;
+    }
     use HasBelongsToThrough;
 
     protected $appends = ['title'];
 
     protected $attributes = [
         'is_draft' => false,
+        'is_verified' => false,
     ];
 
     protected $casts = [
         'actor_id' => 'integer',
         'actor_sqid' => AsSqid::class,
-        'completed_at' => 'datetime',
         'feature_sqid' => AsSqid::class,
         'is_draft' => 'boolean',
+        'is_verified' => 'boolean',
     ];
 
     protected $fillable = [
@@ -72,31 +76,14 @@ class Requirement extends Model
             });
         });
 
-        static::saving(function ($requirement) {
-            if ($requirement->isDirty('blocked_reason') && $requirement->is_blocked) {
-                $requirement->completed_at = null;
+        static::updating(function (Requirement $requirement): void {
+            if (!$requirement->isDirty('is_verified')) {
+                $requirement->is_verified = false;
+                $requirement->activity_at = now();
             }
         });
 
-        static::created(function ($requirement) {
-            if ($requirement->activity_at !== null && $requirement->wasChanged('completed_at')) {
-                $requirement->handleActivity();
-
-                return;
-            }
-
-            $requirement->trackActivity();
-        });
-
-        static::updated(function ($requirement) {
-            if ($requirement->activity_at !== null && $requirement->wasChanged('completed_at')) {
-                $requirement->handleActivity();
-
-                return;
-            }
-
-            $requirement->trackActivity();
-        });
+        static::updated(fn(Requirement $requirement) => $requirement->handleActivity());
 
         static::deleting(function ($requirement) {
             $requirement->assignments->each->delete();
@@ -106,7 +93,7 @@ class Requirement extends Model
 
         static::deleted(function ($requirement) {
             if (! $requirement->isForceDeleting()) {
-                $requirement->trackActivity();
+                $requirement->recordActivity();
             }
         });
 
@@ -115,6 +102,21 @@ class Requirement extends Model
             $requirement->criteria()->withTrashed()->forceDelete();
             $requirement->unknowns()->withTrashed()->forceDelete();
         });
+    }
+
+    public function trackActivity(): void
+    {
+        // A child may have loaded its parent before it was verified.
+        $requirement = $this->newQuery()->findOrFail($this->getKey());
+
+        if (!$requirement->is_verified) {
+            $requirement->recordActivity();
+
+            return;
+        }
+
+        $requirement->activity_at = now();
+        $requirement->markUnverified();
     }
 
     protected function handleActivity()
@@ -156,11 +158,9 @@ class Requirement extends Model
 
     /* Scopes */
 
-    public function scopeCompleted($query)
+    public function scopeVerified(Builder $query): Builder
     {
-        return $query
-            ->whereNotNull($query->qualifyColumn('completed_at'))
-            ->whereColumn($query->qualifyColumn('completed_at'), '>', $query->qualifyColumn('activity_at'));
+        return $query->where($query->qualifyColumn('is_verified'), true);
     }
 
     /* Attributes */
@@ -168,17 +168,6 @@ class Requirement extends Model
     public function isBlocked(): Attribute
     {
         return new Attribute(fn() => !!$this->blocked_reason);
-    }
-
-    public function isComplete(): Attribute
-    {
-        return new Attribute(function () {
-            if ($this->completed_at === null || $this->activity_at === null) {
-                return false;
-            }
-
-            return $this->completed_at->isAfter($this->activity_at);
-        });
     }
 
     public function state(): Attribute
@@ -192,8 +181,8 @@ class Requirement extends Model
                 return RequirementState::BLOCKED;
             }
 
-            if ($this->is_complete) {
-                return RequirementState::COMPLETE;
+            if ($this->is_verified) {
+                return RequirementState::VERIFIED;
             }
 
             $criteria = $this->relationLoaded('criteria') ? $this->criteria : $this->criteria()->get();
@@ -238,16 +227,16 @@ class Requirement extends Model
 
     /* Helpers */
 
-    public function complete(): void
+    public function markVerified(): void
     {
         $this->is_draft = false;
-        $this->completed_at = now();
+        $this->is_verified = true;
         $this->save();
     }
 
-    public function reopen(): void
+    public function markUnverified(): void
     {
-        $this->completed_at = null;
+        $this->is_verified = false;
         $this->save();
     }
 }

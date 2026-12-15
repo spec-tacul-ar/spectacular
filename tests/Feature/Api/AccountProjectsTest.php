@@ -90,14 +90,9 @@ class AccountProjectsTest extends TestCase
         Criterion::factory()->for($staleRequirement)->create(['is_complete' => true]);
         Unknown::factory()->for($blockedRequirement)->create();
 
-        $openRequirement->forceFill([
-            'activity_at' => now()->subMinute(),
-            'completed_at' => now(),
-        ])->saveQuietly();
-        $staleRequirement->forceFill([
-            'activity_at' => now(),
-            'completed_at' => now()->subMinute(),
-        ])->saveQuietly();
+        $openRequirement->markVerified();
+        $staleRequirement->markVerified();
+        $staleRequirement->update(['name' => 'Changed after verification']);
 
         Feature::factory()->for($hidden)->create();
 
@@ -112,7 +107,7 @@ class AccountProjectsTest extends TestCase
         $response->assertJsonPath('data.0.blocked_requirements_count', 1);
         $response->assertJsonPath('data.0.unknowns_count', 1);
         $response->assertJsonPath('data.0.criteria_count', 3);
-        $response->assertJsonPath('data.0.completed_requirements_count', 1);
+        $response->assertJsonPath('data.0.verified_requirements_count', 1);
         $response->assertJsonMissingPath('data.0.requirements_with_criteria_count');
         $response->assertJsonMissingPath('data.0.requirements_all_criteria_complete_count');
         $response->assertJsonPath('data.0.read_at', null);
@@ -138,12 +133,12 @@ class AccountProjectsTest extends TestCase
         }
 
         $completed = Requirement::factory()->for($fixture['feature'])->create(['blocked_reason' => null]);
-        $completed->forceFill(['activity_at' => now()->subMinute(), 'completed_at' => now()])->saveQuietly();
+        $completed->markVerified();
 
         $this->getJson('/api/projects')->assertOk()
             ->assertJsonPath('data.0.requirements_count', 6)
             ->assertJsonPath('data.0.non_draft_requirements_count', 4)
-            ->assertJsonPath('data.0.completed_requirements_count', 1)
+            ->assertJsonPath('data.0.verified_requirements_count', 1)
             ->assertJsonMissingPath('data.0.requirements_with_criteria_count')
             ->assertJsonMissingPath('data.0.requirements_all_criteria_complete_count');
 
@@ -152,7 +147,7 @@ class AccountProjectsTest extends TestCase
         $this->getJson('/api/projects')->assertOk()
             ->assertJsonPath('data.0.requirements_count', 6)
             ->assertJsonPath('data.0.non_draft_requirements_count', 3)
-            ->assertJsonPath('data.0.completed_requirements_count', 1);
+            ->assertJsonPath('data.0.verified_requirements_count', 1);
     }
 
     public function test_project_with_only_draft_requirements_has_zero_progress_counts(): void
@@ -166,7 +161,7 @@ class AccountProjectsTest extends TestCase
             ->assertJsonPath('data.0.requirements_count', 1)
             ->assertJsonPath('data.0.criteria_count', 1)
             ->assertJsonPath('data.0.non_draft_requirements_count', 0)
-            ->assertJsonPath('data.0.completed_requirements_count', 0);
+            ->assertJsonPath('data.0.verified_requirements_count', 0);
     }
 
     public function test_projects_browse_endpoint_does_not_include_projects_without_participants(): void
@@ -431,7 +426,7 @@ class AccountProjectsTest extends TestCase
         $this->actingAsAccount($editor);
 
         $this->travelTo('2026-08-18 10:01:00');
-        $requirement->complete();
+        $requirement->markVerified();
         $activity = $requirement->fresh()->activity_at;
 
         $this->travelTo('2026-08-18 10:02:00');
@@ -439,7 +434,7 @@ class AccountProjectsTest extends TestCase
             'requirements' => [['id' => $requirement->sqid, 'feature_id' => $feature->sqid, 'weight' => 0]],
         ])->assertOk();
 
-        $this->assertTrue($requirement->fresh()->is_complete);
+        $this->assertTrue($requirement->fresh()->is_verified);
         $this->assertTrue($requirement->fresh()->activity_at->equalTo($activity));
     }
 
