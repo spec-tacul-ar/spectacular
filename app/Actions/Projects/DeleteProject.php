@@ -26,7 +26,7 @@ class DeleteProject
 
     public function handle(Project $project): void
     {
-        $project->delete();
+        $project->forceDelete();
     }
 
     public function asController(Project $project): Response

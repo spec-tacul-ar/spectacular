@@ -58,7 +58,7 @@ class AccountProjectsTest extends TestCase
         $response->assertNoContent();
 
         $this->assertDatabaseMissing('accounts', ['id' => $account->id]);
-        $this->assertSoftDeleted('projects', ['id' => $ownedProject->id]);
+        $this->assertDatabaseMissing('projects', ['id' => $ownedProject->id]);
         $this->assertDatabaseHas('projects', ['id' => $sharedProject->id]);
         $this->assertDatabaseMissing('participants', [
             'account_id' => $account->id,
@@ -708,6 +708,19 @@ class AccountProjectsTest extends TestCase
         ]);
     }
 
+    public function test_migration_purges_only_previously_deleted_projects(): void
+    {
+        $active = Project::factory()->create();
+        $deleted = Project::factory()->create();
+        $deleted->delete();
+        $this->assertSoftDeleted($deleted);
+
+        (require database_path('migrations/2026_12_19_213658_purge_soft_deleted_projects.php'))->up();
+
+        $this->assertModelExists($active);
+        $this->assertDatabaseMissing('projects', ['id' => $deleted->id]);
+    }
+
     public function test_projects_delete_endpoint_requires_owner_role(): void
     {
         $project = Project::factory()->create();
@@ -724,7 +737,7 @@ class AccountProjectsTest extends TestCase
         $this->actingAsAccount($owner);
         $this->postJson('/api/projects/' . $project->sqid . '/delete')->assertNoContent();
 
-        $this->assertSoftDeleted('projects', ['id' => $project->id]);
+        $this->assertDatabaseMissing('projects', ['id' => $project->id]);
     }
 
     public function test_projects_delete_endpoint_hard_deletes_nested_specification_items(): void
@@ -736,7 +749,7 @@ class AccountProjectsTest extends TestCase
         $this->actingAsAccount($fixture['account']);
         $this->postJson('/api/projects/' . $fixture['project']->sqid . '/delete')->assertNoContent();
 
-        $this->assertSoftDeleted('projects', ['id' => $fixture['project']->id]);
+        $this->assertDatabaseMissing('projects', ['id' => $fixture['project']->id]);
         $this->assertDatabaseMissing('features', ['id' => $fixture['feature']->id]);
         $this->assertDatabaseMissing('requirements', ['id' => $fixture['requirement']->id]);
         $this->assertDatabaseMissing('assignments', ['id' => $fixture['assignment']->id]);

@@ -45,7 +45,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
             $account->projects()
                 ->wherePivot('role', Role::OWNER)
                 ->get()
-                ->each->delete();
+                ->each->forceDelete();
 
             $account->projects()->detach();
             $account->invitations()->delete();
