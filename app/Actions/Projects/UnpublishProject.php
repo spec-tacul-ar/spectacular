@@ -26,9 +26,9 @@ class UnpublishProject
 
     public function handle(Project $project): Project
     {
-        $project->update(['slug' => null]);
+        $project->slug?->delete();
 
-        return $project;
+        return $project->setRelation('slug', null);
     }
 
     public function asController(Project $project): ProjectResource

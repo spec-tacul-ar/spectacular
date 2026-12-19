@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api;
 
+use App\Actions\Projects\PublishProject;
 use App\Enums\Role;
 use App\Models\Account;
 use App\Models\Feature;
@@ -354,7 +355,7 @@ class AccountProjectsTest extends TestCase
 
         $this->actingAsAccount(Account::factory()->create());
         $this->postJson($url)->assertNotFound();
-        $project->update(['slug' => 'public-project']);
+        PublishProject::run($project, 'public-project');
         $this->postJson($url)->assertForbidden();
         $this->assertNull($fixture['participant']->fresh()->read_at);
     }
@@ -710,15 +711,18 @@ class AccountProjectsTest extends TestCase
 
     public function test_migration_purges_only_previously_deleted_projects(): void
     {
-        $active = Project::factory()->create();
-        $deleted = Project::factory()->create();
+        $active = Project::factory()->published('active')->create();
+        $deleted = Project::factory()->published('former')->create();
         $deleted->delete();
         $this->assertSoftDeleted($deleted);
+        $this->assertDatabaseHas('slugs', ['name' => 'former', 'project_id' => $deleted->id]);
 
         (require database_path('migrations/2026_12_19_213658_purge_soft_deleted_projects.php'))->up();
 
         $this->assertModelExists($active);
         $this->assertDatabaseMissing('projects', ['id' => $deleted->id]);
+        $this->assertDatabaseHas('slugs', ['name' => 'former', 'project_id' => null]);
+        $this->assertDatabaseHas('slugs', ['name' => 'active', 'project_id' => $active->id]);
     }
 
     public function test_projects_delete_endpoint_requires_owner_role(): void

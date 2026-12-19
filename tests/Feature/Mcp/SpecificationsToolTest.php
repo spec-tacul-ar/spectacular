@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Mcp;
 
+use App\Actions\Projects\PublishProject;
+use App\Actions\Projects\UnpublishProject;
 use App\Enums\Role;
 use Tests\Support\DirectSpecificationsServer as SpecificationsServer;
 use App\Mcp\Tools\Projects\ProjectFindPublicTool;
@@ -75,7 +77,7 @@ class SpecificationsToolTest extends TestCase
     public function test_public_lookup_and_account_listing_are_searchable_and_executable(): void
     {
         $fixture = $this->createProjectFixture();
-        $fixture['project']->update(['slug' => 'public-project']);
+        PublishProject::run($fixture['project'], 'public-project');
         $this->actingAsAccount($fixture['account'], ['mcp:use']);
 
         foreach (['project-find-public', 'project-list-accounts'] as $name) {
@@ -104,7 +106,7 @@ class SpecificationsToolTest extends TestCase
 
     public function test_public_specification_can_be_found_by_slug_or_local_url_and_read_by_a_visitor(): void
     {
-        $project = Project::factory()->create(['name' => 'Published project', 'slug' => 'published-project']);
+        $project = Project::factory()->published('published-project')->create(['name' => 'Published project']);
         $server = SpecificationsServer::actingAs(Account::factory()->create());
 
         foreach (['published-project', route('specifications.show', ['project' => 'published-project'])] as $reference) {
@@ -123,16 +125,16 @@ class SpecificationsToolTest extends TestCase
 
     public function test_public_specification_lookup_rejects_unpublished_invalid_and_external_references(): void
     {
-        $project = Project::factory()->create(['slug' => 'published-project']);
+        $project = Project::factory()->published('published-project')->create();
         $server = SpecificationsServer::actingAs(Account::factory()->create());
 
         foreach (['missing-project', 'https://other.example/specifications/published-project', '/specifications/published-project', 'published-project/other'] as $reference) {
             $server->tool(ProjectFindPublicTool::class, ['reference' => $reference])->assertHasErrors();
         }
         $server->tool(ProjectFindPublicTool::class, [])->assertHasErrors(['reference']);
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $server->tool(ProjectFindPublicTool::class, ['reference' => 'published-project'])->assertHasErrors();
-        $project->update(['slug' => 'published-project']);
+        PublishProject::run($project, 'published-project');
         $project->delete();
         $server->tool(ProjectFindPublicTool::class, ['reference' => 'published-project'])->assertHasErrors();
     }
@@ -162,7 +164,7 @@ class SpecificationsToolTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
         $project = $fixture['project'];
-        $project->update(['slug' => 'shared']);
+        PublishProject::run($project, 'shared');
         $account = Account::factory()->create();
         $this->attachParticipant($account, $project, Role::FOLLOWER);
         $server = SpecificationsServer::actingAs($account);
@@ -173,7 +175,7 @@ class SpecificationsToolTest extends TestCase
         $server->tool(ProjectListAccountsTool::class, $input)->assertHasErrors();
         $server->tool(ProjectGetChangesTool::class, $input + ['since' => now()->subDay()->toISOString()])->assertHasErrors();
 
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $server = SpecificationsServer::actingAs($account->fresh());
         $server->tool(ProjectListTool::class)->assertOk()->assertDontSee($project->sqid);
         $server->tool(ProjectGetTool::class, $input)->assertHasErrors();

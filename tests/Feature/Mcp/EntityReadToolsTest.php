@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Mcp;
 
+use App\Actions\Projects\PublishProject;
 use App\Enums\Role;
 use Tests\Support\DirectSpecificationsServer as SpecificationsServer;
 use App\Mcp\Tools\Actors\ActorGetTool;
@@ -130,10 +131,32 @@ class EntityReadToolsTest extends TestCase
                 ->etc());
     }
 
+    public function test_project_details_include_the_slug_but_specification_changes_exclude_it(): void
+    {
+        $this->freezeSecond();
+        $fixture = $this->createProjectFixture();
+        $project = $fixture['project'];
+        $server = SpecificationsServer::actingAs($fixture['account']);
+        $input = ['id' => $project->sqid];
+        $since = now()->toISOString();
+
+        $this->travel(1)->second();
+        PublishProject::run($project, 'published');
+        $project->update(['name' => 'Updated name']);
+
+        $server->tool(ProjectGetDetailsTool::class, $input)->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json->where('slug', 'published')->etc());
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $since])->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('project.name', 'Updated name')
+                ->missing('project.slug')
+                ->etc());
+    }
+
     public function test_public_specification_reads_exclude_collaborator_history_and_accounts(): void
     {
         $fixture = $this->createProjectFixture();
-        $fixture['project']->update(['slug' => 'public-project']);
+        PublishProject::run($fixture['project'], 'public-project');
         $server = SpecificationsServer::actingAs(Account::factory()->create());
 
         $server->tool(ProjectGetTool::class, ['id' => $fixture['project']->sqid])->assertOk();

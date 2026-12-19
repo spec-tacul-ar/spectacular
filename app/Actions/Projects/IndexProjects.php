@@ -31,7 +31,10 @@ class IndexProjects
                 'requirements as non_draft_requirements_count' => fn($query) => $query->draft(false),
                 'requirements as verified_requirements_count' => fn($query) => $query->draft(false)->verified(),
             ])
-            ->with(['participants' => fn($query) => $query->whereBelongsTo($account)])
+            ->with([
+                'participants' => fn($query) => $query->whereBelongsTo($account),
+                'slug',
+            ])
             ->orderBy('name', 'asc')
             ->paginate(100)
             ->withQueryString();

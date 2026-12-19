@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Projects\PublishProject;
+use App\Actions\Projects\UnpublishProject;
 use App\Enums\Role;
+use App\Events\ProjectItemSaved;
 use App\Models\Account;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Tests\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
@@ -24,28 +28,28 @@ class PublicPreviewTest extends TestCase
         $requirement = Requirement::factory()->for($feature)->create(['name' => 'do something']);
 
         $this->get('/specifications/shared-project')->assertNotFound();
-        $project->update(['slug' => 'shared-project']);
+        PublishProject::run($project, 'shared-project');
         $this->get('/specifications/shared-project')->assertOk()
             ->assertSee('Shared specification')->assertSee('A feature')->assertSee('do something')
             ->assertSee('href="#requirement_' . $requirement->sqid . '"', false)->assertSeeText('Do something');
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $this->get('/specifications/shared-project')->assertNotFound();
         $this->get('/specifications/invalid')->assertNotFound();
     }
 
     public function test_signed_in_non_collaborator_can_view_the_public_preview(): void
     {
-        $project = Project::factory()->create(['slug' => 'shared-project', 'name' => 'Public specification']);
+        $project = Project::factory()->published('shared-project')->create(['name' => 'Public specification']);
         $this->actingAs(Account::factory()->create());
 
         $this->get('/specifications/shared-project')->assertOk()->assertSee('Public specification');
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $this->get('/specifications/shared-project')->assertNotFound();
     }
 
     public function test_signed_in_non_collaborator_can_read_and_export_only_public_specifications(): void
     {
-        $project = Project::factory()->create(['slug' => 'shared-project', 'name' => 'Shared project']);
+        $project = Project::factory()->published('shared-project')->create(['name' => 'Shared project']);
         $feature = Feature::factory()->for($project)->create(['name' => 'Shared feature']);
         $requirement = Requirement::factory()->for($feature)->create();
         $this->actingAsAccount();
@@ -61,7 +65,7 @@ class PublicPreviewTest extends TestCase
         $this->postJson('/api/projects/' . $project->sqid . '/unpublish')->assertForbidden();
         $this->getJson('/api/projects/' . $project->sqid . '/changes?since=' . now()->subDay()->toISOString())->assertForbidden();
 
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $this->getJson('/api/projects/' . $project->sqid . '?hydrate=true')->assertNotFound();
         $this->get('/exports/' . $project->sqid . '/json')->assertNotFound();
     }
@@ -74,7 +78,7 @@ class PublicPreviewTest extends TestCase
         $follower = $this->actingAsAccount();
         $this->postJson($url . '/follow')->assertNotFound();
 
-        $project->update(['slug' => 'shared']);
+        PublishProject::run($project, 'shared');
         $this->getJson($url . '?hydrate=1')->assertOk();
         $this->getJson('/api/projects')->assertJsonCount(0, 'data');
         $this->postJson($url . '/follow', ['role' => 'owner'])->assertOk()
@@ -114,7 +118,7 @@ class PublicPreviewTest extends TestCase
 
     public function test_archiving_blocks_new_follows_and_still_allows_unfollowing(): void
     {
-        $project = Project::factory()->archived()->create(['slug' => 'archived']);
+        $project = Project::factory()->archived()->published('archived')->create();
         $account = $this->actingAsAccount();
         $url = '/api/projects/' . $project->sqid;
         $this->postJson($url . '/follow')->assertForbidden();
@@ -127,7 +131,7 @@ class PublicPreviewTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
         $project = $fixture['project'];
-        $project->update(['slug' => 'shared']);
+        PublishProject::run($project, 'shared');
         $url = '/api/projects/' . $project->sqid;
         $follower = $this->actingAsAccount();
         $id = $this->postJson($url . '/follow')->assertOk()->json('data.participants.0.id');
@@ -153,7 +157,7 @@ class PublicPreviewTest extends TestCase
         Notification::fake();
         $fixture = $this->createProjectFixture();
         $project = $fixture['project'];
-        $project->update(['slug' => 'shared']);
+        PublishProject::run($project, 'shared');
         $follower = $this->actingAsAccount();
         $this->postJson('/api/projects/' . $project->sqid . '/follow')->assertOk();
         $follow = $follower->participants()->sole();
@@ -169,7 +173,7 @@ class PublicPreviewTest extends TestCase
         $this->assertTrue($follow->is($follower->participants()->sole()));
         $this->assertSame(Role::EDITOR, $follow->fresh()->role);
         $this->assertTrue($follow->read_at->equalTo($follow->fresh()->read_at));
-        $project->update(['slug' => null]);
+        UnpublishProject::run($project);
         $this->getJson('/api/projects')->assertJsonCount(1, 'data');
         $this->assertTrue($follower->canEdit($project));
     }
@@ -190,8 +194,8 @@ class PublicPreviewTest extends TestCase
         $this->actingAsAccount($owner);
         $this->postJson('/api/projects/' . $project->sqid . '/publish', ['slug' => 'Invalid slug'])->assertUnprocessable();
         $this->postJson('/api/projects/' . $project->sqid . '/publish', ['slug' => 'shared-project'])
-            ->assertOk()->assertJsonPath('data.is_public', true);
-        $this->assertSame('shared-project', $project->fresh()->slug);
+            ->assertOk()->assertJsonPath('data.slug', 'shared-project')->assertJsonMissingPath('data.is_public');
+        $this->assertSame('shared-project', $project->fresh()->slug->name);
         $project->forceFill(['archived_at' => now()])->save();
         $this->postJson('/api/projects/' . $project->sqid . '/unpublish')->assertForbidden();
     }
@@ -201,7 +205,7 @@ class PublicPreviewTest extends TestCase
         $owner = $this->actingAsAccount();
         $project = Project::factory()->create();
         $this->attachParticipant($owner, $project, Role::OWNER);
-        $other = Project::factory()->create(['slug' => 'taken']);
+        $other = Project::factory()->published('taken')->create();
         $url = '/api/projects/' . $project->sqid . '/publish';
 
         $this->postJson($url, [])->assertUnprocessable()->assertJsonValidationErrors('slug');
@@ -212,20 +216,57 @@ class PublicPreviewTest extends TestCase
         $this->get('/specifications/my-project')->assertOk();
         $this->postJson($url, ['slug' => 'my-project'])->assertOk();
         $this->postJson($url, ['slug' => 'new-name'])->assertOk()->assertJsonPath('data.slug', 'new-name');
-        $this->assertSame('new-name', $project->fresh()->slug);
+        $this->assertSame('new-name', $project->fresh()->slug->name);
         $this->get('/specifications/my-project')->assertNotFound();
         $this->get('/specifications/new-name')->assertOk();
-        $this->postJson('/api/projects/' . $project->sqid . '/unpublish')->assertOk()->assertJsonPath('data.is_public', false);
+        $this->postJson('/api/projects/' . $project->sqid . '/unpublish')
+            ->assertOk()->assertJsonPath('data.slug', null)->assertJsonMissingPath('data.is_public');
         $this->get('/specifications/new-name')->assertNotFound();
 
-        $other->delete();
+        $other->forceDelete();
         $this->postJson($url, ['slug' => 'taken'])->assertUnprocessable()->assertJsonValidationErrors('slug');
+    }
+
+    public function test_only_actual_slug_changes_are_broadcast_even_in_the_same_second(): void
+    {
+        $this->freezeSecond();
+        $project = Project::factory()->create();
+        Event::fake([ProjectItemSaved::class]);
+
+        PublishProject::run($project, 'public');
+        PublishProject::run($project, 'public');
+        PublishProject::run($project, 'renamed');
+        UnpublishProject::run($project);
+        UnpublishProject::run($project);
+
+        $events = Event::dispatched(ProjectItemSaved::class);
+        $this->assertSame(['public', 'renamed', null], $events->map(fn($event) => $event[0]->broadcastWith()['data']['slug'])->all());
+    }
+
+    public function test_slug_changes_keep_publication_time_without_creating_project_revisions(): void
+    {
+        $this->freezeSecond();
+        $project = Project::factory()->create();
+        $this->travel(1)->minute();
+        PublishProject::run($project, 'first-name');
+        $published_at = now();
+        $this->travel(1)->minute();
+        PublishProject::run($project, 'new-name');
+
+        $this->assertDatabaseCount('slugs', 1);
+        $this->assertTrue($project->slug->created_at->equalTo($published_at));
+        $this->assertTrue($project->slug->updated_at->equalTo(now()));
+        $this->assertEmpty($project->fresh()->getHistory());
+
+        UnpublishProject::run($project);
+        $this->assertEmpty($project->fresh()->getHistory());
+        $this->assertDatabaseCount('slugs', 0);
+        $this->assertNull($project->slug);
     }
 
     public function test_rich_text_is_sanitized_and_rendered_in_the_initial_response(): void
     {
-        $project = Project::factory()->create([
-            'slug' => 'shared-project',
+        $project = Project::factory()->published('shared-project')->create([
             'description' => '<p>Project <strong>context</strong><br>Next line</p><script>alert(1)</script>',
         ]);
         $feature = Feature::factory()->for($project)->create([

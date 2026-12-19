@@ -34,7 +34,7 @@ class ProjectFindPublicTool extends Tool
             return Response::error('Published specification not found.');
         }
 
-        $project = Project::query()->where('slug', $slug)->first();
+        $project = Project::query()->whereRelation('slug', 'name', $slug)->first();
 
         if (!$project || !$request->user()->can('view', $project)) {
             return Response::error('Published specification not found.');

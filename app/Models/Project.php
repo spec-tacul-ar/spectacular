@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Actions\Projects\MarkProjectAsRead;
 use App\Enums\Role;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Staudenmeir\EloquentHasManyDeep\HasManyDeep;
@@ -28,7 +31,6 @@ class Project extends Model
         'description',
         'locale',
         'name',
-        'slug',
     ];
 
     protected function casts(): array
@@ -108,6 +110,11 @@ class Project extends Model
         return $this->hasMany(Participant::class);
     }
 
+    public function slug(): HasOne
+    {
+        return $this->hasOne(Slug::class);
+    }
+
     public function requirements(): HasManyThrough
     {
         return $this->hasManyThrough(Requirement::class, Feature::class);
@@ -134,7 +141,23 @@ class Project extends Model
             : $query->whereNull('archived_at');
     }
 
+    public function scopeIsPublic(Builder $query, bool $is_public = true): Builder
+    {
+        return $is_public
+            ? $query->has('slug')
+            : $query->doesntHave('slug');
+    }
+
     /* Helpers */
+
+    public function resolveRouteBindingQuery(mixed $query, mixed $value, mixed $field = null): Builder|Relation
+    {
+        if ($field === 'slug') {
+            return $query->whereRelation('slug', 'name', $value);
+        }
+
+        return parent::resolveRouteBindingQuery($query, $value, $field);
+    }
 
     public function addParticipant(Account $account, Role $role): static
     {

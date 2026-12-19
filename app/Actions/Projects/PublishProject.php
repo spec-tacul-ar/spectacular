@@ -32,17 +32,16 @@ class PublishProject
                 'required',
                 'string','max:100',
                 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/',
-                Rule::unique('projects', 'slug')
-                    ->ignore($request->route('project')->id),
+                Rule::unique('slugs', 'name')->ignore($request->route('project')->slug?->id),
             ],
         ];
     }
 
     public function handle(Project $project, string $slug): Project
     {
-        $project->update(['slug' => $slug]);
+        $record = $project->slug()->updateOrCreate([], ['name' => $slug]);
 
-        return $project;
+        return $project->setRelation('slug', $record);
     }
 
     public function asController(ActionRequest $request, Project $project): ProjectResource

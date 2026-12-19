@@ -40,7 +40,10 @@ class ProjectGetDetailsTool extends Tool
             return Response::error('This project cannot be found.');
         }
 
-        return Response::structured($project->toObfuscatedArray());
+        return Response::structured([
+            ...$project->toObfuscatedArray(),
+            'slug' => $project->slug?->name,
+        ]);
     }
 
     /**

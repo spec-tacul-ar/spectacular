@@ -36,12 +36,12 @@ class TestSeederTest extends TestCase
 
         $follower_project = Project::query()->where('name', 'Follower Project')->firstOrFail();
 
-        $this->assertSame('follower-project', $follower_project->slug);
+        $this->assertSame('follower-project', $follower_project->slug->name);
         $this->assertTrue($follower_project->followers()->where('email', 'user@example.com')->exists());
 
         $public_project = Project::query()->where('name', 'Public Project')->firstOrFail();
 
-        $this->assertSame('public-project', $public_project->slug);
+        $this->assertSame('public-project', $public_project->slug->name);
         $this->assertFalse($public_project->followers()->where('email', 'user@example.com')->exists());
     }
 }

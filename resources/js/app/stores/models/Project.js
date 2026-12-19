@@ -42,6 +42,10 @@ export default class Project extends Model {
         return Date.parse(this.activity_at) > Date.parse(this.read_at);
     }
 
+    get is_public() {
+        return !!this.slug;
+    }
+
     get my_participant() {
         const account = useAuthStore().account;
 

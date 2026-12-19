@@ -111,7 +111,11 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
     public function projects()
     {
         return $this->belongsToMany(Project::class, 'participants')
-            ->where(fn($query) => $query->where('participants.role', '!=', Role::FOLLOWER)->orWhereNotNull('projects.slug'))
+            ->where(
+                fn($query) => $query
+                ->where('participants.role', '!=', Role::FOLLOWER)
+                ->orWhere->isPublic(),
+            )
             ->withPivot('role')
             ->withTimestamps();
     }
@@ -140,7 +144,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
         }
 
         return Project::query()
-            ->whereNotNull('slug')
+            ->isPublic()
             ->whereRelation($via, $model->getQualifiedKeyName(), $model->id)
             ->exists();
     }

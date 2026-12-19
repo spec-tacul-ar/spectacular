@@ -122,13 +122,15 @@ class TestSeeder extends Seeder
             ->create();
 
         Project::factory()
-            ->state(['name' => 'Follower Project', 'slug' => 'follower-project'])
+            ->published('follower-project')
+            ->state(['name' => 'Follower Project'])
             ->has(Participant::factory()->state(['role' => Role::OWNER])->for($other_account))
             ->has(Participant::factory()->state(['role' => Role::FOLLOWER])->for($account))
             ->create();
 
         Project::factory()
-            ->state(['name' => 'Public Project', 'slug' => 'public-project'])
+            ->published('public-project')
+            ->state(['name' => 'Public Project'])
             ->has(Participant::factory()->state(['role' => Role::OWNER])->for($other_account))
             ->create();
 

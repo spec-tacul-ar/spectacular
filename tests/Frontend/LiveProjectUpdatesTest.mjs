@@ -67,7 +67,11 @@ try {
         seed();
         useAuthStore().account = { id: 'account' };
         const projects = Model.repository('projects');
-        const project = projects.save({ id: 'project', is_public: true });
+        const project = projects.save({ id: 'project', slug: null });
+        assert.equal(project.is_public, false);
+        assert.equal(project.can_follow, false);
+        projects.save({ id: project.id, slug: 'shared-project' });
+        assert.equal(project.is_public, true);
         assert.equal(project.can_follow, true);
         const follow = { id: 'follow', project_id: project.id, account_id: 'account', role: 'follower' };
         projects.save({ id: project.id, participants: [follow] });

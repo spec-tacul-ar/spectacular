@@ -14,6 +14,15 @@ class ProjectScopesTest extends TestCase
     use BuildsApiFixtures;
     use RefreshDatabase;
 
+    public function test_is_public_scope_filters_by_slug_presence_in_both_directions(): void
+    {
+        $published = Project::factory()->published('shared')->create();
+        $private = Project::factory()->create();
+
+        $this->assertTrue(Project::query()->isPublic()->sole()->is($published));
+        $this->assertTrue(Project::query()->isPublic(false)->sole()->is($private));
+    }
+
     public function test_participants_include_collaborators_and_followers_even_while_a_project_is_private(): void
     {
         $project = Project::factory()->create();

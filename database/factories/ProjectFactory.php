@@ -20,4 +20,9 @@ class ProjectFactory extends Factory
             'archived_at' => now(),
         ]);
     }
+
+    public function published(string $slug): static
+    {
+        return $this->has(SlugFactory::new()->state(['name' => $slug]), 'slug');
+    }
 }
