@@ -31,7 +31,7 @@ class RequirementCompletionTest extends TestCase
         $migration = require database_path('migrations/2026_12_14_224006_replace_completed_at_with_is_verified_on_requirements_table.php');
         $migration->down();
         DB::table('requirements')->update(['completed_at' => now()]);
-        $history = $unmet->fresh()->getHistory()->all();
+        $history = $unmet->fresh()->getHistory()->toArray();
 
         (require database_path('migrations/2026_12_09_131957_reopen_requirements_with_unmet_criteria.php'))->up();
         $migration->up();
@@ -40,7 +40,7 @@ class RequirementCompletionTest extends TestCase
         $this->assertTrue($met->fresh()->is_verified);
         $this->assertTrue($without_criteria->fresh()->is_verified);
         $this->assertTrue($deleted_criterion->fresh()->is_verified);
-        $this->assertSame($history, $unmet->fresh()->getHistory()->all());
+        $this->assertSame($history, $unmet->fresh()->getHistory()->toArray());
     }
 
     public function test_creating_a_blocked_requirement_initializes_activity_without_completing_it(): void

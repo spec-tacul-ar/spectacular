@@ -17,7 +17,9 @@ return new class extends Migration {
             $table->tinyInteger('weight')->unsigned()->nullable();
             $table->string('blocked_reason')->nullable();
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
     }
 

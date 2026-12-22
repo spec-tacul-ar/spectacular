@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Unknowns;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Unknown;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class UnknownGetHistoryTool extends Tool
             return Response::error('This unknown cannot be found.');
         }
 
+        $history = $unknown->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $unknown->sqid,
-            'history' => $unknown->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

@@ -33,6 +33,10 @@ class Project extends Model
         'name',
     ];
 
+    protected $hidden = ['revisions'];
+
+    protected array $unversioned = ['archived_at'];
+
     protected function casts(): array
     {
         return [
@@ -45,11 +49,12 @@ class Project extends Model
         static::created(fn($project) => $project->trackActivity());
         static::updated(fn($project) => $project->trackActivity());
 
-        static::deleting(function ($project) {
+        static::forceDeleting(function ($project) {
             $project->participants->each->delete();
             $project->features()->withTrashed()->get()->each->forceDelete();
             $project->invitations->each->delete();
             $project->actors()->withTrashed()->get()->each->forceDelete();
+            $project->revisions()->delete();
         });
     }
 
@@ -118,6 +123,13 @@ class Project extends Model
     public function requirements(): HasManyThrough
     {
         return $this->hasManyThrough(Requirement::class, Feature::class);
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(Revision::class)
+            ->orderBy('timestamp')
+            ->orderBy('id');
     }
 
     public function unknowns(): HasManyDeep

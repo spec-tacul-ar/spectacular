@@ -2,15 +2,21 @@
 
 namespace App\Models\Traits;
 
-use App\Casts\CompressedCollection;
+use App\Models\Project;
+use App\Models\Revision;
 use App\Models\Scopes\WeightedScope;
-use App\Models\Scopes\WithoutHistoryScope;
-use Carbon\CarbonImmutable;
+use Carbon\Carbon;
+use Closure;
 use DateTime;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOneOrManyThrough;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use LogicException;
 
@@ -19,108 +25,123 @@ trait Revisionable
     use HasUuids;
     use SoftDeletes;
 
-    public function uniqueIds()
+    public function uniqueIds(): array
     {
         return ['uuid'];
     }
 
     protected function initializeRevisionable(): void
     {
-        $this->attributes['history'] = null;
-
-        $this->mergeCasts([
-            'history' => CompressedCollection::class,
-        ]);
+        $this->makeHidden('history');
     }
 
-    public static function bootRevisionable()
+    public static function bootRevisionable(): void
     {
-        static::addGlobalScope(app(WithoutHistoryScope::class));
+        static::created(fn($model) => $model->saveRevision(null));
 
         static::updated(function ($model) {
             $data = array_intersect_key($model->getOriginal(), $model->getChanges());
 
-            $model->saveRevision($data);
+            $data = Arr::except($data, ['updated_at', ...($model->unversioned ?? [])]);
+
+            if ($data) {
+                $model->saveRevision($data);
+            }
         });
 
         // Laravel thinks we're calling the method trashed() if we don't use registerModelEvent()
         static::registerModelEvent('trashed', fn($model) => $model->saveRevision(['deleted_at' => null]));
     }
 
+    /* Relations */
+
+    public function history(): MorphMany
+    {
+        return $this->morphMany(Revision::class, 'revisionable')
+            ->orderBy('timestamp')
+            ->orderBy('id');
+    }
+
     /* Scopes */
 
-    public function scopeWithHistory($query)
+    public function scopeWithHistorySince(Builder $query, DateTime $since): void
     {
-        return $query->withoutGlobalScope(WithoutHistoryScope::class);
+        $query->withWhereHas('history', fn($query) => $query->afterTime($since));
     }
 
     /* Helpers */
 
-    public function saveRevision($data)
+    private function saveRevision(?array $data): static
     {
-        $this->loadHistory();
+        $project_id = match (true) {
+            $this instanceof Project => $this->id,
+            isset($this->project_id) => $this->project_id,
+            default => $this->project()->value('projects.id'),
+        };
 
-        $this->history->push([
-            'timestamp' => now()->toISOString(),
-            'account_id' => auth()->user()?->sqid,
-            'is_ai' => request()->isMcp(),
+        $this->history()->create([
+            'account_id' => auth()->user()?->getKey(),
             'data' => $data,
+            'is_ai' => request()->isMcp(),
+            'project_id' => $project_id,
+            'timestamp' => now(),
         ]);
 
-        $this->saveQuietly();
-
-        return $this;
+        return $this->unsetRelation('history')->unsetRelation('revisions');
     }
 
     public function getHistory(?string $since = null): Collection
     {
-        $this->loadHistory();
-
-        if ($since !== null) {
-            $since = CarbonImmutable::parse($since)->utc()->toISOString();
-        }
-
-        return $this->history
-            ->when($since !== null, fn($history) => $history->where('timestamp', '>', $since))
-            ->map(fn($revision) => [
-                'timestamp' => $revision['timestamp'],
-                'account_id' => $revision['account_id'] ?? null,
-                'is_ai' => $revision['is_ai'] ?? false,
-                'data' => (new static())
-                    ->setRawAttributes($revision['data'])
-                    ->setAppends([])
-                    ->toObfuscatedArray(),
-            ])
-            ->values();
+        return $this->history()
+            ->whereNotNull('data')
+            ->when($since !== null, fn($query) => $query->afterTime(Carbon::parse($since)->utc()))
+            ->get();
     }
 
-    public function rollBack(DateTime $timestamp, $with = [])
+    public function rollBackToTime(DateTimeInterface $timestamp, array $with = []): void
     {
-        if ($timestamp < $this->created_at) {
+        $timestamp = Carbon::instance($timestamp)->utc();
+
+        $this->rollBack(fn($query) => $query->afterTime($timestamp), $with);
+    }
+
+    public function rollBackToRevision(int $revision_id, array $with = []): void
+    {
+        $project_id = $this->history()->value('project_id');
+
+        $revision = Revision::where('project_id', $project_id)->findOrFail($revision_id);
+
+        $this->rollBack(fn($query) => $query->afterRevision($revision), $with);
+    }
+
+    private function rollBack(Closure $history, array $with): void
+    {
+        $revisions = ['history' => $history];
+
+        $this->load($revisions);
+
+        if ($this->history->containsStrict('data', null)) {
+            $this->unsetRelation('history');
+
             throw new LogicException('Cannot roll back before model was created.');
         }
 
-        $this->loadHistory();
-
-        $this->history
-            ->where('timestamp', '>', $timestamp->toISOString())
-            ->sortByDesc('timestamp')
-            ->each(fn($revision) => $this->forceFill($revision['data']));
+        self::restoreFromHistory($this);
 
         if (empty($with)) {
             return;
         }
 
-        $rollback = function (Relation $query) use ($timestamp): void {
+        $rollback = function (Relation $query) use ($revisions): void {
             if ($query instanceof HasOneOrManyThrough) {
                 $query->withTrashedParents();
             }
 
-            $query->withHistory()
-                ->withTrashed()
+            $query->withTrashed()
+                ->with($revisions)
                 ->afterQuery(fn($models) => $models
-                    ->where('created_at', '<=', $timestamp->toDateTimeString())
-                    ->each->rollBack($timestamp)
+                    ->reject(fn($model) => $model->history->containsStrict('data', null))
+                    ->each(self::restoreFromHistory(...))
                     ->whereNull('deleted_at')
                     ->when($query->getRelated()::hasGlobalScope(WeightedScope::class), WeightedScope::sort(...)));
         };
@@ -140,13 +161,20 @@ trait Revisionable
         $this->load($relations);
     }
 
+    private static function restoreFromHistory(Model $model): void
+    {
+        $model->history
+            ->reverse()
+            ->each(fn(Revision $revision) => $model->forceFill($revision->data));
+
+        $model->unsetRelation('history');
+    }
+
     /**
      * Returns the fields that have changed since a given timestamp and what their values are now.
      */
-    public function getChangesSince(DateTime $timestamp)
+    public function getChangesSince(DateTime $timestamp): array
     {
-        $this->loadHistory();
-
         if ($this->deleted_at) {
             return [
                 'id' => $this->sqid,
@@ -154,13 +182,14 @@ trait Revisionable
             ];
         }
 
-        if ($this->created_at->isAfter($timestamp)) {
+        $history = $this->historySince($timestamp);
+
+        if ($history->containsStrict('data', null)) {
             return $this->toObfuscatedArray();
         }
 
-        $fields = $this->history
-            ->where('timestamp', '>', $timestamp->toISOString())
-            ->map(fn($item) => array_keys($item['data']))
+        $fields = $history
+            ->map(fn(Revision $revision) => array_keys($revision->data))
             ->flatten()
             ->unique()
             ->toArray();
@@ -168,20 +197,14 @@ trait Revisionable
         return $this->toObfuscatedArray($fields);
     }
 
-    /**
-     * Load the history in instance where the WithoutHistoryScope global scope blocked it.
-     */
-    public function loadHistory(): void
+    private function historySince(DateTime $timestamp): Collection
     {
-        if (! $this->exists || $this->getRawOriginal('history') !== null) {
-            return;
+        if ($this->relationLoaded('history')) {
+            return $this->history->where('timestamp', '>', $timestamp);
         }
 
-        $this->attributes['history'] = $this->newQuery()
-            ->withTrashed()
-            ->withHistory()
-            ->whereKey($this->getKey())
-            ->toBase()
-            ->value('history');
+        return $this->history()
+            ->afterTime(Carbon::instance($timestamp)->utc())
+            ->get();
     }
 }

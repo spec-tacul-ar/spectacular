@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Requirements;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Requirement;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class RequirementGetHistoryTool extends Tool
             return Response::error('This requirement cannot be found.');
         }
 
+        $history = $requirement->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $requirement->sqid,
-            'history' => $requirement->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

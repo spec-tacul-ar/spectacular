@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Projects;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Project;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class ProjectGetHistoryTool extends Tool
             return Response::error('This project cannot be found.');
         }
 
+        $history = $project->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $project->sqid,
-            'history' => $project->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

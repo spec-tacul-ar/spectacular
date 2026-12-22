@@ -2,11 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Account;
 use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Scopes\WithoutHistoryScope;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use LogicException;
@@ -24,11 +24,40 @@ class HistoryTest extends TestCase
         $project->name = 'New Name';
         $project->save();
 
-        $this->assertCount(1, $project->history);
-        $this->assertEquals(['name' => 'Old Name'], $project->history->last()['data']);
+        $this->assertCount(1, $project->getHistory());
+        $this->assertEquals(['name' => 'Old Name'], $project->getHistory()->last()->data);
     }
 
-    public function test_revisions_store_the_authenticated_account_sqid_and_ai_flag(): void
+    public function test_history_ignores_archive_and_update_timestamps(): void
+    {
+        $this->freezeSecond();
+        $project = Project::factory()->create(['name' => 'Original']);
+        $this->travel(1)->second();
+        $project->archive();
+        $this->travel(1)->second();
+        $project->restore();
+        $this->travel(1)->second();
+        $project->touch();
+
+        $this->assertCount(1, $project->history);
+
+        $this->travel(1)->second();
+        $project->name = 'Edited';
+        $project->archive();
+
+        $this->assertSame(['name' => 'Original'], $project->getHistory()->sole()->data);
+    }
+
+    public function test_features_exclude_updated_at_by_default(): void
+    {
+        $feature = Feature::factory()->for(Project::factory())->create(['name' => 'Original']);
+        $this->travel(1)->second();
+        $feature->update(['name' => 'Edited']);
+
+        $this->assertSame(['name' => 'Original'], $feature->getHistory()->sole()->data);
+    }
+
+    public function test_revision_resource_returns_sqids_and_author_metadata(): void
     {
         $account = Account::factory()->create();
         $project = Project::factory()->create(['name' => 'Old Name']);
@@ -37,10 +66,16 @@ class HistoryTest extends TestCase
 
         $project->update(['name' => 'New Name']);
 
-        $revision = $project->history->last();
+        $revision = $project->getHistory()->sole();
 
-        $this->assertSame($account->sqid, $revision['account_id']);
-        $this->assertFalse($revision['is_ai']);
+        $this->assertSame($account->id, $revision->account_id);
+        $this->assertSame([
+            'id' => $revision->sqid,
+            'timestamp' => $revision->timestamp->toISOString(),
+            'account_id' => $account->sqid,
+            'is_ai' => false,
+            'data' => ['name' => 'Old Name'],
+        ], RevisionResource::make($revision)->resolve());
     }
 
     public function test_revisions_without_an_authenticated_user_store_null_account_id(): void
@@ -49,10 +84,10 @@ class HistoryTest extends TestCase
 
         $project->update(['name' => 'New Name']);
 
-        $revision = $project->history->last();
+        $revision = $project->getHistory()->last();
 
-        $this->assertNull($revision['account_id']);
-        $this->assertFalse($revision['is_ai']);
+        $this->assertNull($revision->account_id);
+        $this->assertFalse($revision->is_ai);
     }
 
     public function test_history_serializes_only_historical_attributes_with_model_casts(): void
@@ -60,19 +95,27 @@ class HistoryTest extends TestCase
         $project = Project::factory()->create();
         $feature = Feature::factory()->for($project)->create();
         $requirement = Requirement::factory()->for($feature)->create();
-        $requirement->saveRevision([
-            'feature_id' => $feature->id,
-            'is_draft' => 0,
-            'is_verified' => 1,
-            'blocked_reason' => null,
+
+        $revision = $requirement->history()->create([
+            'data' => [
+                'feature_id' => $feature->id,
+                'is_draft' => 0,
+                'is_verified' => 1,
+                'blocked_reason' => null,
+            ],
+            'is_ai' => false,
+            'project_id' => $project->id,
+            'timestamp' => now(),
         ]);
+
+        $this->expectsDatabaseQueryCount(0);
 
         $this->assertSame([
             'feature_id' => $feature->sqid,
             'is_draft' => false,
             'is_verified' => true,
             'blocked_reason' => null,
-        ], $requirement->getHistory()->last()['data']);
+        ], RevisionResource::make($revision)->resolve()['data']);
     }
 
     public function test_history_compares_checkpoints_as_instants_across_timezones(): void
@@ -86,41 +129,92 @@ class HistoryTest extends TestCase
         foreach (['2026-01-01T10:00:00Z', '2026-01-01T12:00:00+02:00', '2026-01-01T05:00:00-05:00'] as $since) {
             $history = $project->getHistory($since);
             $this->assertCount(1, $history);
-            $this->assertSame('First', $history->first()['data']['name']);
+            $this->assertSame('First', $history->first()->data['name']);
         }
 
         $this->assertCount(2, $project->getHistory('2026-01-01T11:59:59.999999+02:00'));
         $this->assertCount(0, $project->getHistory('2026-01-01T12:01:00+02:00'));
     }
 
-    public function test_history_is_removed_from_queries(): void
+    public function test_creation_is_recorded_without_exposing_revisions_in_item_responses(): void
     {
-        $project = Project::factory()->create(['name' => 'Old Name']);
+        $account = Account::factory()->create();
+        $this->actingAs($account);
+        $project = Project::factory()->create();
 
-        $project->update(['name' => 'New Name']);
+        $revision = $project->revisions->sole();
+        $this->assertTrue($revision->revisionable->is($project));
+        $this->assertSame($project->id, $revision->project_id);
+        $this->assertSame($account->id, $revision->account_id);
+        $this->assertNull($revision->data);
+        $this->assertNull(RevisionResource::make($revision)->resolve()['data']);
+        $this->assertEmpty($project->getHistory());
+        $this->assertArrayNotHasKey('revisions', $project->toArray());
 
-        $this->assertNull(Project::find($project->id)->getRawOriginal('history'));
-
-        $this->assertNotNull(Project::withHistory()->find($project->id)->getRawOriginal('history'));
+        $account->delete();
+        $this->assertNull($revision->fresh()->account_id);
+        $project->forceDelete();
+        $this->assertModelMissing($revision);
     }
 
-    public function test_history_scope_can_be_disabled_globally(): void
+    public function test_project_history_and_rollback_exclude_child_revisions(): void
     {
-        $project = Project::factory()->create(['name' => 'Old Name']);
+        $this->freezeSecond();
+        $project = Project::factory()->create(['name' => 'Project']);
+        $feature = Feature::factory()->for($project)->create(['name' => 'Feature']);
+        $checkpoint = now();
+        $this->travel(1)->second();
+        $feature->update(['name' => 'Edited feature']);
 
-        $project->update(['name' => 'New Name']);
+        $this->assertCount(3, $project->revisions);
+        $this->assertCount(1, $project->history);
+        $this->assertArrayNotHasKey('history', $project->toArray());
+        $this->assertEmpty($project->getHistory());
+        $project->rollBackToTime($checkpoint);
+        $this->assertSame('Project', $project->name);
+    }
 
-        $withoutHistory = app(WithoutHistoryScope::class);
+    public function test_history_and_rollback_distinguish_changes_one_microsecond_apart(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00.123456');
+        $project = Project::factory()->create(['name' => 'Original']);
+        $project->update(['name' => 'Selected']);
+        $checkpoint = now();
+        $this->travelTo($checkpoint->copy()->addMicrosecond());
+        $project->update(['name' => 'Later']);
+        Feature::factory()->for($project)->create();
 
-        $withoutHistory->disable();
+        $revision = $project->getHistory($checkpoint->toISOString())->sole();
+        $this->assertSame('2026-01-01T10:00:00.123457Z', $revision->timestamp->toISOString());
 
-        try {
-            $this->assertNotNull(Project::find($project->id)->getRawOriginal('history'));
-        } finally {
-            $withoutHistory->enable();
-        }
+        $project->rollBackToTime($checkpoint, ['features']);
+        $this->assertSame('Selected', $project->name);
+        $this->assertEmpty($project->features);
+    }
 
-        $this->assertNull(Project::find($project->id)->getRawOriginal('history'));
+    public function test_updates_in_the_same_second_roll_back_in_reverse_id_order(): void
+    {
+        $this->freezeSecond();
+        $project = Project::factory()->create(['name' => 'Original']);
+        $checkpoint = now();
+        $this->travel(1)->second();
+        $project->update(['name' => 'First']);
+        $project->update(['name' => 'Second']);
+
+        $this->assertSame(['Original', 'First'], $project->getHistory()->pluck('data.name')->all());
+        $project->rollBackToTime($checkpoint);
+        $this->assertSame('Original', $project->name);
+    }
+
+    public function test_revision_data_is_stored_as_json(): void
+    {
+        $description = '<p>Crème brûlée 🍮</p>';
+        $project = Project::factory()->create(['description' => $description]);
+        $project->update(['description' => 'Second']);
+
+        $revision = $project->revisions()->whereNotNull('data')->firstOrFail();
+        $this->assertSame($description, $revision->data['description']);
+        $this->assertSame($revision->data, json_decode($revision->getRawOriginal('data'), true, flags: JSON_THROW_ON_ERROR));
     }
 
     public function test_projects_loaded_without_history_preserve_existing_revisions_on_update(): void
@@ -131,11 +225,7 @@ class HistoryTest extends TestCase
 
         Project::find($project->id)->update(['name' => 'Third Name']);
 
-        $project = Project::withHistory()->find($project->id);
-
-        $this->assertCount(2, $project->history);
-        $this->assertEquals(['name' => 'First Name'], $project->history->first()['data']);
-        $this->assertEquals(['name' => 'Second Name'], $project->history->last()['data']);
+        $this->assertSame(['First Name', 'Second Name'], $project->getHistory()->pluck('data.name')->all());
     }
 
     public function test_features_create_revisions_on_delete(): void
@@ -145,7 +235,7 @@ class HistoryTest extends TestCase
 
         $feature->delete();
 
-        $this->assertEquals(['deleted_at' => null], $feature->history->last()['data']);
+        $this->assertEquals(['deleted_at' => null], $feature->getHistory()->last()->data);
     }
 
     public function test_projects_roll_back(): void
@@ -159,7 +249,7 @@ class HistoryTest extends TestCase
         $project->name = 'New Name';
         $project->save();
 
-        $project->rollBack(now()->subSecond());
+        $project->rollBackToTime(now()->subSecond());
 
         $this->assertEquals('Old Name', $project->name);
     }
@@ -174,7 +264,7 @@ class HistoryTest extends TestCase
 
         $this->travelBack();
 
-        $project->rollBack(now()->subSeconds(2));
+        $project->rollBackToTime(now()->subSeconds(2));
     }
 
     public function test_features_can_be_rolled_back(): void
@@ -189,7 +279,7 @@ class HistoryTest extends TestCase
         $feature->name = 'New Name';
         $feature->save();
 
-        $project->rollBack(now()->subSecond(), ['features']);
+        $project->rollBackToTime(now()->subSecond(), ['features']);
 
         $this->assertEquals('Old Name', $project->features->first()->name);
     }
@@ -205,7 +295,7 @@ class HistoryTest extends TestCase
 
         $feature->delete();
 
-        $project->rollBack(now()->subSecond(), ['features']);
+        $project->rollBackToTime(now()->subSecond(), ['features']);
 
         $this->assertFalse($project->features->first()->trashed());
     }
@@ -221,7 +311,7 @@ class HistoryTest extends TestCase
 
         $this->travelBack();
 
-        $project->rollBack(now()->subSecond(), ['features']);
+        $project->rollBackToTime(now()->subSecond(), ['features']);
 
         $this->assertTrue($project->features->isEmpty());
     }
@@ -236,7 +326,7 @@ class HistoryTest extends TestCase
 
         $feature = Feature::factory()->for($project)->create();
 
-        $project->rollBack(now()->subSecond(1), ['features']);
+        $project->rollBackToTime(now()->subSecond(1), ['features']);
 
         $this->assertTrue($project->features->isEmpty());
     }
@@ -252,7 +342,7 @@ class HistoryTest extends TestCase
 
         Requirement::factory()->for($feature)->create();
 
-        $project->rollBack(now()->subSecond(1), ['features.requirements']);
+        $project->rollBackToTime(now()->subSecond(1), ['features.requirements']);
 
         $this->assertTrue($project->features->first()->requirements->isEmpty());
     }
@@ -269,7 +359,7 @@ class HistoryTest extends TestCase
 
         $feature->delete();
 
-        $project->rollBack(now()->subSecond(1), ['requirements']);
+        $project->rollBackToTime(now()->subSecond(1), ['requirements']);
 
         $this->assertTrue($project->requirements->isNotEmpty());
     }
@@ -287,7 +377,7 @@ class HistoryTest extends TestCase
         $requirement->name = 'New Name';
         $requirement->save();
 
-        $project->rollBack(now()->subSecond(), ['features.requirements']);
+        $project->rollBackToTime(now()->subSecond(), ['features.requirements']);
 
         $this->assertEquals('Old Name', $project->features->first()->requirements->first()->name);
     }

@@ -14,7 +14,9 @@ return new class extends Migration {
             $table->text('description')->nullable();
             $table->tinyInteger('weight')->unsigned()->nullable();
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
     }
 

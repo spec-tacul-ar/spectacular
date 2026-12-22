@@ -13,7 +13,9 @@ return new class extends Migration {
             $table->text('description')->nullable();
             $table->integer('next_requirement_reference')->unsigned()->default(1);
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
     }
 

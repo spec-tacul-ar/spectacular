@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Actors;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Actor;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class ActorGetHistoryTool extends Tool
             return Response::error('This actor cannot be found.');
         }
 
+        $history = $actor->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $actor->sqid,
-            'history' => $actor->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

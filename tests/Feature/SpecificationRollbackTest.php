@@ -9,8 +9,10 @@ use App\Models\Feature;
 use App\Models\Project;
 use App\Models\Requirement;
 use App\Models\Unknown;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use LogicException;
 use Tests\TestCase;
 
 class SpecificationRollbackTest extends TestCase
@@ -24,6 +26,45 @@ class SpecificationRollbackTest extends TestCase
         $this->travelTo('2026-01-01 10:00:00');
     }
 
+    public function test_revision_rollback_includes_the_selected_edit_and_excludes_later_changes_in_the_same_second(): void
+    {
+        $project = Project::factory()->create();
+        $feature = Feature::factory()->for($project)->create(['name' => 'Original']);
+        $this->travelTo('2026-01-01 10:00:00.123456');
+        $feature->update(['name' => 'Selected']);
+        $revision = $feature->history()->whereNotNull('data')->sole();
+
+        $feature->update(['name' => 'Later']);
+        Requirement::factory()->for($feature)->create();
+        $feature->delete();
+        Feature::factory()->for($project)->create();
+
+        $project->rollBackToRevision($revision->id, ['features.requirements']);
+
+        $restored = $project->features->sole();
+        $this->assertSame($feature->id, $restored->id);
+        $this->assertSame('Selected', $restored->name);
+        $this->assertEmpty($restored->requirements);
+    }
+
+    public function test_revision_rollback_rejects_a_checkpoint_from_another_project(): void
+    {
+        $project = Project::factory()->create();
+        $other = Project::factory()->create();
+
+        $this->expectException(ModelNotFoundException::class);
+        $project->rollBackToRevision($other->history()->sole()->id);
+    }
+
+    public function test_revision_rollback_rejects_a_checkpoint_before_the_item_was_created_in_the_same_second(): void
+    {
+        $project = Project::factory()->create();
+        $feature = Feature::factory()->for($project)->create();
+
+        $this->expectException(LogicException::class);
+        $feature->rollBackToRevision($project->history()->sole()->id);
+    }
+
     public function test_rollback_matches_live_order_for_empty_zero_and_tied_actor_weights(): void
     {
         $project = Project::factory()->create();
@@ -35,7 +76,7 @@ class SpecificationRollbackTest extends TestCase
         $first->update(['weight' => 1]);
         $empty->update(['weight' => 2]);
 
-        $project->rollBack($at, ['actors']);
+        $project->rollBackToTime($at, ['actors']);
 
         $this->assertSame($original_order, $project->actors->modelKeys());
     }
@@ -48,7 +89,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $second->update(['weight' => 0]);
 
-        $project->rollBack($at, ['features']);
+        $project->rollBackToTime($at, ['features']);
 
         $this->assertSame([$first->id, $second->id], $project->features->modelKeys());
     }
@@ -61,7 +102,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $second->update(['weight' => 0]);
 
-        $feature->rollBack($at, ['requirements']);
+        $feature->rollBackToTime($at, ['requirements']);
 
         $this->assertSame([$first->id, $second->id], $feature->requirements->modelKeys());
     }
@@ -74,7 +115,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $second->update(['weight' => 0]);
 
-        $requirement->rollBack($at, ['criteria']);
+        $requirement->rollBackToTime($at, ['criteria']);
 
         $this->assertSame([$first->id, $second->id], $requirement->criteria->modelKeys());
     }
@@ -88,7 +129,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $requirement->update(['feature_id' => $destination->id]);
 
-        $project->rollBack($at, ['features', 'features.requirements']);
+        $project->rollBackToTime($at, ['features', 'features.requirements']);
 
         $this->assertSame([$requirement->id], $project->features->findOrFail($original->id)->requirements->modelKeys());
         $this->assertTrue($project->features->findOrFail($destination->id)->requirements->isEmpty());
@@ -103,10 +144,31 @@ class SpecificationRollbackTest extends TestCase
         $destination = Feature::factory()->for($project)->create();
         $requirement->update(['feature_id' => $destination->id]);
 
-        $project->rollBack($at, ['features', 'features.requirements']);
+        $project->rollBackToTime($at, ['features', 'features.requirements']);
 
         $this->assertSame([$original->id], $project->features->modelKeys());
         $this->assertSame([$requirement->id], $project->features->sole()->requirements->modelKeys());
+    }
+
+    public function test_revision_rollback_resolves_the_project_through_soft_deleted_parents(): void
+    {
+        $requirement = $this->createRequirement();
+        $project = $requirement->feature->project;
+        $actor = Actor::factory()->for($project)->create();
+        $assignment = $requirement->assignments()->create(['actor_id' => $actor->id]);
+        $criterion = Criterion::factory()->for($requirement)->create();
+        $unknown = Unknown::factory()->for($requirement)->create();
+        $revision_id = $project->revisions()->max('id');
+
+        $requirement->feature->delete();
+
+        foreach ([$requirement, $assignment, $criterion, $unknown] as $item) {
+            $item->refresh();
+            $this->assertTrue($item->trashed());
+            $this->assertNull($item->project()->first());
+            $item->rollBackToRevision($revision_id);
+            $this->assertFalse($item->trashed());
+        }
     }
 
     public function test_nested_rollback_restores_implicit_parents_and_sibling_collections(): void
@@ -119,7 +181,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $feature->delete();
 
-        $project->rollBack($at, ['features.requirements.criteria', 'features.requirements.unknowns']);
+        $project->rollBackToTime($at, ['features.requirements.criteria', 'features.requirements.unknowns']);
 
         $restored = $project->features->sole()->requirements->sole();
         $this->assertSame($requirement->id, $restored->id);
@@ -135,7 +197,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $actor->update(['name' => 'Authors']);
 
-        $requirement->rollBack($at, ['actors']);
+        $requirement->rollBackToTime($at, ['actors']);
 
         $this->assertSame('Editors can publish articles', $requirement->title);
     }
@@ -149,7 +211,7 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $actor->delete();
 
-        $project->rollBack($at, ['actors', 'actors.assignments']);
+        $project->rollBackToTime($at, ['actors', 'actors.assignments']);
 
         $this->assertSame([$actor->id], $project->actors->modelKeys());
         $this->assertSame([$assignment->id], $project->actors->sole()->assignments->modelKeys());
@@ -164,7 +226,7 @@ class SpecificationRollbackTest extends TestCase
         $unknown->delete();
         AppendToRequirement::run($requirement, ['text' => 'Only editors may publish.']);
 
-        $requirement->refresh()->rollBack($at, ['unknowns']);
+        $requirement->refresh()->rollBackToTime($at, ['unknowns']);
 
         $this->assertSame([$unknown->id], $requirement->unknowns->modelKeys());
         $this->assertSame($description, $requirement->description);
@@ -181,7 +243,7 @@ class SpecificationRollbackTest extends TestCase
         $criterion->update(['name' => 'Articles must have a title']);
         $this->assertFalse($requirement->refresh()->is_verified);
 
-        $requirement->rollBack($at, ['criteria']);
+        $requirement->rollBackToTime($at, ['criteria']);
 
         $this->assertTrue($requirement->is_verified);
     }
@@ -194,7 +256,7 @@ class SpecificationRollbackTest extends TestCase
         $project->update(['locale' => 'de']);
         $this->assertSame('Benutzer können publish articles', $requirement->fresh()->title);
 
-        $project->rollBack($at, ['features', 'features.requirements']);
+        $project->rollBackToTime($at, ['features', 'features.requirements']);
 
         $this->assertSame('Users can publish articles', $project->features->sole()->requirements->sole()->title);
     }
@@ -205,7 +267,7 @@ class SpecificationRollbackTest extends TestCase
         $this->travel(1)->minute();
         $feature = Feature::factory()->for($project)->create();
 
-        $project->rollBack($feature->created_at, ['features']);
+        $project->rollBackToTime($feature->created_at, ['features']);
 
         $this->assertSame([$feature->id], $project->features->modelKeys());
     }

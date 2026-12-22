@@ -362,7 +362,7 @@ class SpecificationsToolTest extends TestCase
             ->assertOk()
             ->assertStructuredContent(
                 fn(AssertableJson $json) => $json
-                ->count('requirements', 0)
+                ->missing('requirements')
                 ->count('criteria', 1)
                 ->where('criteria.0.id', $fixture['criterion']->sqid)
                 ->where('criteria.0.name', 'Updated tentative criterion')

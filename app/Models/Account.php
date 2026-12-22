@@ -49,6 +49,7 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
 
             $account->projects()->detach();
             $account->invitations()->delete();
+            $account->revisions()->update(['account_id' => null]);
         });
     }
 
@@ -118,6 +119,11 @@ class Account extends Authenticatable implements MustVerifyEmail, OAuthenticatab
             )
             ->withPivot('role')
             ->withTimestamps();
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(Revision::class);
     }
 
     /* Helpers */

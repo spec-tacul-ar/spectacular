@@ -2,8 +2,8 @@
 
 namespace App\Mcp\Tools\Projects;
 
+use App\Actions\Projects\GetChanges;
 use App\Models\Project;
-use Carbon\Carbon;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -36,32 +36,18 @@ class ProjectGetChangesTool extends Tool
         ]);
 
         $project = (new Project())->resolveRouteBinding($validated['id']);
-        $since = Carbon::parse($validated['since']);
 
         if (!$project || !$request->user()->can('collaborate', $project)) {
             return Response::error('Project not found.');
         }
 
-        if ($since->isAfter($project->activity_at)) {
+        $changes = GetChanges::run($project, $validated['since']);
+
+        if (!$changes) {
             return Response::text('The project has no changes since the provided timestamp.');
         }
 
-        $relations = ['actors', 'assignments', 'criteria', 'features', 'requirements', 'unknowns'];
-
-        $changes = [];
-
-        foreach ($relations as $relation) {
-            $changes[$relation] = $project->{$relation}()
-                ->withTrashed()
-                ->withHistory()
-                ->where($relation . '.updated_at', '>', $since)
-                ->get()
-                ->map(fn($model) => ['id' => $model->sqid, ...$model->getChangesSince($since)])
-                ->filter()
-                ->values();
-        }
-
-        $changes['project'] = ['id' => $project->sqid, ...$project->getChangesSince($since)];
+        $changes['project'] ??= ['id' => $project->sqid];
 
         return Response::structured($changes);
     }

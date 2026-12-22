@@ -204,13 +204,14 @@ class EntityReadToolsTest extends TestCase
                 ->assertStructuredContent(fn(AssertableJson $json) => $json
                     ->where('id', $item->sqid)
                     ->count('history', 1)
+                    ->where('history.0.id', $item->history()->get()->last()->sqid)
                     ->where('history.0.account_id', $fixture['account']->sqid)
                     ->where('history.0.is_ai', false)
                     ->where('history.0.data.' . ($fixture_key === 'assignment' ? 'actor_id' : 'name'), $fixture_key === 'assignment' ? $first_actor->sqid : 'First revision')
                     ->has('history.0.timestamp')
                     ->etc());
             $server->tool($class, ['id' => $item->sqid])->assertOk()
-                ->assertStructuredContent(fn(AssertableJson $json) => $json->count('history', $item->newQuery()->withHistory()->findOrFail($item->id)->history->count())->etc());
+                ->assertStructuredContent(fn(AssertableJson $json) => $json->count('history', $item->history()->whereNotNull('data')->count())->etc());
             $server->tool($class, ['id' => $item->sqid, 'since' => 'invalid-date'])->assertHasErrors(['since']);
             $server->tool($class, ['id' => $item->sqid, 'since' => now()->addMinute()->toISOString()])->assertHasErrors(['since']);
             $server->tool($class, ['id' => $item->sqid, 'since' => now()->toISOString()])->assertOk();

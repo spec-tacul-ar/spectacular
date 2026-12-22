@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Features;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Feature;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class FeatureGetHistoryTool extends Tool
             return Response::error('This feature cannot be found.');
         }
 
+        $history = $feature->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $feature->sqid,
-            'history' => $feature->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

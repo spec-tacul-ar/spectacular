@@ -17,7 +17,9 @@ return new class extends Migration {
             $table->foreignId('actor_id')->constrained();
             $table->foreignId('requirement_id')->constrained();
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
     }
 

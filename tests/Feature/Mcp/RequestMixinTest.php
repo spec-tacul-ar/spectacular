@@ -58,21 +58,19 @@ class RequestMixinTest extends TestCase
         $this->assertSame([true], $observed);
         $this->assertFalse(request()->isMcp());
         $feature = $fixture['feature']->fresh();
-        $feature->loadHistory();
-        $this->assertTrue($feature->history->last()['is_ai']);
+        $this->assertTrue($feature->getHistory()->last()->is_ai);
 
         $feature->update(['name' => 'Ordinary update']);
 
         $this->assertSame([true, false], $observed);
-        $this->assertFalse($feature->history->last()['is_ai']);
+        $this->assertFalse($feature->getHistory()->last()->is_ai);
     }
 
     public function test_failed_mcp_writes_clear_detection_and_roll_back_the_transaction(): void
     {
         $fixture = $this->createProjectFixture();
         $feature = $fixture['feature'];
-        $feature->loadHistory();
-        $previous_history = $feature->history->all();
+        $previous_history = $feature->getHistory()->toArray();
         Feature::updated(function (Feature $feature): void {
             if ($feature->name === 'Fail this write') {
                 $this->assertTrue(request()->isMcp());
@@ -87,12 +85,11 @@ class RequestMixinTest extends TestCase
 
         $this->assertFalse(request()->isMcp());
         $stored_feature = $feature->fresh();
-        $stored_feature->loadHistory();
         $this->assertSame($feature->name, $stored_feature->name);
-        $this->assertSame($previous_history, $stored_feature->history->all());
+        $this->assertSame($previous_history, $stored_feature->getHistory()->toArray());
 
         $stored_feature->update(['name' => 'Ordinary update']);
 
-        $this->assertFalse($stored_feature->history->last()['is_ai']);
+        $this->assertFalse($stored_feature->getHistory()->last()->is_ai);
     }
 }

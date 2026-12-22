@@ -35,20 +35,21 @@ class SpecificationWriteSafetyTest extends TestCase
         $item->update($type === 'assignment'
             ? ['actor_id' => Actor::factory()->for($fixture['project'])->create()->id]
             : ['name' => 'Edited before deletion']);
-        $prior = $item->newQuery()->withHistory()->findOrFail($item->id)->history->all();
+        $prior = $item->getHistory()->toArray();
         $this->assertNotEmpty($prior);
 
         $entity = ucfirst($type);
         $tool = 'App\\Mcp\\Tools\\' . str($entity)->plural() . '\\' . $entity . 'DeleteTool';
         SpecificationsServer::actingAs($fixture['account'])->tool($tool, ['id' => $item->sqid])->assertOk();
 
-        $deleted = $item->newQuery()->withTrashed()->withHistory()->findOrFail($item->id);
+        $deleted = $item->newQuery()->withTrashed()->findOrFail($item->id);
         $this->assertTrue($deleted->trashed());
-        $this->assertSame($prior, $deleted->history->take(count($prior))->all());
-        $this->assertCount(count($prior) + 1, $deleted->history);
-        $this->assertSame(['deleted_at' => null], $deleted->history->last()['data']);
-        $this->assertSame($fixture['account']->sqid, $deleted->history->last()['account_id']);
-        $this->assertTrue($deleted->history->last()['is_ai']);
+        $history = $deleted->getHistory();
+        $this->assertSame($prior, $history->take(count($prior))->toArray());
+        $this->assertCount(count($prior) + 1, $history);
+        $this->assertSame(['deleted_at' => null], $history->last()->data);
+        $this->assertSame($fixture['account']->id, $history->last()->account_id);
+        $this->assertTrue($history->last()->is_ai);
     }
 
     public static function deletionTypes(): array
@@ -65,7 +66,7 @@ class SpecificationWriteSafetyTest extends TestCase
             $item->update($key === 'assignment'
                 ? ['actor_id' => Actor::factory()->for($fixture['project'])->create()->id]
                 : ['name' => 'Edited ' . $key]);
-            $prior[$key] = $item->newQuery()->withHistory()->findOrFail($item->id)->history->all();
+            $prior[$key] = $item->getHistory()->toArray();
         }
 
         SpecificationsServer::actingAs($fixture['account'])
@@ -73,10 +74,10 @@ class SpecificationWriteSafetyTest extends TestCase
 
         foreach ($prior as $key => $history) {
             $item = $fixture[$key];
-            $deleted = $item->newQuery()->withTrashed()->withHistory()->findOrFail($item->id);
+            $deleted = $item->newQuery()->withTrashed()->findOrFail($item->id);
             $this->assertTrue($deleted->trashed());
-            $this->assertSame($history, $deleted->history->take(count($history))->all());
-            $this->assertCount(count($history) + 1, $deleted->history);
+            $this->assertSame($history, $deleted->getHistory()->take(count($history))->toArray());
+            $this->assertCount(count($history) + 1, $deleted->getHistory());
         }
     }
 
@@ -90,12 +91,12 @@ class SpecificationWriteSafetyTest extends TestCase
         SpecificationsServer::actingAs($fixture['account'])
             ->tool(UnknownResolveTool::class, ['id' => $fixture['unknown']->sqid, 'clarification' => '<p>Answer A.</p>'])->assertOk();
 
-        $requirement = Requirement::withHistory()->findOrFail($fixture['requirement']->id);
+        $requirement = Requirement::findOrFail($fixture['requirement']->id);
         $this->assertSame($concurrent_description . '<p>Answer A.</p>', $requirement->description);
-        $this->assertSame($concurrent_description, $requirement->history->last()['data']['description']);
+        $this->assertSame($concurrent_description, $requirement->getHistory()->last()->data['description']);
         $this->assertSoftDeleted($fixture['unknown']);
-        $unknown = Unknown::withTrashed()->withHistory()->findOrFail($fixture['unknown']->id);
-        $this->assertTrue($unknown->history->last()['is_ai']);
+        $unknown = Unknown::withTrashed()->findOrFail($fixture['unknown']->id);
+        $this->assertTrue($unknown->getHistory()->last()->is_ai);
     }
 
     public function test_unknown_resolution_checks_the_latest_description_length(): void
@@ -116,8 +117,7 @@ class SpecificationWriteSafetyTest extends TestCase
     {
         $fixture = $this->createProjectFixture();
         $requirement = $fixture['requirement']->fresh();
-        $requirement->loadHistory();
-        $prior = $requirement->history->all();
+        $prior = $requirement->getHistory()->toArray();
         Unknown::deleting(function (Unknown $unknown) use ($fixture): void {
             if ($unknown->id === $fixture['unknown']->id) {
                 throw ValidationException::withMessages(['id' => 'Deletion failed.']);
@@ -128,9 +128,9 @@ class SpecificationWriteSafetyTest extends TestCase
             ->tool(UnknownResolveTool::class, ['id' => $fixture['unknown']->sqid, 'clarification' => '<p>Answer A.</p>'])
             ->assertHasErrors(['Deletion failed.']);
 
-        $stored = Requirement::withHistory()->findOrFail($requirement->id);
+        $stored = Requirement::findOrFail($requirement->id);
         $this->assertSame($requirement->description, $stored->description);
-        $this->assertSame($prior, $stored->history->all());
+        $this->assertSame($prior, $stored->getHistory()->toArray());
         $this->assertNotSoftDeleted($fixture['unknown']);
     }
 
@@ -189,9 +189,9 @@ class SpecificationWriteSafetyTest extends TestCase
             ])->assertOk();
         }
 
-        $requirement = Requirement::withHistory()->findOrFail($fixture['requirement']->id);
+        $requirement = Requirement::findOrFail($fixture['requirement']->id);
         $this->assertStringContainsString('<p>Replacement.</p>', $requirement->description);
-        $this->assertSame($concurrent_description, $requirement->history->last()['data']['description']);
+        $this->assertSame($concurrent_description, $requirement->getHistory()->last()->data['description']);
     }
 
     public static function requirementEditors(): array

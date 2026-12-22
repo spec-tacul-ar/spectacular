@@ -187,8 +187,8 @@ class SpecificationAuthoringTest extends TestCase
                 ->where('features.0.id', $fixture_feature->sqid)
                 ->has('features.0.deleted_at')
                 ->missing('features.0.name')
-                ->count('requirements', 0)
-                ->count('criteria', 0)
+                ->missing('requirements')
+                ->missing('criteria')
                 ->etc());
         $this->assertSoftDeleted($requirement);
         $this->assertSoftDeleted($criterion);
@@ -249,23 +249,23 @@ class SpecificationAuthoringTest extends TestCase
         $requirement = $fixture['requirement'];
         $original = $requirement->name;
         $requirement->update(['source' => 'Kickoff meeting']);
-        $before = $requirement->history->all();
+        $before = $requirement->getHistory()->toArray();
         SpecificationsServer::actingAs($fixture['account'])->tool(RequirementEditTool::class, [
             'id' => $requirement->sqid,
             'name' => 'take orders', 'description' => '<p><strong>Table number</strong> is required.</p>', 'blocked_reason' => null,
         ])->assertOk();
-        $requirement = Requirement::withHistory()->findOrFail($requirement->id);
+        $requirement = Requirement::findOrFail($requirement->id);
         $this->assertSame('Kickoff meeting', $requirement->source);
         $this->assertSame(1, $requirement->criteria()->count());
         $this->assertSame(1, $requirement->unknowns()->count());
         $this->assertSame(1, $requirement->assignments()->count());
-        $this->assertSame($before, array_slice($requirement->history->all(), 0, count($before)));
-        $revision = $requirement->history->last();
-        $this->assertSame($original, $revision['data']['name']);
-        $this->assertSame($fixture['account']->sqid, $revision['account_id']);
-        $this->assertTrue($revision['is_ai']);
+        $this->assertSame($before, array_slice($requirement->getHistory()->toArray(), 0, count($before)));
+        $revision = $requirement->getHistory()->last();
+        $this->assertSame($original, $revision->data['name']);
+        $this->assertSame($fixture['account']->id, $revision->account_id);
+        $this->assertTrue($revision->is_ai);
         $requirement->update(['name' => 'take orders again']);
-        $this->assertFalse($requirement->history->last()['is_ai']);
+        $this->assertFalse($requirement->getHistory()->last()->is_ai);
     }
 
     public function test_write_tools_reject_read_only_accounts_outsiders_and_archived_projects(): void
@@ -404,11 +404,11 @@ class SpecificationAuthoringTest extends TestCase
         $server->tool(FeatureDeleteTool::class, ['id' => $fixture['feature']->sqid])->assertOk();
         foreach (['feature', 'requirement', 'criterion', 'unknown', 'assignment'] as $key) {
             $this->assertSoftDeleted($fixture[$key]);
-            $item = $fixture[$key]->newQuery()->withTrashed()->withHistory()->findOrFail($fixture[$key]->id);
-            $this->assertTrue($item->history->last()['is_ai']);
+            $item = $fixture[$key]->newQuery()->withTrashed()->findOrFail($fixture[$key]->id);
+            $this->assertTrue($item->getHistory()->last()->is_ai);
         }
         $server->tool(ProjectGetChangesTool::class, ['id' => $fixture['project']->sqid, 'since' => $since])
-            ->assertOk()->assertStructuredContent(fn(AssertableJson $json) => $json->has('features.0.deleted_at')->count('requirements', 0)->count('criteria', 0)->count('unknowns', 0)->etc());
+            ->assertOk()->assertStructuredContent(fn(AssertableJson $json) => $json->has('features.0.deleted_at')->missing('requirements')->missing('criteria')->missing('unknowns')->etc());
         $server->tool(FeatureEditTool::class, ['id' => $fixture['feature']->sqid, 'name' => 'Resurrected'])->assertHasErrors();
     }
 

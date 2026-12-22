@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Assignments;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Assignment;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class AssignmentGetHistoryTool extends Tool
             return Response::error('This assignment cannot be found.');
         }
 
+        $history = $assignment->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $assignment->sqid,
-            'history' => $assignment->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools\Criteria;
 
+use App\Http\Resources\RevisionResource;
 use App\Models\Criterion;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -30,9 +31,11 @@ class CriterionGetHistoryTool extends Tool
             return Response::error('This criterion cannot be found.');
         }
 
+        $history = $criterion->getHistory($validated['since'] ?? null);
+
         return Response::structured([
             'id' => $criterion->sqid,
-            'history' => $criterion->getHistory($validated['since'] ?? null),
+            'history' => RevisionResource::collection($history),
         ]);
     }
 

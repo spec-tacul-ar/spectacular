@@ -67,6 +67,26 @@ class AccountProjectsTest extends TestCase
         ]);
     }
 
+    public function test_deleting_an_account_preserves_revisions_and_only_clears_its_own_attribution(): void
+    {
+        $author = Account::factory()->create();
+        $other = Account::factory()->create();
+        $project = Project::factory()->create(['name' => 'Original']);
+
+        $this->actingAs($author);
+        $project->update(['name' => 'First']);
+        $this->actingAs($other);
+        $project->update(['name' => 'Second']);
+
+        $revision = $author->revisions()->sole();
+        $unrelated = $other->revisions()->sole();
+        $author->delete();
+
+        $this->assertNull($revision->refresh()->account_id);
+        $this->assertSame('Original', $revision->data['name']);
+        $this->assertSame($other->id, $unrelated->refresh()->account_id);
+    }
+
     public function test_projects_browse_endpoint_returns_only_visible_projects_with_aggregate_counts(): void
     {
         $account = Account::factory()->create();
@@ -712,8 +732,9 @@ class AccountProjectsTest extends TestCase
     public function test_migration_purges_only_previously_deleted_projects(): void
     {
         $active = Project::factory()->published('active')->create();
-        $deleted = Project::factory()->published('former')->create();
-        $deleted->delete();
+        // This migration runs before the revisions table exists.
+        $deleted = Project::factory()->published('former')->createQuietly();
+        $deleted->deleteQuietly();
         $this->assertSoftDeleted($deleted);
         $this->assertDatabaseHas('slugs', ['name' => 'former', 'project_id' => $deleted->id]);
 
@@ -754,6 +775,7 @@ class AccountProjectsTest extends TestCase
         $this->postJson('/api/projects/' . $fixture['project']->sqid . '/delete')->assertNoContent();
 
         $this->assertDatabaseMissing('projects', ['id' => $fixture['project']->id]);
+        $this->assertDatabaseMissing('revisions', ['project_id' => $fixture['project']->id]);
         $this->assertDatabaseMissing('features', ['id' => $fixture['feature']->id]);
         $this->assertDatabaseMissing('requirements', ['id' => $fixture['requirement']->id]);
         $this->assertDatabaseMissing('assignments', ['id' => $fixture['assignment']->id]);
@@ -848,9 +870,29 @@ class AccountProjectsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.features.0.id', $fixture['feature']->sqid)
             ->assertJsonPath('data.features.0.name', 'Updated feature')
+            ->assertJsonMissingPath('data.actors')
             ->assertJsonMissingPath('data.project');
 
         $this->travelBack();
+    }
+
+    public function test_project_changes_distinguish_new_and_updated_items_within_a_second(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00.123456');
+        $fixture = $this->createProjectFixture();
+        $since = now()->toISOString();
+        $this->travelTo(now()->addMicrosecond());
+        $fixture['feature']->update(['name' => 'Edited']);
+        $actor = Actor::factory()->for($fixture['project'])->create();
+
+        $this->actingAsAccount($fixture['account']);
+        $this->getJson('/api/projects/' . $fixture['project']->sqid . '/changes?since=' . urlencode($since))
+            ->assertOk()
+            ->assertJsonPath('data.features.0.name', 'Edited')
+            ->assertJsonMissingPath('data.features.0.description')
+            ->assertJsonCount(1, 'data.actors')
+            ->assertJsonPath('data.actors.0.name', $actor->name)
+            ->assertJsonMissingPath('data.project');
     }
 
     public function test_fetching_project_changes_returns_empty_collections_when_project_is_unchanged(): void

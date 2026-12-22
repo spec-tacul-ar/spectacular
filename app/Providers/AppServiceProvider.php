@@ -3,9 +3,13 @@
 namespace App\Providers;
 
 use App\Models\Account;
+use App\Models\Actor;
+use App\Models\Assignment;
+use App\Models\Criterion;
 use App\Models\Feature;
+use App\Models\Project;
 use App\Models\Requirement;
-use App\Models\Scopes\WithoutHistoryScope;
+use App\Models\Unknown;
 use App\Policies\TokenPolicy;
 use Illuminate\Auth\EloquentUserProvider;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,11 +28,6 @@ use Sqids\SqidsInterface;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void
-    {
-        $this->app->singleton(WithoutHistoryScope::class);
-    }
-
     public function boot(): void
     {
         Auth::provider('eloquent', function ($app, array $config) {
@@ -60,7 +59,6 @@ class AppServiceProvider extends ServiceProvider
         Blueprint::macro('revisionable', function (): void {
             $this->softDeletes();
             $this->uuid('uuid')->unique();
-            $this->binary('history')->nullable();
         });
 
         Gate::policy(Token::class, TokenPolicy::class);
@@ -75,8 +73,13 @@ class AppServiceProvider extends ServiceProvider
 
         Relation::enforceMorphMap([
             'account' => Account::class,
+            'actor' => Actor::class,
+            'assignment' => Assignment::class,
+            'criterion' => Criterion::class,
             'feature' => Feature::class,
+            'project' => Project::class,
             'requirement' => Requirement::class,
+            'unknown' => Unknown::class,
         ]);
 
         HttpRequest::macro('isMcp', fn() => app()->bound('mcp.request'));

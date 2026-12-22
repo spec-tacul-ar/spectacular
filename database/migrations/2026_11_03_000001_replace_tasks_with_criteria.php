@@ -55,7 +55,9 @@ return new class extends Migration {
             $table->boolean('is_complete')->default(false);
             $table->tinyInteger('weight')->unsigned()->nullable();
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
 
     }

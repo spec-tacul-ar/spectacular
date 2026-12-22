@@ -12,7 +12,9 @@ return new class extends Migration {
             $table->foreignId('requirement_id')->constrained();
             $table->string('name');
             $table->timestamps();
-            $table->revisionable();
+            $table->softDeletes();
+            $table->uuid('uuid')->unique();
+            $table->binary('history')->nullable();
         });
     }
 

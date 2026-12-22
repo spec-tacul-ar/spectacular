@@ -34,11 +34,11 @@ class GetChanges
 
     public function handle(Project $project, string $since): array
     {
-        $since = Carbon::parse($since);
+        $since = Carbon::parse($since)->utc();
 
         $changes = [];
 
-        if (!$project->activity_at || !$project->activity_at->isAfter($since)) {
+        if ($project->revisions()->afterTime($since)->doesntExist()) {
             return $changes;
         }
 
@@ -47,17 +47,23 @@ class GetChanges
         foreach ($relations as $relation) {
             $changes[$relation] = $project->{$relation}()
                 ->withTrashed()
-                ->withHistory()
-                ->where($relation . '.updated_at', '>', $since)
+                ->withHistorySince($since)
                 ->get()
-                ->map(fn($model) => ['id' => $model->sqid, ...$model->getChangesSince($since)])
-                ->filter()
+                ->map(fn($model) => [
+                    'id' => $model->sqid,
+                    ...$model->getChangesSince($since),
+                ])
                 ->values()
                 ->all();
         }
 
-        if ($project->updated_at->isAfter($since)) {
-            $changes['project'] = ['id' => $project->sqid, ...$project->getChangesSince($since)];
+        $project_changes = $project->getChangesSince($since);
+
+        if ($project_changes) {
+            $changes['project'] = [
+                'id' => $project->sqid,
+                ...$project_changes,
+            ];
         }
 
         return array_filter($changes);
@@ -65,6 +71,8 @@ class GetChanges
 
     public function asController(ActionRequest $request, Project $project): JsonResource
     {
-        return new JsonResource($this->handle($project, $request->validated('since')));
+        $changes = $this->handle($project, $request->validated('since'));
+
+        return new JsonResource($changes);
     }
 }
