@@ -47,6 +47,19 @@ class SpecificationRollbackTest extends TestCase
         $this->assertEmpty($restored->requirements);
     }
 
+    public function test_revision_rollback_uses_a_feature_checkpoint_when_the_project_has_no_history(): void
+    {
+        $project = Project::factory()->create();
+        $project->history()->delete();
+        $feature = Feature::factory()->for($project)->create(['name' => 'Original']);
+        $checkpoint = $feature->history()->sole();
+        $feature->update(['name' => 'Edited']);
+
+        $project->rollBackToRevision($checkpoint->id, ['features']);
+
+        $this->assertSame('Original', $project->features->sole()->name);
+    }
+
     public function test_revision_rollback_rejects_a_checkpoint_from_another_project(): void
     {
         $project = Project::factory()->create();
@@ -150,6 +163,19 @@ class SpecificationRollbackTest extends TestCase
         $this->assertSame([$requirement->id], $project->features->sole()->requirements->modelKeys());
     }
 
+    public function test_revision_rollback_resolves_a_soft_deleted_project(): void
+    {
+        $requirement = $this->createRequirement();
+        $checkpoint = $requirement->history()->sole();
+        $requirement->update(['name' => 'edit articles']);
+        $requirement->feature->project->delete();
+        $requirement = $requirement->fresh();
+
+        $requirement->rollBackToRevision($checkpoint->id);
+
+        $this->assertSame('publish articles', $requirement->name);
+    }
+
     public function test_revision_rollback_resolves_the_project_through_soft_deleted_parents(): void
     {
         $requirement = $this->createRequirement();
@@ -165,7 +191,7 @@ class SpecificationRollbackTest extends TestCase
         foreach ([$requirement, $assignment, $criterion, $unknown] as $item) {
             $item->refresh();
             $this->assertTrue($item->trashed());
-            $this->assertNull($item->project()->first());
+            $this->assertTrue($item->project->is($project));
             $item->rollBackToRevision($revision_id);
             $this->assertFalse($item->trashed());
         }

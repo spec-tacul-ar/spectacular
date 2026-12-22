@@ -26,6 +26,20 @@ class DeepProjectRelationTest extends TestCase
         }
     }
 
+    public function test_resolving_a_deleted_project_does_not_grant_access_to_its_requirements(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $owner = $fixture['account'];
+        $this->assertTrue($owner->can('update', $fixture['requirement']));
+
+        $fixture['project']->delete();
+        $requirement = $fixture['requirement']->fresh();
+
+        $this->assertTrue($requirement->project->is($fixture['project']));
+        $this->assertFalse($owner->can('view', $requirement));
+        $this->assertFalse($owner->can('update', $requirement));
+    }
+
     public function test_saved_events_broadcast_indirect_project_items_to_their_project_channel(): void
     {
         $fixture = $this->createProjectFixture();

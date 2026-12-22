@@ -48,6 +48,8 @@ class Criterion extends Model
 
     public function project(): BelongsToThrough
     {
-        return $this->belongsToThrough(Project::class, [Feature::class, Requirement::class]);
+        return $this->belongsToThrough(Project::class, [Feature::class, Requirement::class])
+            ->withTrashed()
+            ->withTrashed('features.deleted_at', 'requirements.deleted_at');
     }
 }

@@ -71,19 +71,22 @@ trait Revisionable
 
     /* Helpers */
 
-    private function saveRevision(?array $data): static
+    private function projectId(): int
     {
-        $project_id = match (true) {
+        return match (true) {
             $this instanceof Project => $this->id,
             isset($this->project_id) => $this->project_id,
-            default => $this->project()->value('projects.id'),
+            default => $this->project->id,
         };
+    }
 
+    private function saveRevision(?array $data): static
+    {
         $this->history()->create([
             'account_id' => auth()->user()?->getKey(),
             'data' => $data,
             'is_ai' => request()->isMcp(),
-            'project_id' => $project_id,
+            'project_id' => $this->projectId(),
             'timestamp' => now(),
         ]);
 
@@ -107,9 +110,7 @@ trait Revisionable
 
     public function rollBackToRevision(int $revision_id, array $with = []): void
     {
-        $project_id = $this->history()->value('project_id');
-
-        $revision = Revision::where('project_id', $project_id)->findOrFail($revision_id);
+        $revision = Revision::where('project_id', $this->projectId())->findOrFail($revision_id);
 
         $this->rollBack(fn($query) => $query->afterRevision($revision), $with);
     }

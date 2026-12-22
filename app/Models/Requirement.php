@@ -148,7 +148,9 @@ class Requirement extends Model
 
     public function project(): BelongsToThrough
     {
-        return $this->belongsToThrough(Project::class, Feature::class);
+        return $this->belongsToThrough(Project::class, Feature::class)
+            ->withTrashed()
+            ->withTrashed('features.deleted_at');
     }
 
     public function unknowns(): HasMany
