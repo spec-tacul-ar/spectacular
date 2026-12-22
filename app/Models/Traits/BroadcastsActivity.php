@@ -10,7 +10,9 @@ trait BroadcastsActivity
     public static function bootBroadcastsActivity()
     {
         static::saved(function ($model) {
-            broadcast(new ProjectItemSaved($model))->toOthers();
+            if ($model->isDirty()) {
+                broadcast(new ProjectItemSaved($model))->toOthers();
+            }
         });
 
         static::deleted(function ($model) {

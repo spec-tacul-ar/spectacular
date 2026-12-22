@@ -15,14 +15,15 @@ trait TracksActivity
 
     public function trackActivity()
     {
-        self::withoutTimestamps(function () {
-            $this->forceFill([
-                'activity_at' => now(),
-            ])->saveQuietly();
-        });
+        $this->activity_at = now();
 
-        if (!$this->trashed() && $this->wasChanged('activity_at')) {
-            broadcast(new ProjectItemSaved($this))->toOthers();
+        // A quiet save also clears the dirty attributes of an enclosing save.
+        if ($this->isDirty('activity_at')) {
+            self::withoutTimestamps(fn() => $this->saveQuietly());
+
+            if (!$this->trashed()) {
+                broadcast(new ProjectItemSaved($this))->toOthers();
+            }
         }
 
         $this->handleActivity();
