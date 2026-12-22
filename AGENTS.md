@@ -204,8 +204,8 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 
 # Laravel Pint Code Formatter
 
-- If you have modified any PHP files, you must run `vendor/bin/pint --dirty --format agent` before finalizing changes to ensure your code matches the project's expected style.
-- Do not run `vendor/bin/pint --test --format agent`, simply run `vendor/bin/pint --format agent` to fix any formatting issues.
+- Before finishing, run Pint only on PHP files you created or edited for the current task. Pass each file path explicitly, as in `vendor/bin/pint --format agent app/Models/Project.php tests/Feature/HistoryTest.php`.
+- Skip Pint if you changed no PHP files. Do not use `--dirty`, `--test`, directory paths, or a command without file paths.
 
 === phpunit/core rules ===
 
