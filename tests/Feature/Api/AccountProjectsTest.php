@@ -507,6 +507,47 @@ class AccountProjectsTest extends TestCase
         $this->assertSame(3, $requirement->fresh()->weight);
     }
 
+    public function test_organise_rejects_foreign_items_without_changing_the_project(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $foreign = $this->createProjectFixture();
+        $fixture['projectActor']->update(['weight' => 5]);
+        $this->actingAsAccount($fixture['account']);
+
+        $invalid = [
+            'actors.0.id' => ['actors' => [['id' => $foreign['projectActor']->sqid, 'weight' => 1]]],
+            'features.0.id' => ['features' => [['id' => $foreign['feature']->sqid, 'weight' => 1]]],
+            'requirements.0.id' => ['requirements' => [['id' => $foreign['requirement']->sqid, 'feature_id' => $fixture['feature']->sqid, 'weight' => 1]]],
+            'requirements.0.feature_id' => ['requirements' => [['id' => $fixture['requirement']->sqid, 'feature_id' => $foreign['feature']->sqid, 'weight' => 1]]],
+        ];
+
+        foreach ($invalid as $field => $items) {
+            $items['actors'][] = ['id' => $fixture['projectActor']->sqid, 'weight' => 2];
+
+            $this->postJson('/api/projects/' . $fixture['project']->sqid . '/organise', $items)
+                ->assertUnprocessable()
+                ->assertOnlyJsonValidationErrors([$field]);
+
+            $this->assertSame(5, $fixture['projectActor']->fresh()->weight);
+            $this->assertSame($fixture['feature']->id, $fixture['requirement']->fresh()->feature_id);
+            $this->assertSame($foreign['feature']->id, $foreign['requirement']->fresh()->feature_id);
+        }
+    }
+
+    public function test_organise_rejects_unexpected_item_fields(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $actor = $fixture['projectActor'];
+        $original_name = $actor->name;
+        $this->actingAsAccount($fixture['account']);
+
+        $this->postJson('/api/projects/' . $fixture['project']->sqid . '/organise', [
+            'actors' => [['id' => $actor->sqid, 'weight' => 1, 'name' => 'Unexpected change']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('actors.0');
+
+        $this->assertSame($original_name, $actor->fresh()->name);
+    }
+
     public function test_reorder_endpoints_allow_editors_and_forbid_viewers(): void
     {
         $project = Project::factory()->create();
