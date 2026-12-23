@@ -338,6 +338,7 @@ class AccountProjectsTest extends TestCase
 
         $url = '/api/projects/' . $project->sqid;
         $seen = $this->getJson($url . '?hydrate=1')->assertOk()->json('data.activity_at');
+        $requirement_updated_at = $fixture['requirement']->updated_at->toJSON();
 
         $this->travel(1)->minute();
         $this->actingAsAccount($editor);
@@ -360,6 +361,8 @@ class AccountProjectsTest extends TestCase
         $this->postJson($url . '/read', ['activity_at' => $seen])->assertNoContent();
         $this->getJson($url . '?hydrate=1')->assertOk()
             ->assertJsonPath('data.activity_at', $latest)
+            ->assertJsonMissingPath('data.features.0.requirements.0.activity_at')
+            ->assertJsonPath('data.features.0.requirements.0.updated_at', $requirement_updated_at)
             ->assertJsonPath('data.read_at', $latest);
         $this->assertSame($latest, $other->fresh()->read_at->toJSON());
     }
@@ -448,7 +451,7 @@ class AccountProjectsTest extends TestCase
 
         $this->travelTo('2026-08-18 10:01:00');
         $requirement->markVerified();
-        $activity = $requirement->fresh()->activity_at;
+        $activity = $requirement->fresh()->updated_at;
 
         $this->travelTo('2026-08-18 10:02:00');
         $this->postJson('/api/projects/' . $project->sqid . '/organise', [
@@ -456,10 +459,10 @@ class AccountProjectsTest extends TestCase
         ])->assertOk();
 
         $this->assertTrue($requirement->fresh()->is_verified);
-        $this->assertTrue($requirement->fresh()->activity_at->equalTo($activity));
+        $this->assertTrue($requirement->fresh()->updated_at->equalTo($activity));
     }
 
-    public function test_organise_move_tracks_activity_on_both_features(): void
+    public function test_organise_move_updates_project_activity(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
         $project = Project::factory()->create();
@@ -476,8 +479,8 @@ class AccountProjectsTest extends TestCase
 
         $this->assertSame($features[1]->id, $requirement->fresh()->feature_id);
         $this->assertSame(3, $requirement->fresh()->weight);
-        $this->assertTrue($features[0]->fresh()->activity_at->equalTo(now()));
-        $this->assertTrue($features[1]->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($project->activity_at->equalTo(now()));
+        $this->assertTrue($requirement->fresh()->updated_at->equalTo(now()));
     }
 
     public function test_organise_project_moves_and_orders_items_in_one_request(): void
@@ -578,7 +581,7 @@ class AccountProjectsTest extends TestCase
         $this->assertSame(7, $untouched->fresh()->weight);
     }
 
-    public function test_edit_and_bulk_move_track_activity_on_both_features(): void
+    public function test_edit_and_bulk_move_update_project_activity(): void
     {
         $this->travelTo('2026-08-18 10:00:00');
         $project = Project::factory()->create();
@@ -593,15 +596,15 @@ class AccountProjectsTest extends TestCase
             'feature_id' => $features[1]->sqid,
         ])->assertOk();
         $this->assertNull($requirement->fresh()->weight);
-        $this->assertTrue($features[0]->fresh()->activity_at->equalTo(now()));
-        $this->assertTrue($features[1]->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($project->activity_at->equalTo(now()));
+        $this->assertTrue($requirement->fresh()->updated_at->equalTo(now()));
 
         $this->travelTo('2026-08-18 10:02:00');
         $this->postJson('/api/projects/' . $project->sqid . '/requirements/move', [
             'requirements' => [['id' => $requirement->sqid, 'feature_id' => $features[0]->sqid]],
         ])->assertOk();
-        $this->assertTrue($features[0]->fresh()->activity_at->equalTo(now()));
-        $this->assertTrue($features[1]->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($project->activity_at->equalTo(now()));
+        $this->assertTrue($requirement->fresh()->updated_at->equalTo(now()));
     }
 
     public function test_move_requirements_applies_only_scoped_moves(): void
@@ -920,6 +923,22 @@ class AccountProjectsTest extends TestCase
 
         $this->getJson('/api/projects/' . $fixture['project']->sqid . '/changes?since=' . urlencode(now()->toISOString()))
             ->assertNotFound();
+    }
+
+    public function test_project_changes_reject_checkpoints_without_retained_history(): void
+    {
+        $this->freezeSecond();
+        $fixture = $this->createProjectFixture();
+        $this->actingAsAccount($fixture['account']);
+        $project = $fixture['project'];
+        $project->revisions()->delete();
+        $url = '/api/projects/' . $project->sqid . '/changes?since=' . urlencode(now()->toISOString());
+
+        $this->getJson($url)->assertUnprocessable()->assertJsonValidationErrors('since');
+
+        $this->travel(1)->second();
+        $fixture['criterion']->update(['name' => 'First retained change']);
+        $this->getJson($url)->assertUnprocessable()->assertJsonValidationErrors('since');
     }
 
     public function test_fetching_project_changes_rejects_a_future_since_timestamp(): void

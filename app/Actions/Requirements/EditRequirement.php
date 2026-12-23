@@ -92,16 +92,10 @@ class EditRequirement
                 ]);
             }
 
-            $requirement->loadMissing('feature');
-
             $requirement->fill($validated);
 
-            if ($requirement->isDirty('feature_id')) {
-                if (!array_key_exists('weight', $validated)) {
-                    $requirement->weight = null;
-                }
-                $requirement->feature->trackActivity();
-                $requirement->unsetRelation('feature');
+            if ($requirement->isDirty('feature_id') && !array_key_exists('weight', $validated)) {
+                $requirement->weight = null;
             }
 
             $requirement->save();

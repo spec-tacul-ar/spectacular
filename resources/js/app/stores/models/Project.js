@@ -39,6 +39,10 @@ export default class Project extends Model {
     }
 
     get has_new_changes() {
+        if (!this.activity_at || !this.read_at) {
+            return false;
+        }
+
         return Date.parse(this.activity_at) > Date.parse(this.read_at);
     }
 
@@ -58,6 +62,14 @@ export default class Project extends Model {
 
     get my_role_name() {
         return this.my_participant?.role_name ?? null;
+    }
+
+    get needs_refresh() {
+        return !this.is_hydrated
+            || !this.can_collaborate
+            || !this.activity_at
+            || !this.read_at
+            || this.has_new_changes;
     }
 
     get can_collaborate() {

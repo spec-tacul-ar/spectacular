@@ -41,7 +41,10 @@ class RequirementGetTool extends Tool
             return Response::error('This requirement cannot be found.');
         }
 
-        return Response::structured([...$requirement->toObfuscatedArray(), 'state' => $requirement->state->value]);
+        return Response::structured([
+            ...$requirement->toObfuscatedArray(),
+            'state' => $requirement->state->value,
+        ]);
     }
 
     /**

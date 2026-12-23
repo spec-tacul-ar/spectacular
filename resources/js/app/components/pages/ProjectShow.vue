@@ -163,11 +163,11 @@ export default {
         async markAsRead() {
             const project = this.project;
 
-            if (!project.my_role || (project.read_at && !project.has_new_changes)) {
+            if (!project.my_role || !project.activity_at || (project.read_at && !project.has_new_changes)) {
                 return;
             }
 
-            const activity_at = project.activity_at ?? project.updated_at;
+            const activity_at = project.activity_at;
 
             await this.api.post('projects/' + project.id + '/read', { activity_at });
 
@@ -259,9 +259,8 @@ export default {
         const api = inject('api');
         const store = Project.repository();
         const project = store.find(props.project_id);
-        const is_hydrated = project?.is_hydrated;
 
-        if (!is_hydrated || !project.can_collaborate || project.has_new_changes) {
+        if (!project || project.needs_refresh) {
             const result = await api.get('projects/' + props.project_id, {query: {'hydrate': true}});
             
             if (project) {

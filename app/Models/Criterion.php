@@ -34,9 +34,15 @@ class Criterion extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::created(fn($criterion) => $criterion->requirement->trackActivity());
-        static::updated(fn($criterion) => $criterion->requirement->trackActivity());
-        static::deleted(fn($criterion) => $criterion->requirement->trackActivity());
+        $invalidate = function (Criterion $criterion): void {
+            $criterion->load('requirement')->requirement
+                ?->setRelation('project', $criterion->project)
+                ->invalidateVerification();
+        };
+
+        static::created($invalidate);
+        static::updated($invalidate);
+        static::deleted($invalidate);
     }
 
     /* Relations */

@@ -29,9 +29,15 @@ class Assignment extends Model
 
     protected static function booted(): void
     {
-        static::created(fn($assignment) => $assignment->requirement->trackActivity());
-        static::updated(fn($assignment) => $assignment->requirement->trackActivity());
-        static::deleted(fn($assignment) => $assignment->requirement->trackActivity());
+        $invalidate = function (Assignment $assignment): void {
+            $assignment->load('requirement')->requirement
+                ?->setRelation('project', $assignment->project)
+                ->invalidateVerification();
+        };
+
+        static::created($invalidate);
+        static::updated($invalidate);
+        static::deleted($invalidate);
     }
 
     public function actor(): BelongsTo

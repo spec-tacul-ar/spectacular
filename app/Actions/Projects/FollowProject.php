@@ -33,7 +33,7 @@ class FollowProject
         if (!$participant) {
             $participant = $project->participants()->make(['role' => Role::FOLLOWER]);
             $participant->account()->associate($account);
-            $participant->read_at = $project->activity_at ?? $project->updated_at;
+            $participant->read_at = $project->activity_at;
             $participant->save();
         }
 

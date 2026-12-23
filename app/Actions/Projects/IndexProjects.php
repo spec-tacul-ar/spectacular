@@ -22,6 +22,7 @@ class IndexProjects
     public function handle(Account $account): LengthAwarePaginator
     {
         return $account->projects()
+            ->withMax('revisions as activity_at', 'timestamp')
             ->withCount([
                 'collaborators',
                 'criteria',

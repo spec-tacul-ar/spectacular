@@ -28,10 +28,37 @@ class HistoryTest extends TestCase
         $this->assertEquals(['name' => 'Old Name'], $project->getHistory()->last()->data);
     }
 
+    public function test_project_activity_is_null_after_purging_history_until_the_next_revision(): void
+    {
+        $this->freezeSecond();
+        $project = Project::factory()->create();
+        $this->travel(1)->minute();
+        $project->update(['name' => 'Edited']);
+        $project->revisions()->delete();
+
+        $this->assertNull($project->activity_at);
+
+        $this->travel(1)->minute();
+        Feature::factory()->for($project)->create();
+
+        $this->assertTrue($project->activity_at->equalTo(now()));
+    }
+
+    public function test_preloaded_null_activity_does_not_trigger_an_extra_query(): void
+    {
+        $project = Project::factory()->create();
+        $project->revisions()->delete();
+        $project = Project::withMax('revisions as activity_at', 'timestamp')->findOrFail($project->id);
+
+        $this->expectsDatabaseQueryCount(0);
+        $this->assertNull($project->activity_at);
+    }
+
     public function test_history_ignores_archive_and_update_timestamps(): void
     {
         $this->freezeSecond();
         $project = Project::factory()->create(['name' => 'Original']);
+        $activity = $project->activity_at;
         $this->travel(1)->second();
         $project->archive();
         $this->travel(1)->second();
@@ -40,6 +67,7 @@ class HistoryTest extends TestCase
         $project->touch();
 
         $this->assertCount(1, $project->history);
+        $this->assertTrue($project->activity_at->equalTo($activity));
 
         $this->travel(1)->second();
         $project->name = 'Edited';
@@ -252,6 +280,37 @@ class HistoryTest extends TestCase
         $project->rollBackToTime(now()->subSecond());
 
         $this->assertEquals('Old Name', $project->name);
+    }
+
+    public function test_rollback_stops_at_the_first_retained_project_revision(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00.123455');
+        Project::factory()->create();
+        $project = Project::factory()->create(['name' => 'Original']);
+        $feature = Feature::factory()->for($project)->create();
+        $project->revisions()->delete();
+        $before = now();
+
+        $this->travelTo($before->copy()->addMicrosecond());
+        $feature->update(['name' => 'First retained change']);
+        $checkpoint = now();
+        $this->travel(1)->second();
+        $project->update(['name' => 'Later']);
+
+        $project->rollBackToTime($checkpoint);
+        $this->assertSame('Original', $project->name);
+
+        $this->expectException(LogicException::class);
+        $feature->rollBackToTime($before);
+    }
+
+    public function test_rollback_fails_when_all_project_revisions_have_been_purged(): void
+    {
+        $project = Project::factory()->create();
+        $project->revisions()->delete();
+
+        $this->expectException(LogicException::class);
+        $project->rollBackToTime(now());
     }
 
     public function test_projects_cannot_roll_back_before_they_were_made(): void

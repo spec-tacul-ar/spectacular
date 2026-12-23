@@ -8,6 +8,7 @@ use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -35,6 +36,12 @@ class GetChanges
     public function handle(Project $project, string $since): array
     {
         $since = Carbon::parse($since)->utc();
+
+        if (!$project->hasProjectHistoryAt($since)) {
+            throw ValidationException::withMessages([
+                'since' => 'Project history is unavailable for this checkpoint. Fetch the full specification again.',
+            ]);
+        }
 
         $changes = [];
 

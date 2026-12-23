@@ -33,7 +33,8 @@ class NestedResourcesTest extends TestCase
         $this->getJson('/api/requirements/' . $requirement->sqid)
             ->assertOk()
             ->assertJsonPath('data.id', $requirement->sqid)
-            ->assertJsonPath('data.activity_at', $requirement->activity_at->toJSON())
+            ->assertJsonMissingPath('data.activity_at')
+            ->assertJsonPath('data.updated_at', $requirement->updated_at->toJSON())
             ->assertJsonPath('data.is_verified', false);
 
         $this->actingAsAccount(Account::factory()->create());
@@ -330,13 +331,13 @@ class NestedResourcesTest extends TestCase
         ]);
     }
 
-    public function test_editing_criteria_returns_refreshed_activity_for_completed_requirement(): void
+    public function test_editing_criteria_updates_timestamp_when_revoking_verification(): void
     {
         $this->travelTo(now()->startOfSecond());
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $requirement = $fixture['requirement'];
         $requirement->markVerified();
-        $previous_activity = $requirement->fresh()->activity_at;
+        $previous_updated_at = $requirement->fresh()->updated_at;
         $this->travelTo(now()->addMinute());
         $this->actingAsAccount($fixture['account']);
 
@@ -353,7 +354,7 @@ class NestedResourcesTest extends TestCase
             ],
         ])->assertOk()->assertJsonCount(2, 'data.criteria')->assertJsonPath('data.is_verified', false);
 
-        $this->assertTrue(\Illuminate\Support\Carbon::parse($response->json('data.activity_at'))->greaterThan($previous_activity));
+        $this->assertTrue(\Illuminate\Support\Carbon::parse($response->json('data.updated_at'))->greaterThan($previous_updated_at));
         $this->assertFalse($requirement->fresh()->is_verified);
         $this->travelBack();
     }
@@ -463,13 +464,13 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/criteria/' . $criterionA->sqid . '/toggle')->assertOk();
         $this->postJson('/api/criteria/' . $criterionB->sqid . '/toggle')->assertOk();
 
-        $activityAt = $requirement->fresh()->activity_at->toJSON();
+        $this->travel(1)->minute();
 
         $completeResponse = $this->postJson('/api/requirements/' . $requirement->sqid . '/verify', [
-            'activity_at' => now()->addYear()->toISOString(),
+            'updated_at' => now()->addYear()->toISOString(),
         ])
             ->assertOk()
-            ->assertJsonPath('data.activity_at', $activityAt);
+            ->assertJsonPath('data.updated_at', now()->startOfSecond()->toJSON());
 
         $this->assertTrue($completeResponse->json('data.is_verified'));
 
@@ -480,7 +481,7 @@ class NestedResourcesTest extends TestCase
         $this->postJson('/api/requirements/' . $requirement->sqid . '/unverify')
             ->assertOk()
             ->assertJsonPath('data.is_verified', false)
-            ->assertJsonPath('data.activity_at', $activityAt);
+            ->assertJsonPath('data.updated_at', now()->startOfSecond()->toJSON());
 
         $this->assertDatabaseHas('requirements', ['id' => $requirement->id, 'is_verified' => false]);
 

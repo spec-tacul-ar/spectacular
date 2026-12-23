@@ -312,7 +312,7 @@ class SpecificationAuthoringTest extends TestCase
         $fixture = $this->createProjectFixture(Role::EDITOR);
         $this->travelTo('2026-08-18 10:01:00');
         $fixture['requirement']->fresh()->markVerified();
-        $activity = $fixture['requirement']->fresh()->activity_at;
+        $activity = $fixture['requirement']->fresh()->updated_at;
 
         $this->travelTo('2026-08-18 10:02:00');
         SpecificationsServer::actingAs($fixture['account'])->tool(RequirementEditTool::class, [
@@ -321,7 +321,7 @@ class SpecificationAuthoringTest extends TestCase
         ])->assertOk();
 
         $this->assertTrue($fixture['requirement']->fresh()->is_verified);
-        $this->assertTrue($fixture['requirement']->fresh()->activity_at->equalTo($activity));
+        $this->assertTrue($fixture['requirement']->fresh()->updated_at->equalTo($activity));
     }
 
     public function test_editor_can_write_and_draft_editing_is_allowed_but_completed_drafts_are_rejected(): void
@@ -434,16 +434,42 @@ class SpecificationAuthoringTest extends TestCase
         $server->tool(RequirementEditTool::class, ['id' => $fixture['requirement']->sqid, 'feature_id' => $feature->sqid])->assertOk();
         $requirement = $fixture['requirement']->fresh();
         $this->assertSame($feature->id, $requirement->feature_id);
-        $this->assertTrue($fixture['feature']->fresh()->activity_at->equalTo(now()));
-        $this->assertTrue($feature->fresh()->activity_at->equalTo(now()));
+        $this->assertTrue($fixture['project']->activity_at->equalTo(now()));
+        $this->assertTrue($requirement->updated_at->equalTo(now()));
         $this->assertSame($fixture['requirement']->reference, $requirement->reference);
         $this->assertSame(1, $requirement->criteria()->count());
         $other = $this->createProjectFixture(account: $fixture['account']);
         $server->tool(RequirementEditTool::class, ['id' => $requirement->sqid, 'feature_id' => $other['feature']->sqid])->assertHasErrors(['must belong']);
         $destination = Requirement::factory()->for($feature)->create();
+        $before_moves = now();
         foreach (['criterion', 'unknown'] as $type) {
+            $this->travel(1)->minute();
             $server->tool($this->toolClass('Move', $type), ['id' => $fixture[$type]->sqid, $this->parentField($type) => $destination->sqid])->assertOk();
+            $this->assertTrue($requirement->fresh()->updated_at->equalTo($before_moves));
+            $this->assertTrue($destination->fresh()->updated_at->equalTo($before_moves));
+            $this->assertTrue($fixture['project']->activity_at->equalTo(now()));
             $this->assertSame($destination->id, $fixture[$type]->fresh()->requirement_id);
+        }
+    }
+
+    public function test_moving_a_criterion_or_unknown_invalidates_both_requirements(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $server = SpecificationsServer::actingAs($fixture['account']);
+        $source = $fixture['requirement'];
+        $destination = Requirement::factory()->for($fixture['feature'])->create();
+
+        foreach (['criterion', 'unknown'] as $type) {
+            $source->refresh()->markVerified();
+            $destination->refresh()->markVerified();
+
+            $server->tool($this->toolClass('Move', $type), [
+                'id' => $fixture[$type]->sqid,
+                'requirement_id' => $destination->sqid,
+            ])->assertOk();
+
+            $this->assertFalse($source->fresh()->is_verified);
+            $this->assertFalse($destination->fresh()->is_verified);
         }
     }
 

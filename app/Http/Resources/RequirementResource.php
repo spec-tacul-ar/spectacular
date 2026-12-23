@@ -21,7 +21,6 @@ class RequirementResource extends JsonResource
             'weight' => $this->weight,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
-            'activity_at' => $this->activity_at,
             'is_verified' => $this->is_verified,
 
             'assignments' => AssignmentResource::collection($this->whenLoaded('assignments')),

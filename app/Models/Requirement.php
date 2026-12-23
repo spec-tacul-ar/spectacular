@@ -22,9 +22,6 @@ class Requirement extends Model
     use Traits\BroadcastsActivity;
     use Traits\HasSqid;
     use Traits\Revisionable;
-    use Traits\TracksActivity {
-        trackActivity as private recordActivity;
-    }
     use HasBelongsToThrough;
 
     protected $appends = ['title'];
@@ -79,11 +76,8 @@ class Requirement extends Model
         static::updating(function (Requirement $requirement): void {
             if (!$requirement->isDirty('is_verified')) {
                 $requirement->is_verified = false;
-                $requirement->activity_at = now();
             }
         });
-
-        static::updated(fn(Requirement $requirement) => $requirement->handleActivity());
 
         static::deleting(function ($requirement) {
             $requirement->assignments->each->delete();
@@ -91,37 +85,11 @@ class Requirement extends Model
             $requirement->unknowns->each->delete();
         });
 
-        static::deleted(function ($requirement) {
-            if (! $requirement->isForceDeleting()) {
-                $requirement->recordActivity();
-            }
-        });
-
         static::forceDeleting(function ($requirement) {
             $requirement->assignments()->withTrashed()->forceDelete();
             $requirement->criteria()->withTrashed()->forceDelete();
             $requirement->unknowns()->withTrashed()->forceDelete();
         });
-    }
-
-    public function trackActivity(): void
-    {
-        // A child may have loaded its parent before it was verified.
-        $requirement = $this->newQuery()->findOrFail($this->getKey());
-
-        if (!$requirement->is_verified) {
-            $requirement->recordActivity();
-
-            return;
-        }
-
-        $requirement->activity_at = now();
-        $requirement->markUnverified();
-    }
-
-    protected function handleActivity()
-    {
-        $this->feature->trackActivity();
     }
 
     /* Relations */
@@ -133,7 +101,7 @@ class Requirement extends Model
 
     public function assignments(): HasMany
     {
-        return $this->hasMany(Assignment::class);
+        return $this->hasMany(Assignment::class)->chaperone();
     }
 
     public function criteria(): HasMany
@@ -228,6 +196,13 @@ class Requirement extends Model
     }
 
     /* Helpers */
+
+    public function invalidateVerification(): void
+    {
+        if ($this->is_verified) {
+            $this->markUnverified();
+        }
+    }
 
     public function markVerified(): void
     {

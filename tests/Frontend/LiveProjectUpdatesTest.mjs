@@ -98,10 +98,32 @@ try {
         assert.equal(project.has_new_changes, false);
         projects.save({ id: 'project', read_at: first });
         assert.equal(project.has_new_changes, false);
+        projects.save({ id: 'project', activity_at: null });
+        assert.equal(project.has_new_changes, false);
         projects.save({ id: 'project', activity_at: latest });
         assert.equal(project.has_new_changes, true);
         projects.save({ id: 'project', read_at: latest });
         assert.equal(project.has_new_changes, false);
+    });
+
+    await test('only collaborators with a hydrated, up-to-date project can reuse the cached data', () => {
+        seed();
+        useAuthStore().account = { id: 'account' };
+        const projects = Model.repository('projects');
+        const timestamp = '2026-12-14T10:00:00.000000Z';
+        const viewer = { id: 'viewer', project_id: 'project', account_id: 'account', role: 'viewer' };
+        const project = projects.save({ id: 'project', activity_at: timestamp, read_at: timestamp, participants: [viewer] });
+        assert.equal(project.needs_refresh, true);
+        projects.save({ id: project.id, is_hydrated: true });
+        assert.equal(project.needs_refresh, false);
+
+        for (const change of [{ activity_at: null }, { read_at: null }, { activity_at: '2026-12-14T10:01:00.000000Z' }]) {
+            projects.save({ id: project.id, activity_at: timestamp, read_at: timestamp, ...change });
+            assert.equal(project.needs_refresh, true);
+        }
+
+        projects.save({ id: project.id, activity_at: timestamp, participants: [{ ...viewer, role: 'follower' }] });
+        assert.equal(project.needs_refresh, true);
     });
 
     await test('saved events insert new items, update existing items and move between parents', () => {

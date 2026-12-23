@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Actions\Projects\MarkProjectAsRead;
 use App\Enums\Role;
+use App\Events\ProjectItemSaved;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Staudenmeir\EloquentHasManyDeep\HasManyDeep;
@@ -25,7 +27,6 @@ class Project extends Model
     use Traits\BroadcastsActivity;
     use Traits\HasSqid;
     use Traits\Revisionable;
-    use Traits\TracksActivity;
 
     protected $fillable = [
         'description',
@@ -46,9 +47,6 @@ class Project extends Model
 
     protected static function booted(): void
     {
-        static::created(fn($project) => $project->trackActivity());
-        static::updated(fn($project) => $project->trackActivity());
-
         static::forceDeleting(function ($project) {
             $project->participants->each->delete();
             $project->features()->withTrashed()->get()->each->forceDelete();
@@ -56,15 +54,6 @@ class Project extends Model
             $project->actors()->withTrashed()->get()->each->forceDelete();
             $project->revisions()->delete();
         });
-    }
-
-    protected function handleActivity(): void
-    {
-        $account = auth()->user();
-
-        if ($account && !$this->trashed()) {
-            MarkProjectAsRead::run($account, $this, $this->activity_at);
-        }
     }
 
     /* Relations */
@@ -161,6 +150,28 @@ class Project extends Model
     }
 
     /* Helpers */
+
+    public function handleRevision(Revision $revision): void
+    {
+        $activity_at = $revision->timestamp->startOfSecond();
+
+        if ($account = auth()->user()) {
+            MarkProjectAsRead::run($account, $this, $activity_at);
+        }
+
+        // Project saves already broadcast.
+        if ($revision->revisionable_type !== $this->getMorphClass()) {
+            // For child changes, only broadcast when the read marker advances.
+            $activity_advanced = $this->revisions()
+                ->where('id', '<', $revision->id)
+                ->where('timestamp', '>=', $activity_at)
+                ->doesntExist();
+
+            if ($activity_advanced) {
+                broadcast(new ProjectItemSaved($this))->toOthers();
+            }
+        }
+    }
 
     public function resolveRouteBindingQuery(mixed $query, mixed $value, mixed $field = null): Builder|Relation
     {
@@ -296,6 +307,18 @@ class Project extends Model
     }
 
     /* Attributes */
+
+    protected function activityAt(): Attribute
+    {
+        return Attribute::get(function ($value, array $attributes) {
+            $timestamp = array_key_exists('activity_at', $attributes)
+                ? $value
+                : $this->revisions()->max('timestamp');
+
+            // Participant read markers have second precision.
+            return $timestamp ? Carbon::parse($timestamp)->startOfSecond() : null;
+        })->withoutObjectCaching();
+    }
 
     protected function url(): Attribute
     {

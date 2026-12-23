@@ -60,12 +60,15 @@ class UnknownMoveTool extends Tool
         if ($unknown->project->id !== $requirement->project->id) {
             throw ValidationException::withMessages(['requirement_id' => 'Items can only be moved within the same specification.']);
         }
-        $old_requirement = $unknown->requirement;
-        if (!$old_requirement->is($requirement)) {
-            DB::transaction(function () use ($unknown, $requirement, $old_requirement) {
+        $old_requirement_id = $unknown->requirement_id;
+        if ($old_requirement_id !== $requirement->id) {
+            DB::transaction(function () use ($unknown, $requirement, $old_requirement_id) {
                 $unknown->requirement()->associate($requirement);
                 $unknown->save();
-                $old_requirement->trackActivity();
+
+                Requirement::find($old_requirement_id)
+                    ?->setRelation('project', $unknown->project)
+                    ->invalidateVerification();
             });
         }
         return Response::structured(['success' => true]);

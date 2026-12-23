@@ -42,6 +42,7 @@ class ProjectGetDetailsTool extends Tool
 
         return Response::structured([
             ...$project->toObfuscatedArray(),
+            'activity_at' => $project->activity_at,
             'slug' => $project->slug?->name,
         ]);
     }

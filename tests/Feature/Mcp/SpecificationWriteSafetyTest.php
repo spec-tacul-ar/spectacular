@@ -250,9 +250,6 @@ class SpecificationWriteSafetyTest extends TestCase
                 }
                 $this->assertArrayHasKey($type . 's:' . $fixture[$type]->sqid, $deleted);
                 $this->assertSame(now()->toISOString(), $fixture['project']->fresh()->activity_at->toISOString());
-                if ($type === 'requirement') {
-                    $this->assertSame(now()->toISOString(), $fixture['feature']->fresh()->activity_at->toISOString());
-                }
                 $streams[] = ['initial' => $initial, 'messages' => $messages];
                 Broadcast::swap($broadcaster);
             }

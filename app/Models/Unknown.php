@@ -31,9 +31,15 @@ class Unknown extends Model
 
     protected static function booted(): void
     {
-        static::created(fn($unknown) => $unknown->requirement->trackActivity());
-        static::updated(fn($unknown) => $unknown->requirement->trackActivity());
-        static::deleted(fn($unknown) => $unknown->requirement->trackActivity());
+        $invalidate = function (Unknown $unknown): void {
+            $unknown->load('requirement')->requirement
+                ?->setRelation('project', $unknown->project)
+                ->invalidateVerification();
+        };
+
+        static::created($invalidate);
+        static::updated($invalidate);
+        static::deleted($invalidate);
     }
 
     /* Relations */

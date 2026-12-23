@@ -256,7 +256,7 @@ class SpecificationsToolTest extends TestCase
         $this->travelBack();
     }
 
-    public function test_fetch_changes_accepts_an_older_checkpoint(): void
+    public function test_fetch_changes_rejects_a_checkpoint_before_available_history(): void
     {
         $fixture = $this->createProjectFixture();
 
@@ -265,7 +265,7 @@ class SpecificationsToolTest extends TestCase
                 'id' => $fixture['project']->sqid,
                 'since' => now()->subMinute()->toISOString(),
             ])
-            ->assertOk();
+            ->assertHasErrors(['Fetch the full specification again.']);
     }
 
     public function test_fetch_changes_rejects_a_future_timestamp(): void
@@ -429,7 +429,8 @@ class SpecificationsToolTest extends TestCase
                 ->where('features.0.description', '<p>Updated feature description.</p>')
                 ->where('features.0.requirements.0.id', $fixture['requirement']->sqid)
                 ->where('features.0.requirements.0.name', $fixture['requirement']->name)
-                ->has('features.0.requirements.0.activity_at')
+                ->missing('features.0.requirements.0.activity_at')
+                ->where('features.0.requirements.0.updated_at', $fixture['requirement']->fresh()->updated_at->toJSON())
                 ->where('features.0.requirements.0.is_verified', false)
                 ->where('features.0.requirements.0.is_draft', false)
                 ->where('features.0.requirements.0.state', 'open')
@@ -484,7 +485,8 @@ class SpecificationsToolTest extends TestCase
                     ->where('id', $fixture['requirement']->sqid)
                     ->where('is_verified', true)
                     ->where('state', 'verified')
-                    ->has('activity_at')
+                    ->missing('activity_at')
+                    ->where('updated_at', $fixture['requirement']->fresh()->updated_at->toJSON())
                     ->etc(),
             );
 

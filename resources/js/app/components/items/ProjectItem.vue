@@ -52,7 +52,7 @@
                 <p v-if="project.archived_at" class="text-sm text-gray-500 whitespace-nowrap dark:text-gray-400">Archived {{ archived_at }}</p>
             </div>
 
-            <p v-if="!project.archived_at" class="text-sm text-gray-500 mt-2 dark:text-gray-400">Updated {{ updated_at }} ago</p>
+            <p v-if="!project.archived_at && project.activity_at" class="text-sm text-gray-500 mt-2 dark:text-gray-400">Updated {{ updated_at }} ago</p>
         </div>
     </div>
 </template>
@@ -72,7 +72,7 @@ export default {
             return format(Date.parse(this.project.archived_at), 'PP');
         },
         updated_at() {
-            return formatDistance(this.project.activity_at ?? this.project.updated_at, new Date());
+            return formatDistance(this.project.activity_at, new Date());
         },
     },
     props: [

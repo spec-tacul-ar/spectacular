@@ -29,7 +29,7 @@ class ProjectImportCompletionTest extends TestCase
 
         $requirement = $project->requirements()->firstOrFail();
 
-        $this->assertSame('2026-08-18T10:00:00.000000Z', $requirement->activity_at->toJSON());
+        $this->assertSame('2026-08-18T10:00:00.000000Z', $requirement->updated_at->toJSON());
         $this->assertFalse($requirement->is_verified);
 
         $this->travelBack();

@@ -66,7 +66,7 @@ class ProjectGetTool extends Tool
                     'title' => $requirement->title,
                     'description' => $requirement->description,
                     'blocked_reason' => $requirement->blocked_reason,
-                    'activity_at' => $requirement->activity_at,
+                    'updated_at' => $requirement->updated_at,
                     'is_verified' => $requirement->is_verified,
                     'is_draft' => $requirement->is_draft,
                     'state' => $requirement->state->value,

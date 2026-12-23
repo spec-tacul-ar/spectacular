@@ -17,6 +17,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[Name('project-get-changes')]
 #[Description(
     'Returns changes to a specification after a generated_at checkpoint. Use it to refresh previously fetched context. '
+    . 'If the checkpoint predates available history, fetch the full specification with project-get. '
     . 'Existing entities contain only fields changed since that time, new entities are returned in full, and deleted entities contain deleted_at. '
     . 'When a parent is deleted, discard its cached descendants even if they have no individual deletion records in the delta. Feature deletion removes its requirements and their assignments, criteria and unknowns; requirement deletion removes those child items; actor deletion removes its assignments. '
     . 'Changes to draft requirements and their child items are included, but remain non-actionable. Treat the result as a delta, not a complete specification. '

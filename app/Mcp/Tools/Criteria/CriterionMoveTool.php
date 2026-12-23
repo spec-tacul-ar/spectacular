@@ -61,13 +61,16 @@ class CriterionMoveTool extends Tool
         if ($criterion->project->id !== $requirement->project->id) {
             throw ValidationException::withMessages(['requirement_id' => 'Items can only be moved within the same specification.']);
         }
-        $old_requirement = $criterion->requirement;
-        if (!$old_requirement->is($requirement)) {
-            DB::transaction(function () use ($criterion, $requirement, $old_requirement) {
+        $old_requirement_id = $criterion->requirement_id;
+        if ($old_requirement_id !== $requirement->id) {
+            DB::transaction(function () use ($criterion, $requirement, $old_requirement_id) {
                 $criterion->requirement()->associate($requirement);
                 $criterion->weight = min(250, ($requirement->criteria()->max('weight') ?? -1) + 1);
                 $criterion->save();
-                $old_requirement->trackActivity();
+
+                Requirement::find($old_requirement_id)
+                    ?->setRelation('project', $criterion->project)
+                    ->invalidateVerification();
             });
         }
         return Response::structured(['success' => true]);

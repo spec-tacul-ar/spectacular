@@ -82,13 +82,17 @@ trait Revisionable
 
     private function saveRevision(?array $data): static
     {
-        $this->history()->create([
+        $revision = $this->history()->create([
             'account_id' => auth()->user()?->getKey(),
             'data' => $data,
             'is_ai' => request()->isMcp(),
             'project_id' => $this->projectId(),
             'timestamp' => now(),
         ]);
+
+        $project = $this instanceof Project ? $this : $this->project;
+
+        $project->handleRevision($revision);
 
         return $this->unsetRelation('history')->unsetRelation('revisions');
     }
@@ -101,9 +105,20 @@ trait Revisionable
             ->get();
     }
 
+    public function hasProjectHistoryAt(DateTime $timestamp): bool
+    {
+        $first = Revision::where('project_id', $this->projectId())->oldest('timestamp')->value('timestamp');
+
+        return $first !== null && $first->lessThanOrEqualTo($timestamp);
+    }
+
     public function rollBackToTime(DateTimeInterface $timestamp, array $with = []): void
     {
         $timestamp = Carbon::instance($timestamp)->utc();
+
+        if (!$this->hasProjectHistoryAt($timestamp)) {
+            throw new LogicException('Cannot roll back beyond the available project history.');
+        }
 
         $this->rollBack(fn($query) => $query->afterTime($timestamp), $with);
     }

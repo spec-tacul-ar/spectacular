@@ -15,7 +15,6 @@ class Feature extends Model
     use Traits\BroadcastsActivity;
     use Traits\HasSqid;
     use Traits\Revisionable;
-    use Traits\TracksActivity;
 
     protected $casts = [
         'is_percentage' => 'boolean',
@@ -33,14 +32,6 @@ class Feature extends Model
     {
         static::addGlobalScope(new WeightedScope());
 
-        static::created(fn($feature) => $feature->trackActivity());
-        static::updated(fn($feature) => $feature->trackActivity());
-        static::deleted(function ($feature) {
-            if (! $feature->isForceDeleting()) {
-                $feature->trackActivity();
-            }
-        });
-
         static::deleting(function ($feature) {
             $feature->requirements->each->delete();
         });
@@ -48,11 +39,6 @@ class Feature extends Model
         static::forceDeleting(function ($feature) {
             $feature->requirements()->withTrashed()->get()->each->forceDelete();
         });
-    }
-
-    protected function handleActivity()
-    {
-        $this->project->trackActivity();
     }
 
     /* Relations */
