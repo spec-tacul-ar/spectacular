@@ -13,6 +13,7 @@ use App\Mcp\Tools\Assignments\AssignmentDeleteTool;
 use App\Mcp\Tools\Features\FeatureDeleteTool;
 use App\Mcp\Tools\Features\FeatureEditTool;
 use App\Mcp\Tools\Projects\ProjectGetChangesTool;
+use App\Mcp\Tools\Projects\ProjectGetTool;
 use App\Mcp\Tools\Projects\ProjectCreateTool;
 use App\Mcp\Tools\Requirements\RequirementCreateTool;
 use App\Mcp\Tools\Requirements\RequirementEditTool;
@@ -421,6 +422,32 @@ class SpecificationAuthoringTest extends TestCase
         $server->tool(AssignmentDeleteTool::class, ['id' => $fixture['assignment']->sqid])->assertOk();
         $server->tool(AssignmentCreateTool::class, ['requirement_id' => $fixture['requirement']->sqid, 'actor_id' => $fixture['projectActor']->sqid])->assertOk();
         $this->assertSame(2, $fixture['requirement']->assignments()->withTrashed()->count());
+    }
+
+    public function test_project_titles_follow_the_active_assignment_after_detaching_and_reattaching_an_actor(): void
+    {
+        $fixture = $this->createProjectFixture();
+        $fixture['projectActor']->update(['name' => 'Editors']);
+        $fixture['requirement']->update(['name' => 'publish articles']);
+        $server = SpecificationsServer::actingAs($fixture['account']);
+        $input = ['id' => $fixture['project']->sqid];
+
+        $server->tool(AssignmentDeleteTool::class, ['id' => $fixture['assignment']->sqid])->assertOk();
+        $server->tool(ProjectGetTool::class, $input)->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->count('features.0.requirements.0.assignments', 0)
+                ->where('features.0.requirements.0.title', 'Users can publish articles')
+                ->etc());
+
+        $server->tool(AssignmentCreateTool::class, [
+            'requirement_id' => $fixture['requirement']->sqid,
+            'actor_id' => $fixture['projectActor']->sqid,
+        ])->assertOk();
+        $server->tool(ProjectGetTool::class, $input)->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->count('features.0.requirements.0.assignments', 1)
+                ->where('features.0.requirements.0.title', 'Editors can publish articles')
+                ->etc());
     }
 
     public function test_moves_preserve_identity_and_children_and_reject_other_specifications(): void

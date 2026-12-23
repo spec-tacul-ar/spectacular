@@ -223,9 +223,68 @@ class SpecificationRollbackTest extends TestCase
         $at = $this->checkpoint();
         $actor->update(['name' => 'Authors']);
 
-        $requirement->rollBackToTime($at, ['actors']);
+        $requirement->rollBackToTime($at, ['assignments.actor']);
 
         $this->assertSame('Editors can publish articles', $requirement->title);
+    }
+
+    public function test_rollback_uses_the_assignments_and_actor_names_at_the_checkpoint(): void
+    {
+        $requirement = $this->createRequirement();
+        $project = $requirement->feature->project;
+        $editors = Actor::factory()->for($project)->create(['name' => 'Editors']);
+        $authors = Actor::factory()->for($project)->create(['name' => 'Authors']);
+        $assignment = $requirement->assignments()->create(['actor_id' => $editors->id]);
+        $at = $this->checkpoint();
+
+        $assignment->delete();
+        $editors->update(['name' => 'Reviewers']);
+        $requirement->assignments()->create(['actor_id' => $authors->id]);
+
+        $requirement->rollBackToTime($at, ['assignments.actor']);
+
+        $this->assertSame([$assignment->id], $requirement->assignments->modelKeys());
+        $this->assertSame($editors->id, $requirement->assignments->sole()->actor->id);
+        $this->assertSame('Editors can publish articles', $requirement->title);
+        $this->assertSame('Authors can publish articles', $requirement->fresh()->title);
+    }
+
+    public function test_project_rollback_excludes_a_reassignment_after_the_selected_revision(): void
+    {
+        $requirement = $this->createRequirement();
+        $project = $requirement->feature->project;
+        $actor = Actor::factory()->for($project)->create(['name' => 'Editors']);
+        $assignment = $requirement->assignments()->create(['actor_id' => $actor->id]);
+        $assignment->delete();
+        $checkpoint = $assignment->history()->get()->last();
+        $requirement->assignments()->create(['actor_id' => $actor->id]);
+
+        $project->rollBackToRevision($checkpoint->id, ['actors', 'features.requirements.assignments.actor']);
+
+        $this->assertSame([$actor->id], $project->actors->modelKeys());
+        $this->assertSame('Users can publish articles', $project->features->sole()->requirements->sole()->title);
+    }
+
+    public function test_project_rollback_restores_shared_actors_in_their_original_order(): void
+    {
+        $first = $this->createRequirement();
+        $second = Requirement::factory()->for($first->feature)->create(['name' => 'review articles']);
+        $project = $first->feature->project;
+        $editors = Actor::factory()->for($project)->create(['name' => 'Editors', 'weight' => 2]);
+        $authors = Actor::factory()->for($project)->create(['name' => 'Authors', 'weight' => 1]);
+        $first->assignments()->create(['actor_id' => $editors->id]);
+        $first->assignments()->create(['actor_id' => $authors->id]);
+        $second->assignments()->create(['actor_id' => $authors->id]);
+        $at = $this->checkpoint();
+
+        $editors->update(['weight' => 0]);
+        $authors->delete();
+
+        $project->rollBackToTime($at, ['features.requirements.assignments.actor']);
+
+        $requirements = $project->features->sole()->requirements;
+        $this->assertSame('Authors and Editors can publish articles', $requirements->find($first->id)->title);
+        $this->assertSame('Authors can review articles', $requirements->find($second->id)->title);
     }
 
     public function test_rollback_restores_a_deleted_actor_and_its_assignment(): void

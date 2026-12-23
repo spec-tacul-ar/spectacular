@@ -11,7 +11,7 @@ class SpecificationController extends Controller
     {
         abort_unless($project->slug !== null, 404);
 
-        $project->load(['actors', 'features.requirements.actors', 'features.requirements.criteria', 'features.requirements.unknowns']);
+        $project->load(['actors', 'features.requirements.assignments.actor', 'features.requirements.criteria', 'features.requirements.unknowns']);
 
         return response()->view('specifications.show', compact('project'));
     }

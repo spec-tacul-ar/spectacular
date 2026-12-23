@@ -43,7 +43,7 @@ class ProjectGetTool extends Tool
             'actors',
             'features',
             'features.requirements',
-            'features.requirements.assignments',
+            'features.requirements.assignments.actor',
             'features.requirements.criteria',
             'features.requirements.unknowns',
         ]);

@@ -7,10 +7,10 @@ use App\Enums\RequirementState;
 use App\Models\Scopes\WeightedScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 use Znck\Eloquent\Relations\BelongsToThrough;
@@ -94,11 +94,6 @@ class Requirement extends Model
 
     /* Relations */
 
-    public function actors(): BelongsToMany
-    {
-        return $this->belongsToMany(Actor::class, Assignment::class);
-    }
-
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class)->chaperone();
@@ -173,7 +168,12 @@ class Requirement extends Model
         return new Attribute(function () {
             $locale = $this->feature->project->locale;
 
-            $actors = $this->actors->isNotEmpty() ? $this->actors->pluck('name') : collect([__('Users', locale: $locale)]);
+            $assigned = new Collection($this->assignments->pluck('actor')->filter());
+            $actors = WeightedScope::sort($assigned)->pluck('name');
+
+            if ($actors->isEmpty()) {
+                $actors->push(__('Users', locale: $locale));
+            }
 
             // We will try and use PHP 8.5's IntlListFormatter when available.
             // This has better support for languages that change the conjunction based on vowel sounds.

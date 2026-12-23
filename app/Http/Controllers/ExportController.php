@@ -13,7 +13,6 @@ class ExportController
             'actors',
             'features',
             'features.requirements',
-            'features.requirements.actors',
             'features.requirements.assignments.actor',
             'features.requirements.criteria',
             'features.requirements.unknowns',
