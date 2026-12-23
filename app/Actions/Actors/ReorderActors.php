@@ -49,7 +49,7 @@ class ReorderActors
                 }
             }
 
-            return $project->actors->map(fn ($actor) => [
+            return $project->actors->map(fn($actor) => [
                 'id' => $actor->sqid,
                 'weight' => $actor->weight,
             ])->toArray();

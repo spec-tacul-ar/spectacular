@@ -43,13 +43,13 @@ class ReorderFeatures
 
             foreach ($project->features as $feature) {
                 $feature->fill(['weight' => $weights[$feature->id] ?? null]);
-                
+
                 if ($feature->isDirty()) {
                     $feature->save();
                 }
             }
 
-            return $project->features->map(fn ($feature) => [
+            return $project->features->map(fn($feature) => [
                 'id' => $feature->sqid,
                 'weight' => $feature->weight,
             ])->toArray();
@@ -59,5 +59,4 @@ class ReorderFeatures
     {
         return new JsonResource($this->handle($project, $request->validated()));
     }
-
 }

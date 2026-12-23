@@ -46,7 +46,8 @@ class Revision extends Model
         $query
             ->where('timestamp', '>', $timestamp)
             // When revisions share a timestamp, the higher ID comes later.
-            ->orWhere(fn(Builder $query) => $query
+            ->orWhere(
+                fn(Builder $query) => $query
                 ->where('timestamp', $timestamp)
                 ->where('id', '>', $revision->id),
             );

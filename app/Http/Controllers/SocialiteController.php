@@ -60,18 +60,45 @@ class SocialiteController extends Controller
                 return response()->view('auth.error', ['message' => 'Could not create your account. ' . $exception->getMessage()], 422);
             }
 
+            if (!$this->hasVerifiedProviderEmail($provider, $social->getRaw(), $email)) {
+                return response()->view('auth.error', [
+                    'message' => 'Your provider could not verify your email address. Please register using your email address instead.',
+                ], 403);
+            }
+
             $account = new Account($validated);
             $account->socialite_provider = $provider;
             $account->socialite_provider_id = $social->id;
             $account->save();
         }
 
-        if (! $account->hasVerifiedEmail()) {
+        if (!$account->hasVerifiedEmail()
+            && $account->email === $social->getEmail()
+            && $this->hasVerifiedProviderEmail($provider, $social->getRaw(), $account->email)
+        ) {
             $account->markEmailAsVerified();
         }
 
         Auth::login($account);
 
         return redirect('/app');
+    }
+
+    private function hasVerifiedProviderEmail(string $provider, array $claims, string $email): bool
+    {
+        if ($email === '' || ($claims['email'] ?? null) !== $email) {
+            return false;
+        }
+
+        return match ($provider) {
+            // Socialite's GitHub driver fetches the verified primary email using its default user:email scope.
+            'github' => true,
+            // Google may have verified a third-party address long ago and cannot confirm its current owner.
+            'google' => ($claims['email_verified'] ?? false) === true
+                && (str_ends_with(strtolower($email), '@gmail.com')
+                    || (is_string($claims['hd'] ?? null) && $claims['hd'] !== '')),
+            'linkedin-openid' => ($claims['email_verified'] ?? false) === true,
+            default => false,
+        };
     }
 }

@@ -48,7 +48,7 @@ class ReorderRequirements
                 }
             }
 
-            return $feature->requirements->map(fn ($requirement) => [
+            return $feature->requirements->map(fn($requirement) => [
                 'id' => $requirement->sqid,
                 'feature_id' => $requirement->feature_sqid,
                 'weight' => $requirement->weight,
