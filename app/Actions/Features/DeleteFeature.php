@@ -26,7 +26,7 @@ class DeleteFeature
 
     public function handle(Feature $feature): void
     {
-        $feature->delete();
+        $feature->deleteOrFail();
     }
 
     public function asController(Feature $feature): Response

@@ -37,7 +37,7 @@ class EditProject
 
     public function handle(Project $project, array $validated): Project
     {
-        $project->update($validated);
+        $project->updateOrFail($validated);
 
         return $project;
     }

@@ -26,7 +26,7 @@ class DeleteCriterion
 
     public function handle(Criterion $criterion): void
     {
-        $criterion->delete();
+        $criterion->deleteOrFail();
     }
 
     public function asController(Criterion $criterion): Response

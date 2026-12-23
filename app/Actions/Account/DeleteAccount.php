@@ -26,7 +26,7 @@ class DeleteAccount
 
     public function handle(Account $account): void
     {
-        $account->delete();
+        $account->deleteOrFail();
     }
 
     public function asController(ActionRequest $request): Response

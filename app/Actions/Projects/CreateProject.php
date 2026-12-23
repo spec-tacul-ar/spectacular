@@ -10,6 +10,7 @@ use App\Rules\SluggableName as SluggableNameRule;
 use App\Rules\SupportedLocale as SupportedLocaleRule;
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -43,29 +44,31 @@ class CreateProject
 
     public function handle(Account $account, array $validated): Project
     {
-        $project = Project::create($validated);
+        return DB::transaction(function () use ($account, $validated) {
+            $project = Project::create($validated);
 
-        if (array_key_exists('actors', $validated)) {
-            $actors = collect($validated['actors'])
-                ->values()
-                ->map(fn(string $name, int $weight) => ['name' => $name, 'weight' => $weight])
-                ->all();
+            if (array_key_exists('actors', $validated)) {
+                $actors = collect($validated['actors'])
+                    ->values()
+                    ->map(fn(string $name, int $weight) => ['name' => $name, 'weight' => $weight])
+                    ->all();
 
-            $project->actors()->createMany($actors);
-        }
+                $project->actors()->createMany($actors);
+            }
 
-        if (array_key_exists('features', $validated)) {
-            $features = collect($validated['features'])
-                ->values()
-                ->map(fn(string $name, int $weight) => ['name' => $name, 'weight' => $weight])
-                ->all();
+            if (array_key_exists('features', $validated)) {
+                $features = collect($validated['features'])
+                    ->values()
+                    ->map(fn(string $name, int $weight) => ['name' => $name, 'weight' => $weight])
+                    ->all();
 
-            $project->features()->createMany($features);
-        }
+                $project->features()->createMany($features);
+            }
 
-        $project->addParticipant($account, Role::OWNER);
+            $project->addParticipant($account, Role::OWNER);
 
-        return $project;
+            return $project;
+        });
     }
 
     public function asController(ActionRequest $request): ProjectResource

@@ -12,6 +12,8 @@ use App\Models\Requirement;
 use App\Models\Unknown;
 use App\Policies\TokenPolicy;
 use Illuminate\Auth\EloquentUserProvider;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Schema\Blueprint;
@@ -59,6 +61,13 @@ class AppServiceProvider extends ServiceProvider
         Blueprint::macro('revisionable', function (): void {
             $this->softDeletes();
             $this->uuid('uuid')->unique();
+        });
+
+        Builder::macro('createOrFail', function (array $attributes = []): Model {
+            $model = $this->make($attributes);
+            $model->saveOrFail();
+
+            return $model;
         });
 
         Gate::policy(Token::class, TokenPolicy::class);

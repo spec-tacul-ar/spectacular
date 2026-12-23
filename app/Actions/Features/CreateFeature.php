@@ -44,7 +44,7 @@ class CreateFeature
 
         $data['weight'] = min($weight, 250);
 
-        return Feature::create($data);
+        return Feature::createOrFail($data);
     }
 
     public function asController(ActionRequest $request): FeatureResource

@@ -44,7 +44,7 @@ class CreateActor
 
         $validated['weight'] = min($weight, 250);
 
-        return Actor::create($validated);
+        return Actor::createOrFail($validated);
     }
 
     public function asController(ActionRequest $request): ActorResource

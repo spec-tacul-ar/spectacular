@@ -21,6 +21,8 @@ class ProjectListTool extends Tool
      */
     public function handle(Request $request): ResponseFactory
     {
+        $generated_at = now()->toISOString();
+
         $projects = $request->user()->projects->map(fn($project) => [
             'id' => $project->sqid,
             'name' => $project->name,
@@ -30,7 +32,7 @@ class ProjectListTool extends Tool
 
         return Response::structured([
             'specifications' => $projects,
-            'generated_at' => now()->toISOString(),
+            'generated_at' => $generated_at,
         ]);
     }
 

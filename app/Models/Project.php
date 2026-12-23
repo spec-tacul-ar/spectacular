@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Actions\Projects\MarkProjectAsRead;
 use App\Enums\Role;
 use App\Events\ProjectItemSaved;
+use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
+use InvalidArgumentException;
 use Staudenmeir\EloquentHasManyDeep\HasManyDeep;
 use Staudenmeir\EloquentHasManyDeep\HasRelationships;
 
@@ -34,7 +36,7 @@ class Project extends Model
         'name',
     ];
 
-    protected $hidden = ['revisions'];
+    protected $hidden = ['history_starts_at', 'revisions'];
 
     protected array $unversioned = ['archived_at'];
 
@@ -42,6 +44,7 @@ class Project extends Model
     {
         return [
             'archived_at' => 'datetime',
+            'history_starts_at' => 'datetime',
         ];
     }
 
@@ -150,6 +153,33 @@ class Project extends Model
     }
 
     /* Helpers */
+
+    public function purgeHistoryBefore(DateTimeInterface $before): void
+    {
+        if ($before > now()) {
+            throw new InvalidArgumentException('Cannot purge history beyond the current time.');
+        }
+
+        $cutoff = Carbon::instance($before)->utc()->startOfSecond();
+
+        DB::transaction(function () use ($cutoff): void {
+            $project = static::lockForUpdate()->findOrFail($this->id);
+
+            if ($project->revisions()->where('timestamp', '<', $cutoff)->delete()) {
+                $project->history_starts_at = $cutoff;
+                static::withoutTimestamps(fn() => $project->saveQuietly());
+            }
+        });
+    }
+
+    public function hasChangesAvailableSince(DateTimeInterface $since): bool
+    {
+        if ($this->history_starts_at !== null) {
+            return $since >= $this->history_starts_at;
+        }
+
+        return $this->hasProjectHistoryAt(Carbon::instance($since));
+    }
 
     public function handleRevision(Revision $revision): void
     {

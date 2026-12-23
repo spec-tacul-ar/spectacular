@@ -7,6 +7,7 @@ use App\Models\Assignment;
 use App\Models\Requirement;
 use App\Rules\Authorised;
 use App\Rules\SharesRelation;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class CreateAssignment
@@ -25,6 +26,8 @@ class CreateAssignment
     {
         $requirement = Requirement::findOrFail($validated['requirement_id']);
 
-        return $requirement->assignments()->firstOrCreate(['actor_id' => $validated['actor_id']]);
+        return DB::transaction(function () use ($requirement, $validated): Assignment {
+            return $requirement->assignments()->firstOrCreate(['actor_id' => $validated['actor_id']]);
+        });
     }
 }

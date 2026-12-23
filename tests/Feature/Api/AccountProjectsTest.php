@@ -925,6 +925,22 @@ class AccountProjectsTest extends TestCase
             ->assertNotFound();
     }
 
+    public function test_project_changes_accept_the_purge_boundary_even_with_no_retained_revisions(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00.123456');
+        $fixture = $this->createProjectFixture();
+        $this->actingAsAccount($fixture['account']);
+        $project = $fixture['project'];
+        $this->travel(1)->day();
+        $project->purgeHistoryBefore(now());
+        $cutoff = now()->startOfSecond();
+        $url = '/api/projects/' . $project->sqid . '/changes?since=';
+
+        $this->getJson($url . urlencode($cutoff->copy()->subMicrosecond()->toISOString()))
+            ->assertUnprocessable()->assertJsonValidationErrors('since');
+        $this->getJson($url . urlencode($cutoff->toISOString()))->assertOk()->assertJsonPath('data', []);
+    }
+
     public function test_project_changes_reject_checkpoints_without_retained_history(): void
     {
         $this->freezeSecond();

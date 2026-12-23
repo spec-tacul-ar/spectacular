@@ -25,6 +25,6 @@ class CreateCriterion
         $requirement = Requirement::withMax('criteria', 'weight')->findOrFail($validated['requirement_id']);
         $validated['weight'] = min(250, ($requirement->criteria_max_weight ?? -1) + 1);
 
-        return Criterion::create($validated);
+        return Criterion::createOrFail($validated);
     }
 }

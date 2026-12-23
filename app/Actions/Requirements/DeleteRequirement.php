@@ -26,7 +26,7 @@ class DeleteRequirement
 
     public function handle(Requirement $requirement): void
     {
-        $requirement->delete();
+        $requirement->deleteOrFail();
     }
 
     public function asController(Requirement $requirement): Response

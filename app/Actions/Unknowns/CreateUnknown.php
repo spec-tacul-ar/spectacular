@@ -21,6 +21,6 @@ class CreateUnknown
 
     public function handle(array $validated): Unknown
     {
-        return Unknown::create($validated);
+        return Unknown::createOrFail($validated);
     }
 }

@@ -15,11 +15,11 @@ use App\Mcp\Tools\Projects\ProjectListAccountsTool;
 use App\Mcp\Tools\Projects\ProjectListTool;
 use App\Mcp\Tools\Requirements\RequirementSetVerificationTool;
 use App\Models\Account;
+use App\Models\Criterion;
 use App\Models\Project;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
-use Laravel\Mcp\Server\Testing\TestResponse;
 use Laravel\Mcp\Server\Transport\FakeTransporter;
 use Tests\Concerns\BuildsApiFixtures;
 use Tests\TestCase;
@@ -147,6 +147,12 @@ class SpecificationsToolTest extends TestCase
 
         $this->attachParticipant($account, $project, Role::OWNER);
 
+        $this->freezeSecond();
+        $started_at = now()->toISOString();
+        Project::retrieved(function (Project $project): void {
+            $this->travel(1)->second();
+        });
+
         SpecificationsServer::actingAs($account)
             ->tool(ProjectListTool::class)
             ->assertOk()
@@ -155,7 +161,7 @@ class SpecificationsToolTest extends TestCase
                 ->count('specifications', 1)
                 ->where('specifications.0.id', $project->sqid)
                 ->where('specifications.0.name', 'My Project')
-                ->has('generated_at'),
+                ->where('generated_at', $started_at),
             )
             ->assertDontSee($otherProject->sqid);
     }
@@ -237,23 +243,96 @@ class SpecificationsToolTest extends TestCase
             ->assertHasErrors(['Project not found.']);
     }
 
-    public function test_fetch_changes_returns_empty_collections_when_project_has_no_new_activity(): void
+    public function test_empty_changes_return_a_fresh_checkpoint(): void
     {
-        $this->travelTo(now()->addDay()->startOfDay());
+        $this->freezeSecond();
+        $fixture = $this->createProjectFixture();
+        $since = now()->toISOString();
+        $this->travel(1)->minute();
 
+        SpecificationsServer::actingAs($fixture['account'])
+            ->tool(ProjectGetChangesTool::class, [
+                'id' => $fixture['project']->sqid,
+                'since' => $since,
+            ])
+            ->assertOk()
+            ->assertStructuredContent([
+                'project' => ['id' => $fixture['project']->sqid],
+                'generated_at' => now()->toISOString(),
+            ]);
+    }
+
+    public function test_edits_during_full_and_incremental_reads_are_included_in_the_next_delta(): void
+    {
+        $this->freezeSecond();
+        $fixture = $this->createProjectFixture();
+        $server = SpecificationsServer::actingAs($fixture['account']);
+        $input = ['id' => $fixture['project']->sqid];
+        $criterion = $fixture['criterion'];
+        $original = $criterion->name;
+
+        // Edit the stored criterion just after the reader has loaded its previous value.
+        $edits = ['During snapshot', 'During delta'];
+        Criterion::retrieved(function (Criterion $item) use ($criterion, &$edits): void {
+            if ($item->is($criterion) && $edits) {
+                $this->travel(1)->second();
+                $criterion->update(['name' => array_shift($edits)]);
+            }
+        });
+
+        $snapshot_at = now()->toISOString();
+        $server->tool(ProjectGetTool::class, $input)->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('features.0.requirements.0.criteria.0.name', $original)
+                ->where('generated_at', $snapshot_at)
+                ->etc());
+
+        $this->travel(1)->second();
+        $delta_at = now()->toISOString();
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $snapshot_at])->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('criteria.0.name', 'During snapshot')
+                ->where('generated_at', $delta_at)
+                ->etc());
+
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $delta_at])->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('criteria.0.name', 'During delta')
+                ->etc());
+    }
+
+    public function test_a_quiet_project_can_resume_from_a_full_read_after_a_purge(): void
+    {
+        $this->travelTo('2026-01-01 10:00:00.123456');
         $fixture = $this->createProjectFixture();
         $project = $fixture['project'];
+        $server = SpecificationsServer::actingAs($fixture['account']);
+        $input = ['id' => $project->sqid];
+        $this->travel(8)->days();
+        $project->purgeHistoryBefore(now()->subDays(7));
+        $cutoff = now()->subDays(7)->startOfSecond();
 
-        $response = SpecificationsServer::actingAs($fixture['account'])
-            ->tool(ProjectGetChangesTool::class, [
-                'id' => $project->sqid,
-                'since' => now()->toISOString(),
-            ])
-            ->assertOk();
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $cutoff->copy()->subMicrosecond()->toISOString()])
+            ->assertHasErrors(['Fetch the full specification again.']);
 
-        $this->assertEmptyChangesOrTextResponse($response);
+        $checkpoint = now()->toISOString();
+        $server->tool(ProjectGetTool::class, $input)->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('history_starts_at', $cutoff->toISOString())
+                ->where('generated_at', $checkpoint)
+                ->etc());
 
-        $this->travelBack();
+        $this->travel(1)->minute();
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $checkpoint])->assertOk()
+            ->assertStructuredContent(['project' => $input, 'generated_at' => now()->toISOString()]);
+
+        $checkpoint = now()->toISOString();
+        $this->travel(1)->minute();
+        $fixture['criterion']->update(['name' => 'First retained edit']);
+        $server->tool(ProjectGetChangesTool::class, $input + ['since' => $checkpoint])->assertOk()
+            ->assertStructuredContent(fn(AssertableJson $json) => $json
+                ->where('criteria.0.name', 'First retained edit')
+                ->etc());
     }
 
     public function test_fetch_changes_rejects_a_checkpoint_before_available_history(): void
@@ -439,6 +518,7 @@ class SpecificationsToolTest extends TestCase
                 ->where('features.0.requirements.0.unknowns.0.id', $fixture['unknown']->sqid)
                 ->has('created_at')
                 ->has('updated_at')
+                ->where('history_starts_at', null)
                 ->has('generated_at'),
             );
     }
@@ -549,33 +629,5 @@ class SpecificationsToolTest extends TestCase
                 ])
                 ->assertHasErrors(['Requirement not found or cannot be edited.']);
         }
-    }
-
-    private function assertEmptyChangesOrTextResponse(TestResponse $response): void
-    {
-        $structuredContent = $this->structuredContent($response);
-
-        if ($structuredContent === null) {
-            $response->assertSee('no changes since');
-
-            return;
-        }
-
-        AssertableJson::fromArray($structuredContent)
-            ->count('actors', 0)
-            ->count('assignments', 0)
-            ->count('features', 0)
-            ->count('requirements', 0)
-            ->count('criteria', 0)
-            ->count('unknowns', 0)
-            ->etc()
-            ->interacted();
-    }
-
-    private function structuredContent(TestResponse $response): ?array
-    {
-        $jsonRpcResponse = (fn() => $this->response->toArray())->call($response);
-
-        return $jsonRpcResponse['result']['structuredContent'] ?? null;
     }
 }

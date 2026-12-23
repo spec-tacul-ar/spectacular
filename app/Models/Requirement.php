@@ -208,12 +208,12 @@ class Requirement extends Model
     {
         $this->is_draft = false;
         $this->is_verified = true;
-        $this->save();
+        $this->saveOrFail();
     }
 
     public function markUnverified(): void
     {
         $this->is_verified = false;
-        $this->save();
+        $this->saveOrFail();
     }
 }

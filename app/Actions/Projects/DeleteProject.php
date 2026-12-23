@@ -3,6 +3,7 @@
 namespace App\Actions\Projects;
 
 use Illuminate\Auth\Access\Response as GateResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\Response;
 use Illuminate\Routing\Router;
@@ -26,7 +27,7 @@ class DeleteProject
 
     public function handle(Project $project): void
     {
-        $project->forceDelete();
+        DB::transaction(fn() => $project->forceDelete());
     }
 
     public function asController(Project $project): Response

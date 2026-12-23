@@ -38,7 +38,7 @@ class SetRequirementDraft
             ]);
         }
 
-        $requirement->update(['is_draft' => $is_draft]);
+        $requirement->updateOrFail(['is_draft' => $is_draft]);
 
         return $requirement;
     }

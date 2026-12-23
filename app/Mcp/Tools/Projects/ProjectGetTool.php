@@ -26,6 +26,8 @@ class ProjectGetTool extends Tool
      */
     public function handle(Request $request): Response|ResponseFactory
     {
+        $generated_at = now()->toISOString();
+
         // TODO Explicit error messages for AI
         $validated = $request->validate([
             'id' => ['required', 'string'],
@@ -89,7 +91,8 @@ class ProjectGetTool extends Tool
             ]),
             'created_at' => $project->created_at,
             'updated_at' => $project->updated_at,
-            'generated_at' => now()->toISOString(),
+            'history_starts_at' => $project->history_starts_at,
+            'generated_at' => $generated_at,
         ]);
     }
 

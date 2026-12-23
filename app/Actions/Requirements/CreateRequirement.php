@@ -3,6 +3,7 @@
 namespace App\Actions\Requirements;
 
 use Illuminate\Auth\Access\Response as GateResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Resources\RequirementResource;
 use App\Models\Actor;
@@ -56,27 +57,29 @@ class CreateRequirement
 
         $validated['weight'] = min($weight, 250);
 
-        $requirement = Requirement::create($validated);
+        return DB::transaction(function () use ($validated) {
+            $requirement = Requirement::create($validated);
 
-        if (!empty($validated['actor_ids'])) {
-            $requirement->assignments()->createMany(array_map(fn($actorId) => ['actor_id' => $actorId], $validated['actor_ids']));
-        }
+            if (!empty($validated['actor_ids'])) {
+                $requirement->assignments()->createMany(array_map(fn($actorId) => ['actor_id' => $actorId], $validated['actor_ids']));
+            }
 
-        if (!empty($validated['unknowns'])) {
-            $requirement->unknowns()->createMany($validated['unknowns']);
-        }
+            if (!empty($validated['unknowns'])) {
+                $requirement->unknowns()->createMany($validated['unknowns']);
+            }
 
-        if (!empty($validated['criteria'])) {
-            $criteria = collect($validated['criteria'])
-                ->values()
-                ->map(fn(array $criterion, int $index) => [...$criterion, 'weight' => $index])
-                ->all();
+            if (!empty($validated['criteria'])) {
+                $criteria = collect($validated['criteria'])
+                    ->values()
+                    ->map(fn(array $criterion, int $index) => [...$criterion, 'weight' => $index])
+                    ->all();
 
-            $requirement->criteria()->createMany($criteria);
-        }
+                $requirement->criteria()->createMany($criteria);
+            }
 
-        // We have to fetch a new copy because the reference is set after create.
-        return $requirement->fresh(['assignments', 'criteria', 'unknowns']);
+            // We have to fetch a new copy because the reference is set after create.
+            return $requirement->fresh(['assignments', 'criteria', 'unknowns']);
+        });
     }
 
     public function asController(ActionRequest $request): RequirementResource

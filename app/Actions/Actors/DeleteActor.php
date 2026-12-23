@@ -26,7 +26,7 @@ class DeleteActor
 
     public function handle(Actor $actor): void
     {
-        $actor->delete();
+        $actor->deleteOrFail();
     }
 
     public function asController(Actor $actor): Response

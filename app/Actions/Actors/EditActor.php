@@ -35,7 +35,7 @@ class EditActor
 
     public function handle(Actor $actor, array $validated): Actor
     {
-        $actor->update($validated);
+        $actor->updateOrFail($validated);
 
         return $actor;
     }

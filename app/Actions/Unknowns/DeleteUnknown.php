@@ -26,7 +26,7 @@ class DeleteUnknown
 
     public function handle(Unknown $unknown): void
     {
-        $unknown->delete();
+        $unknown->deleteOrFail();
     }
 
     public function asController(Unknown $unknown): Response

@@ -33,7 +33,7 @@ class ToggleCriterion
 
     public function handle(Criterion $criterion, bool $isComplete = true): Criterion
     {
-        $criterion->update(['is_complete' => $isComplete]);
+        $criterion->updateOrFail(['is_complete' => $isComplete]);
 
         return $criterion;
     }

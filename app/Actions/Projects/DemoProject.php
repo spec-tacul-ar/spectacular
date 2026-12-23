@@ -8,6 +8,7 @@ use App\Models\Account;
 use App\Models\Project;
 use Illuminate\Auth\Access\Response as GateResponse;
 use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -32,11 +33,13 @@ class DemoProject
 
         $data = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
 
-        $project = Project::import($data, false);
+        return DB::transaction(function () use ($account, $data) {
+            $project = Project::import($data);
 
-        $project->addParticipant($account, Role::OWNER);
+            $project->addParticipant($account, Role::OWNER);
 
-        return $project;
+            return $project;
+        });
     }
 
     public function asController(ActionRequest $request): ProjectResource

@@ -50,7 +50,7 @@ class AppendToRequirement
 
     public function handle(Requirement $requirement, array $validated): Requirement
     {
-        $requirement->update([
+        $requirement->updateOrFail([
             'description' => $this->descriptionWithAppendage($requirement, $validated['text']),
         ]);
 

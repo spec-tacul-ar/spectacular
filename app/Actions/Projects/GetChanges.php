@@ -37,7 +37,7 @@ class GetChanges
     {
         $since = Carbon::parse($since)->utc();
 
-        if (!$project->hasProjectHistoryAt($since)) {
+        if (!$project->hasChangesAvailableSince($since)) {
             throw ValidationException::withMessages([
                 'since' => 'Project history is unavailable for this checkpoint. Fetch the full specification again.',
             ]);

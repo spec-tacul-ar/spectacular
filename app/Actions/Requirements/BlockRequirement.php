@@ -33,7 +33,7 @@ class BlockRequirement
 
     public function handle(Requirement $requirement, array $validated): Requirement
     {
-        $requirement->update(['blocked_reason' => $validated['reason']]);
+        $requirement->updateOrFail(['blocked_reason' => $validated['reason']]);
 
         return $requirement;
     }

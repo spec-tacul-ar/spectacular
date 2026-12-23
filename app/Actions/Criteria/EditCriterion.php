@@ -35,7 +35,7 @@ class EditCriterion
 
     public function handle(Criterion $criterion, array $validated): Criterion
     {
-        $criterion->update($validated);
+        $criterion->updateOrFail($validated);
 
         return $criterion;
     }

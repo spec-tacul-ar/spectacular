@@ -11,6 +11,6 @@ class DeleteAssignment
 
     public function handle(Assignment $assignment): void
     {
-        $assignment->delete();
+        $assignment->deleteOrFail();
     }
 }

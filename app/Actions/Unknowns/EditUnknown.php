@@ -33,7 +33,7 @@ class EditUnknown
 
     public function handle(Unknown $unknown, array $validated): Unknown
     {
-        $unknown->update($validated);
+        $unknown->updateOrFail($validated);
 
         return $unknown;
     }

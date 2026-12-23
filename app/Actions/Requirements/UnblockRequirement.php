@@ -26,7 +26,7 @@ class UnblockRequirement
 
     public function handle(Requirement $requirement): Requirement
     {
-        $requirement->update(['blocked_reason' => null]);
+        $requirement->updateOrFail(['blocked_reason' => null]);
 
         return $requirement;
     }
