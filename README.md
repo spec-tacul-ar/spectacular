@@ -10,6 +10,8 @@ Spectacular gives coding agents the structured product context they need before 
 
 The built-in MCP server lets agents such as Codex, Cursor, and Claude read and author your specifications, inspect project changes, and pull only the context they need while they work. Specification writes preserve revision history.
 
+Spectacular 3 adds structured acceptance criteria, a complete authoring workflow for MCP agents, public read-only specification links, and project-wide revision history. See the [AI-assisted development guide](https://spec.tacul.ar/docs/ai) and [project guide](https://spec.tacul.ar/docs/projects).
+
 [LIVE DEMO](https://spec.tacul.ar)
 
 ### Features
@@ -19,16 +21,6 @@ The built-in MCP server lets agents such as Codex, Cursor, and Claude read and a
 * Keep collaborators in sync with live project updates and editing indicators
 * Document ambiguities and highlight blockers
 * Effortlessly export to Markdown and HTML
-
-### Roadmap
-* More agent-facing MCP tools
-* More export formats
-* Dark mode for working late
-* External documentation
-* Browsable changelog (changes are already being stored!)
-* Versioning, including a comparison tool
-* Presence indicators and live updates
-* Desktop app
 
 ## Installation
 
@@ -48,19 +40,13 @@ To upgrade, simply grab the latest code and run `composer setup` again.
 
 ### Migrating to v3
 
-Back up your database before upgrading. The migration appends existing visible tasks and their completion status to each requirement's description, then removes the task records and their history. Acceptance criteria start empty. This migration cannot be rolled back; restore the backup if necessary.
+Back up your database before upgrading. The migration appends each non-deleted task name and a `[Complete]` marker for completed tasks to the parent requirement's stored description, then removes the task rows and their history. This preserves the visible task content as description text; it does not create structured criteria. New acceptance criteria start empty. This migration cannot be rolled back; restore the backup if necessary.
 
 Existing task-based API, MCP, and project import integrations must be updated to use criteria. Descriptions over 10,000 characters must be shortened before further edits. On MySQL or MariaDB, a combined description that exceeds the `TEXT` column limit (65,535 bytes) causes the migration to fail; shorten the source description or task list before retrying.
 
-### Migrating to v2
+The upgrade also permanently removes projects that were already soft-deleted. Existing comments are exported before their table is removed to `storage/app/private/comments-export.csv` on the local storage disk. Keep a copy of that private CSV if you need the archive; comments are no longer available in Spectacular. The export migration can restore comments when rolled back, but it does not make the full v3 upgrade reversible.
 
-If you previously used Spectacular as a solo user, create or register the account that should own your existing projects, then assign any legacy solo projects to it:
-
-```bash
-php artisan spectacular:solo:migrate your-email@example.com
-```
-
-The solo migration command only claims projects that do not already have collaborators, so shared projects are left untouched.
+Update integrations that use collaboration API endpoints to use participant terminology. The MCP interface does not manage collaborators or participants. Comment endpoints are removed. If your installation still has legacy solo projects, assign them to an account with the `spectacular:solo:migrate` command on the previous version before upgrading; v3 no longer includes that command.
 
 ### Docker
 

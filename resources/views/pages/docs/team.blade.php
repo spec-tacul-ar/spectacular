@@ -19,6 +19,9 @@
         <h3>Viewers</h3>
         <p>Viewers can read the project. Use this role for stakeholders or clients who need access without changing the specification.</p>
 
+        <h3>Followers</h3>
+        <p>Anyone signed in can follow a published public specification. Followers can read it and see it in their Projects list, but they are not collaborators and cannot edit the project or access collaborator controls. Owners can unpublish the project to hide it from public readers and followers.</p>
+
         <h2 id="invitations">Invitations</h2>
 
         <p>Project owners can invite collaborators from the team panel. Enter an email address, choose a role, and send the invitation. Invitees will receive an email inviting them to join the project or register for an account if they don't already have one. Their invitation will be waiting for them when they first log in.</p>

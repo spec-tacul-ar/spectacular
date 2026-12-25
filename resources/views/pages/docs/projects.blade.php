@@ -76,11 +76,17 @@
 
         <h2 id="exporting">Exporting</h2>
 
-        <p>The <em>Export</em> button in the navbar reveals the options to download your project as HTML, Markdown and JSON. These links are only available to collaborators.</p>
+        <p>The <em>Export</em> button in the navbar reveals the options to download your project as HTML, Markdown and JSON. Collaborators can export private projects. Signed-in readers can also export published public projects.</p>
 
         <p>For AI-assisted development, prefer connecting your agent through the <a href="/docs/ai#connect-agents">MCP server</a>. MCP lets the agent list specifications, fetch the full project, and request changes since a timestamp without pasting a large export into every prompt.</p>
 
         <p>If your agent does not support MCP, you can still copy the Markdown export link and provide it directly.</p>
+
+        <h2 id="publishing">Publishing a specification</h2>
+
+        <p>Owners can publish a project from the collaboration panel by choosing a public slug. Anyone with the link can read the specification at <code>/specifications/{slug}</code> without joining the project. The public page is read-only and includes the project context, roles, features, requirements, criteria and current requirement states.</p>
+
+        <p>Signed-in users can follow a published project to add it to their Projects list and keep track of changes. Followers can read the public specification but cannot edit it or access collaborator controls. Owners can unpublish a project at any time; this hides the public page and makes it unavailable to followers until it is published again. A slug stays reserved after it is unpublished or the project is deleted.</p>
 
         <h2 id="filtering">Filtering</h2>
 
