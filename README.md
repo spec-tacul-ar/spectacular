@@ -2,25 +2,31 @@
 
 <p align="center"><a href="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" target="_blank"><img src="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" alt="Screenshot"></a></p>
 
-## About Spectacular
+## Programming in plain English
 
-Spectacular is a free open-source specification workspace for AI-assisted software development.
+**Spectacular is an open-source workspace where your coding agent writes and maintains your software specification.** Tell it what you want, show it what you already have, or start with the question your client just asked.
 
-Spectacular gives coding agents the structured product context they need before they touch the code. Instead of asking AI to infer intent from tickets, chats, and stale documents, Spectacular keeps the functional specification as a living source of truth that is clear for humans and directly available to AI tools.
+[Connect Claude Code, Codex, Cursor or another MCP client](https://spec.tacul.ar/docs/ai#connect-agents) and try one of these prompts.
 
-The built-in MCP server lets agents such as Codex, Cursor, and Claude read and author your specifications, inspect project changes, and pull only the context they need while they work. Specification writes preserve revision history.
+### Start with an idea
 
-Spectacular 3 adds structured acceptance criteria, a complete authoring workflow for MCP agents, public read-only specification links, and project-wide revision history. See the [AI-assisted development guide](https://spec.tacul.ar/docs/ai) and [project guide](https://spec.tacul.ar/docs/projects).
+> Interview me about the restaurant ordering app I want to build. Create a project in Spectacular and save the specification as we talk. Ask one question at a time. Start with what happens when a manager cancels an order.
 
-[LIVE DEMO](https://spec.tacul.ar)
+### Start with an existing codebase
 
-### Features
-* Maintain the specification as change requests come in
-* Give AI agents structured requirements through MCP
-* Track progress as requirements move through delivery
-* Keep collaborators in sync with live project updates and editing indicators
-* Document ambiguities and highlight blockers
-* Effortlessly export to Markdown and HTML
+> Turn this repository into a written specification in Spectacular. Trace one user journey through the interface, permissions and tests. Draft the rules you can demonstrate, cite the evidence and record uncertainties as questions for me.
+
+### Keep the specification current
+
+> Compare these meeting notes with the current specification. Update the rules we agreed, resolve answered questions and add new ideas as drafts. Tell me which tests need another look.
+
+Your agent can implement agreed requirements and mark individual acceptance criteria ready as it tests them. You decide when the work is verified. Spectacular keeps a revision history of human and agent edits.
+
+[Follow the walkthrough](https://spec.tacul.ar/docs/get-started) · [Browse use cases and prompts](https://spec.tacul.ar/docs/use-cases) · [Open Spectacular Cloud](https://spec.tacul.ar)
+
+### Share the specification
+
+[Publish a read-only link](https://spec.tacul.ar/docs/sharing) so contributors can follow changes, or [invite private collaborators](https://spec.tacul.ar/docs/team). [Revision history](https://spec.tacul.ar/docs/history) lets collaborators trace decisions across human and agent edits.
 
 ## Installation
 
@@ -37,16 +43,6 @@ php artisan serve
 ```
 
 To upgrade, simply grab the latest code and run `composer setup` again.
-
-### Migrating to v3
-
-Back up your database before upgrading. The migration appends each non-deleted task name and a `[Complete]` marker for completed tasks to the parent requirement's stored description, then removes the task rows and their history. This preserves the visible task content as description text; it does not create structured criteria. New acceptance criteria start empty. This migration cannot be rolled back; restore the backup if necessary.
-
-Existing task-based API, MCP, and project import integrations must be updated to use criteria. Descriptions over 10,000 characters must be shortened before further edits. On MySQL or MariaDB, a combined description that exceeds the `TEXT` column limit (65,535 bytes) causes the migration to fail; shorten the source description or task list before retrying.
-
-The upgrade also permanently removes projects that were already soft-deleted. Existing comments are exported before their table is removed to `storage/app/private/comments-export.csv` on the local storage disk. Keep a copy of that private CSV if you need the archive; comments are no longer available in Spectacular. The export migration can restore comments when rolled back, but it does not make the full v3 upgrade reversible.
-
-Update integrations that use collaboration API endpoints to use participant terminology. The MCP interface does not manage collaborators or participants. Comment endpoints are removed. If your installation still has legacy solo projects, assign them to an account with the `spectacular:solo:migrate` command on the previous version before upgrading; v3 no longer includes that command.
 
 ### Docker
 
@@ -84,7 +80,16 @@ https://your-spectacular.example.com/mcp/specifications
 
 The MCP server supports OAuth where your agent supports it. You can also create a bearer token in Account integrations and pass it as an `Authorization: Bearer ...` header.
 
-See the [AI-assisted development docs](https://spec.tacul.ar/docs/ai) for Codex, Cursor, Claude, and generic MCP setup examples.
+### For agents working with Spectacular
+
+When asked to create or maintain a specification, choose a starting point that fits the material available. The [walkthrough](resources/views/pages/docs/get-started.blade.php) and [prompt library](resources/views/pages/docs/use-cases.blade.php) include examples for interviews, codebase discovery, migration checks and release reviews.
+
+* Read the target with `project-get` before editing. Reuse existing stories and preserve their references. Save `generated_at` per project for `project-get-changes`.
+* When documenting a legacy system, look for hidden rules in permission checks, validation, scheduled jobs and regression tests. Draft the user-visible effects. Ask which quirks should survive a rewrite.
+* When reconciling a branch with the specification, distinguish observed behaviour from approved scope. Record unanswered questions as unknowns when authorised. Leave drafts out of implementation.
+* When asked to update progress, tie each readiness change to evidence. Only record verification on explicit human instruction.
+
+The prompts above illustrate possible requests. Follow the user’s actual instructions when deciding what to change.
 
 ## Contributing
 

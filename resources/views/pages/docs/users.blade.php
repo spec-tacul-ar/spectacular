@@ -2,11 +2,11 @@
     <article class="prose">
         <h1>Users</h1>
 
-        <p>Users describe who the software is for. In other places, they may be known as <em>Actors</em>.</p>
+        <p>A user describes a role in the software you’re building. Spectacular calls these roles <em>actors</em> in the MCP tools. To give someone access to the specification, <a href="/docs/team#invitations">invite them to the project</a>.</p>
 
-        <p>A user is anyone or anything that interacts with the system. Use users to make the specification less abstract. Software rarely exists in isolation. It exists because someone needs to do something.</p>
+        <p>In Restaurant Orders, <strong>Waiters</strong> take orders and <strong>Managers</strong> cancel them. Keeping those roles separate helps an agent spot an important question. Can a chef cancel an order too?</p>
 
-        <p>Users are not personas that might emerge during research and discovery. They are purely role-based, behaviour-orientated and not necessarily human. Think of user roles like administrators, automated systems like payment providers, and AI agents.</p>
+        <p>A system can also play a role. For example, a payment provider might notify your application when a refund clears.</p>
 
         <x-docs.tip>If you find yourself adding too many users, you might want to think about creating a new user that encompasses others.</x-docs.tip>
 

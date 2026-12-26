@@ -2,35 +2,13 @@
     <article class="prose">
         <h1>Projects</h1>
 
-        <p>Create a project for anything that needs a coherent software specification. This could be a SaaS product, mobile app, internal tool, public API or an upgrade to existing software.</p>
+        <p>Keep one specification for the product your team maintains. A new chat, branch or release can reuse the same project. When an agent opens it, the project description should explain what the software does and where its responsibility ends.</p>
 
-        <p>The specification you write should answer the following questions:</p>
+        <p>For example, the <a href="/docs/get-started">Restaurant Orders</a> project might begin with these two sentences.</p>
 
-        <ul>
-            <li>What are we building?</li>
-            <li>Who is it for?</li>
-            <li>What features are in scope?</li>
-            <li>What requirements define those features?</li>
-            <li>What is still unknown?</li>
-            <li>Who is contributing to the specification?</li>
-        </ul>
+        <pre><code>Waiters send orders to the kitchen and chefs track what to cook next. The till handles payments and refunds separately.</code></pre>
 
-        <p>Remember that a Spectacular project is not a filing cabinet: it is a discovery tool and an agent context source. Use writing the specification as an opportunity to find gaps in knowledge before those gaps become code. Keep these thoughts in mind:</p>
-
-        <ul>
-            <li>Which users haven't we thought of?</li>
-            <li>Which features have been implied but not written down?</li>
-            <li>Which requirements depend on unmade decisions?</li>
-            <li>Which edge cases have no agreed behaviour?</li>
-            <li>Which acceptance criteria are missing or unclear?</li>
-            <li>Which assumptions would be most expensive if wrong?</li>
-        </ul>
-
-        <p>The earlier these questions are captured, the cheaper they are to resolve.</p>
-
-        <x-docs.tip>
-            AI can help draft and challenge a specification, but it should not replace the thinking. It's best to treat agent output as a second opinion because it probably wasn't in the meeting you were.
-        </x-docs.tip>
+        <p>Now an agent reviewing cancellations knows to check the kitchen queue and to ask before adding refund logic. Keep the exact cancellation rule on the <a href="/docs/requirements">requirement</a> so there’s only one place to update it.</p>
 
         <h2 id="fields">Fields</h2>
 
@@ -54,9 +32,9 @@
             </x-slot:bad>
         </x-docs.examples>
 
-        <h3>Summary</h3>
+        <h3>Introduction</h3>
 
-        <p>The project summary gives you a space to answer some of the questions above: motivation, general scope and expected outcome.</p>
+        <p>Explain why the product exists, what it covers and what you expect it to achieve.</p>
 
         <x-docs.examples>
             <x-slot:good>
@@ -68,7 +46,7 @@
             </x-slot:bad>
         </x-docs.examples>
 
-        <p>This is a rich text field so feel free to add as much details as you think might be needed. It's a good place to mention things that are not within scope.</p>
+        <p>This is a rich text field so feel free to add as much detail as you think might be needed. It's a good place to mention things that are not within scope.</p>
 
         <h2 id="organising">Organising</h2>
 
@@ -78,15 +56,13 @@
 
         <p>The <em>Export</em> button in the navbar reveals the options to download your project as HTML, Markdown and JSON. Collaborators can export private projects. Signed-in readers can also export published public projects.</p>
 
-        <p>For AI-assisted development, prefer connecting your agent through the <a href="/docs/ai#connect-agents">MCP server</a>. MCP lets the agent list specifications, fetch the full project, and request changes since a timestamp without pasting a large export into every prompt.</p>
+        <p>For AI-assisted development, prefer connecting your agent through the <a href="/docs/ai#connect-agents">MCP server</a>. Your agent can <a href="/docs/get-started#existing-codebase">create a specification from your code</a>, save decisions as you make them and check what changed since its last read.</p>
 
         <p>If your agent does not support MCP, you can still copy the Markdown export link and provide it directly.</p>
 
         <h2 id="publishing">Publishing a specification</h2>
 
-        <p>Owners can publish a project from the collaboration panel by choosing a public slug. Anyone with the link can read the specification at <code>/specifications/{slug}</code> without joining the project. The public page is read-only and includes the project context, roles, features, requirements, criteria and current requirement states.</p>
-
-        <p>Signed-in users can follow a published project to add it to their Projects list and keep track of changes. Followers can read the public specification but cannot edit it or access collaborator controls. Owners can unpublish a project at any time; this hides the public page and makes it unavailable to followers until it is published again. A slug stays reserved after it is unpublished or the project is deleted.</p>
+        <p>Use <a href="/docs/sharing">public sharing</a> to publish a live, read-only specification that anyone can visit and signed-in readers can follow. For private access, <a href="/docs/team">invite collaborators</a>.</p>
 
         <h2 id="filtering">Filtering</h2>
 

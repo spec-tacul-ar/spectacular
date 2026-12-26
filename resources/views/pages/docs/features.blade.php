@@ -2,9 +2,9 @@
     <article class="prose">
         <h1>Features</h1>
 
-        <p>Features describe what people or systems need to do. They are the bridge between the project summary and detailed requirements. In other places, they may be known as <em>Epics</em>.</p>
+        <p>A feature groups related requirements under a capability. In Restaurant Orders, the <strong>Orders</strong> feature brings together taking an order, starting it in the kitchen and cancelling it.</p>
 
-        <p>A feature is a large capability area or product value. It should be broad enough to group several related user stories, but not so broad that it becomes a vague container for the whole product.</p>
+        <p>Group these rules together even if different teams build the waiter and kitchen screens. When you ask an agent to review Orders, it can check how a change on one screen affects the other.</p>
 
         <h2 id="fields">Fields</h2>
 

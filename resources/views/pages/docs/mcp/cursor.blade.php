@@ -9,7 +9,6 @@
         <ul>
             <li>Cursor installed on your computer.</li>
             <li>A Spectacular account with a verified email address.</li>
-            <li>Access to the Spectacular project you want Cursor to inspect.</li>
         </ul>
 
         <h2 id="manual-config">Step 1: Add the MCP server</h2>
@@ -55,12 +54,8 @@
             <li>Ask Cursor: <code>Can you list my Spectacular specifications?</code></li>
         </ol>
 
-        <h2 id="usage">Step 3: Use Spectacular in chat</h2>
-
-        <p>Ask Cursor to read the specification before planning or editing:</p>
-
-        <pre><code>Use the Spectacular MCP server to inspect this project's requirements before changing code.</code></pre>
+        <p id="usage">Once connected, you can <a href="/docs/get-started">create a specification</a> or <a href="/docs/use-cases#demo">try the demo</a>.</p>
     </article>
 
-    <x-docs.next-link href="/docs/mcp/claude">Claude Setup</x-docs.next-link>
+    <x-docs.next-link href="/docs/get-started">Create a specification</x-docs.next-link>
 </x-layout.docs>

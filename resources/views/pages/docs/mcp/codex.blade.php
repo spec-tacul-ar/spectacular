@@ -9,7 +9,6 @@
         <ul>
             <li>Codex CLI or Codex IDE extension installed.</li>
             <li>A Spectacular account with a verified email address.</li>
-            <li>Access to the Spectacular project you want Codex to inspect.</li>
         </ul>
 
         <h2 id="oauth">Step 1: Add the server with OAuth</h2>
@@ -42,12 +41,8 @@ bearer_token_env_var = "SPECTACULAR_TOKEN"</code></pre>
             <li>Ask Codex: <code>Can you list my Spectacular specifications?</code></li>
         </ol>
 
-        <h2 id="usage">Step 3: Use Spectacular while coding</h2>
-
-        <p>Before asking Codex to edit code, ask it to inspect the specification:</p>
-
-        <pre><code>Use Spectacular to read the relevant specification, then summarize the requirements and blockers before you plan code changes.</code></pre>
+        <p id="usage">Once connected, you can <a href="/docs/get-started">create a specification</a> or <a href="/docs/use-cases#demo">try the demo</a>.</p>
     </article>
 
-    <x-docs.next-link href="/docs/mcp/cursor">Cursor Setup</x-docs.next-link>
+    <x-docs.next-link href="/docs/get-started">Create a specification</x-docs.next-link>
 </x-layout.docs>

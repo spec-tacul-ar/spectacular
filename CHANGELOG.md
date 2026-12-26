@@ -32,7 +32,7 @@ Spectacular 3 turns the specification into a working space for teams and AI agen
 - Existing comments are retained in the private CSV export at `storage/app/private/comments-export.csv`. Keep a copy of this file if you need the archive; comments are no longer available in the application.
 - The upgrade permanently purges projects that were already soft-deleted. This migration cannot be reversed.
 - Descriptions over 10,000 characters must be shortened before further edits. On MySQL or MariaDB, if appending the task list makes a description exceed the `TEXT` column limit of 65,535 bytes, the migration fails; shorten the source description or task list before retrying.
-- Public slugs remain reserved after unpublishing or deleting a project and cannot be assigned to another project.
+- Unpublishing releases the public slug for reuse. Deleting a still-published project leaves its slug reserved.
 
 ## v2.0.0 - 2026-06-10
 

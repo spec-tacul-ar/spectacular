@@ -2,9 +2,9 @@
     <article class="prose">
         <h1>Requirements</h1>
 
-        <p>Requirements are the core entities in Spectacular specifications. In other places, they might be called user stories. They describe the specific user needs or system interactions that contribute to the parent feature.</p>
+        <p>Write one behaviour that a person can accept or reject. <em>Managers can cancel orders</em> is small enough to demonstrate. Describe what happens when a manager confirms or dismisses the prompt in the <a href="#criteria">acceptance criteria</a>.</p>
 
-        <p>How granular you are with your requirements is up to you but a general rule of thumb is that a developer should be able to implement a requirement within a day.</p>
+        <p>Try reading the story to someone who has never seen the ticket. If they have to guess what happens in a particular case, add an <a href="#unknowns">unknown</a>. Once you have the answer, capture the outcome in a <a href="#criteria">criterion</a>.</p>
 
         <h2 id="fields">Fields</h2>
 
@@ -76,7 +76,7 @@
             </x-slot:bad>
         </x-docs.examples>
 
-        <h3>Verification</h3>
+        <h3 id="verification">Verification</h3>
 
         <p><strong>Verified</strong> means a human has checked the work and believes it is ready.</p>
 
@@ -135,7 +135,13 @@
 
         <p>Mark a requirement as draft when it needs more detail or belongs to a later phase. Verified requirements cannot be marked as draft. Requirements can be both draft and blocked. Drafts are excluded from the project verification percentage, which includes all non-draft requirements regardless of their acceptance criteria.</p>
 
-        <p>When AI agents read the specification through MCP, they should not work on draft requirements or their acceptance criteria.</p>
+        <p>Ask your agent to <a href="/docs/get-started#decision">refine a draft</a> as you answer questions. Clear the draft flag when you agree on the wording. Until then, agents should leave the requirement and its criteria out of planning, implementation and verification.</p>
+
+        <h2 id="cloning">Clone a requirement</h2>
+
+        <p>Choose <strong>Clone</strong> from a requirement’s menu to start a new story with the same roles, description, source, criteria and unknowns. Select the destination feature and change the title before saving. The new story gets its own reference.</p>
+
+        <p>Review the copied draft and blocker settings. The form also copies checked criteria, so clear any readiness marks that the new story still needs to earn. Verification belongs to the original requirement.</p>
 
         <h2 id="deleting">Deleting requirements</h2>
 

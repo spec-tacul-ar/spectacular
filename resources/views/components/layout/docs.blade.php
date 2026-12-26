@@ -72,51 +72,69 @@
 
                     <nav class="space-y-8">
                         <x-docs.sidebar-group>
-                            <x-docs.sidebar-link label="Introduction" href="/docs">
-                                <x-docs.sidebar-sublink href="/docs#methodology">Methodology</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs#agent-context">Context For AI Agents</x-docs.sidebar-sublink>
-                            </x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Introduction" href="/docs"></x-docs.sidebar-link>
+                        </x-docs.sidebar-group>
 
-                            <x-docs.sidebar-link label="Get Started" href="/docs/get-started">
-                                <x-docs.sidebar-sublink href="/docs/get-started#your-first-project">Your First Project</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/get-started#self-hosting">Self-Hosting</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/get-started#real-time">Real-time Collaboration</x-docs.sidebar-sublink>
+                        <x-docs.sidebar-group label="Use cases">
+                            <x-docs.sidebar-link label="Create a specification" href="/docs/get-started">
+                                <x-docs.sidebar-sublink href="/docs/get-started#your-first-project">New project</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/get-started#existing-codebase">Existing codebase</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Example prompts" href="/docs/use-cases">
+                                <x-docs.sidebar-sublink href="/docs/use-cases#demo">Try the demo</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/use-cases#example-prompts">Meeting notes</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/use-cases#workflow">Implementation and sign-off</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/use-cases#drift">Review a branch</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/use-cases#rewrite">Rewrite a product</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/use-cases#history">Client updates</x-docs.sidebar-sublink>
+                            </x-docs.sidebar-link>
+                        </x-docs.sidebar-group>
 
-                            <x-docs.sidebar-link label="AI-assisted Development" href="/docs/ai">
-                                <x-docs.sidebar-sublink href="/docs/ai#workflow">Workflow</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/ai#prototyping">Rapid Prototyping</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/ai#connect-agents">Connecting MCP</x-docs.sidebar-sublink>
+                        <x-docs.sidebar-group label="Setup and reference">
+                            <x-docs.sidebar-link label="Connect an agent" href="/docs/ai">
                                 <x-docs.sidebar-sublink href="/docs/ai#authentication">Authentication</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/ai#available-tools">Available Tools</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/ai#example-prompts">Example Prompts</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/ai#changes">Change checkpoints</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/ai#available-tools">MCP tool reference</x-docs.sidebar-sublink>
+                            </x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Claude Code" href="/docs/mcp/claude"></x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Codex" href="/docs/mcp/codex"></x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Cursor" href="/docs/mcp/cursor"></x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Self-hosting" href="/docs/self-hosting">
+                                <x-docs.sidebar-sublink href="/docs/self-hosting#installation">Local installation</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/self-hosting#docker">Docker</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/self-hosting#settings">Settings</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/self-hosting#real-time">Real-time collaboration</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
                         </x-docs.sidebar-group>
 
-                        <x-docs.sidebar-group label="Core Concepts">
-                            <x-docs.sidebar-link label="Projects" href="/docs/projects">
-                                <x-docs.sidebar-sublink href="/docs/projects#organising">Organising</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/projects#exporting">Exporting</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/projects#filtering">Filtering</x-docs.sidebar-sublink>
+                        <x-docs.sidebar-group label="Collaboration">
+                            <x-docs.sidebar-link label="Public sharing" href="/docs/sharing">
+                                <x-docs.sidebar-sublink href="/docs/sharing#follow">Follow a project</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/sharing#unpublish">Stop sharing</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
-
-                            <x-docs.sidebar-link label="Users" href="/docs/users"></x-docs.sidebar-link>
-
-                            <x-docs.sidebar-link label="Features" href="/docs/features"></x-docs.sidebar-link>
-
-                            <x-docs.sidebar-link label="Requirements" href="/docs/requirements">
-                                <x-docs.sidebar-sublink href="/docs/requirements#criteria">Acceptance Criteria</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/requirements#unknowns">Unknowns</x-docs.sidebar-sublink>
-                            </x-docs.sidebar-link>
-                        </x-docs.sidebar-group>
-
-                        <x-docs.sidebar-group label="Collaborating">
-                            <x-docs.sidebar-link label="Team" href="/docs/team">
+                            <x-docs.sidebar-link label="Team access" href="/docs/team">
                                 <x-docs.sidebar-sublink href="/docs/team#roles">Roles</x-docs.sidebar-sublink>
                                 <x-docs.sidebar-sublink href="/docs/team#invitations">Invitations</x-docs.sidebar-sublink>
-                                <x-docs.sidebar-sublink href="/docs/team#real-time">Real-time Collaboration</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/team#real-time">Real-time collaboration</x-docs.sidebar-sublink>
                             </x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Revision history" href="/docs/history"></x-docs.sidebar-link>
+                        </x-docs.sidebar-group>
 
+                        <x-docs.sidebar-group label="Using Spectacular">
+                            <x-docs.sidebar-link label="Projects" href="/docs/projects">
+                                <x-docs.sidebar-sublink href="/docs/projects#organising">Organise</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/projects#exporting">Export</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/projects#filtering">Filter</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/projects#archiving">Archive and restore</x-docs.sidebar-sublink>
+                            </x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Users" href="/docs/users"></x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Features" href="/docs/features"></x-docs.sidebar-link>
+                            <x-docs.sidebar-link label="Requirements" href="/docs/requirements">
+                                <x-docs.sidebar-sublink href="/docs/requirements#criteria">Acceptance criteria</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/requirements#unknowns">Unknowns</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/requirements#verification">Verification</x-docs.sidebar-sublink>
+                                <x-docs.sidebar-sublink href="/docs/requirements#cloning">Clone a requirement</x-docs.sidebar-sublink>
+                            </x-docs.sidebar-link>
                         </x-docs.sidebar-group>
                     </nav>
                 </div>

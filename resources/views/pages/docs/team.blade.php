@@ -2,11 +2,13 @@
     <article class="prose">
         <h1>Team</h1>
 
-        <p>You can invite others to collaborate on your project.</p>
+        <p>Invite a client to read the cancellation rule before you build it. Give them <strong>Viewer</strong> access for a private walkthrough or <strong>Editor</strong> access if they’ll resolve unknowns and record sign-off themselves.</p>
+
+        <p>For a specification anyone may read, you can <a href="/docs/sharing">publish a read-only link</a>. Keep private client details out of published projects.</p>
 
         <h2 id="roles">Roles</h2>
 
-        <p>Role-based access control is available for when you want to collaborate with others.</p>
+        <p>A connected agent acts with the access of the account that authorised it. A viewer can ask an agent to review the specification, but saving edits requires an owner or editor on an active project.</p>
 
         <h3>Owners</h3>
         <p>Owners can do everything in a project, including editing the specification, inviting collaborators, changing roles, exporting, archiving, restoring, and deleting the project. This role is occupied by product owners and project managers.</p>
@@ -38,4 +40,5 @@
         <p>This feature is disabled by default for self-hosted installations. To enable it, configure a broadcast driver and queue worker for your environment. Laravel documents the available drivers and required setup in its <a href="https://laravel.com/docs/13.x/broadcasting">broadcasting guide</a>.</p>
     </article>
 
+    <x-docs.next-link href="/docs/history">Revision history</x-docs.next-link>
 </x-layout.docs>

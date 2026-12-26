@@ -1,41 +1,16 @@
-<x-layout.docs title="AI-assisted Development">
+<x-layout.docs title="Connect an agent">
     <article class="prose">
-        <h1>AI-assisted Development</h1>
+        <h1 id="connect-agents">Connect an agent</h1>
 
-        <p>While Spectacular puts humans first, it's very good at steering AI coding agents. The specification is not just a planning document or project record anymore; it is structured context that agents can query while they work.</p>
+        <p><a href="https://spec.tacul.ar/app/register">Create an account</a> on Spectacular Cloud or sign in to your <a href="/docs/self-hosting">self-hosted installation</a>. You can create your first project from the connected agent.</p>
 
-        <h2 id="workflow">Recommended workflow</h2>
+        <p>Follow the setup guide for <a href="/docs/mcp/claude">Claude Code</a>, <a href="/docs/mcp/codex">Codex</a> or <a href="/docs/mcp/cursor">Cursor</a>. Spectacular uses the Model Context Protocol (MCP) so your agent can read the current specification and, with permission, edit it.</p>
 
-        <p>A specification is a far better interface for AI-assisted development than the traditional toilet-roll chat window. Here's how to do it:</p>
+        <h3 id="server-url">Server URL</h3>
 
-        <ol>
-            <li>Create a new Spectacular specification as you would for a human. Identify the users, features and requirements so the agent has a context to work within.</li>
-            <li>Where necessary, provide acceptance criteria to describe the outcomes to verify.</li>
-            <li>Connect your coding agent to Spectacular through the MCP interface.</li>
-            <li>Ask the agent to inspect the relevant specification. This is a good time to use the planning mode.</li>
-            <li>Set it to work and then inspect the output.</li>
-            <li>Update the specification where it has failed due to ambiguity and run the build again until satisfied.</li>
-        </ol>
-
-        <p>The agent should be smart enough to only request changes during the iterative process, saving on tokens.</p>
-
-        <p>The specification now uses acceptance criteria in place of tasks.</p>
-
-        <h2 id="prototyping">Rapid Prototyping</h2>
-
-        <p>Even if you intend to implement the specification with human developers, the workflow above is an excellent way to discover holes in your specification. By mocking up the application in this way, you often find requirements you missed that may be costly to add later.</p>
-
-        <h2 id="connect-agents">Connect agents with MCP</h2>
-
-        <p>The Spectacular MCP server lets AI agents read and write your specifications directly. While Spectacular can just export the whole specification as Markdown, the MCP server makes the process transparent as the agent is able to read it directly. The agent is able to query for your most recent changes to the specification, maintaining the context while saving tokens.</p>
-
-        <h2 id="server-url">Connecting</h2>
-
-        <p>Anyone with a Spectacular account can use the MCP server to interrogate their specifications using the following URL.</p>
+        <p>For Spectacular Cloud, use the following remote HTTP endpoint. For a self-hosted installation, replace the domain with your own.</p>
 
         <pre><code>https://spec.tacul.ar/mcp/specifications</code></pre>
-
-        <p>We have agent-specific instructions for <a href="/docs/mcp/codex">Codex</a>, <a href="/docs/mcp/cursor">Cursor</a> and <a href="/docs/mcp/claude">Claude</a>.</p>
 
         <h2 id="authentication">Authentication</h2>
 
@@ -45,11 +20,25 @@
 
         <pre><code>Authorization: Bearer YOUR_SPECTACULAR_TOKEN</code></pre>
 
-        <h2 id="available-tools">Available tools</h2>
+        <p>To check the connection, ask your agent to list your Spectacular projects. An empty list is fine for a new account. You can now <a href="/docs/get-started">create a specification</a> or <a href="/docs/use-cases#demo">try the demo</a>.</p>
+
+        <h2 id="changes">Keep a session up to date</h2>
+
+        <p>If you’re building an MCP client, keep a separate copy of each specification and its checkpoint.</p>
+
+        <ol>
+            <li>Read <code>project-get</code> and save its <code>generated_at</code> timestamp.</li>
+            <li>Pass that value as <code>since</code> to <code>project-get-changes</code>. Merge changed fields, add new items and remove deleted items along with their descendants.</li>
+            <li>After applying the response, save its <code>generated_at</code> even if nothing changed. Check the parent requirement again before acting on a changed criterion.</li>
+        </ol>
+
+        <p>Without a saved copy, with a checkpoint older than <code>history_starts_at</code>, or without access to history, read the full specification again. Only collaborators can request changes and history.</p>
+
+        <h2 id="available-tools">MCP tool reference</h2>
 
         <p>The Spectacular MCP server lets agents inspect, author and organise specifications, track criterion progress, resolve unknowns and update requirement verification. Writing requires owner or editor access to an active project.</p>
 
-        <p>Use <code>search_tools</code> to find individual entity operations and <code>execute_tools</code> to call them. Project listing, the full specification, changes and account listing remain directly available.</p>
+        <p>If your client groups tools, use <code>search_tools</code> to find individual entity operations and <code>execute_tools</code> to call them. You can request the project list, full specification and changes directly.</p>
 
         <table>
             <thead>
@@ -82,6 +71,10 @@
                 <tr>
                     <td><code>project-find-public</code></td>
                     <td>Finds a published specification by its public slug.</td>
+                </tr>
+                <tr>
+                    <td><code>project-list-accounts</code></td>
+                    <td>Matches revision authors to accounts when explaining who changed a rule.</td>
                 </tr>
                 <tr>
                     <td><code>project-get-history</code><br><code>actor-get-history</code><br><code>feature-get-history</code><br><code>requirement-get-history</code><br><code>criterion-get-history</code><br><code>assignment-get-history</code><br><code>unknown-get-history</code></td>
@@ -142,31 +135,15 @@
 
         <p>Each changed save appends a revision attributed to the authenticated account and marked as an AI change. Removals are soft deletions; prior revisions are retained. Account settings, participants, timestamps, permanent references and historical revisions are outside the write interface. Projects cannot be deleted, and there are no purge, restore or rollback operations through MCP.</p>
 
-        <p>Connected project views receive live updates when specification items are added, changed, moved, reordered or removed.</p>
+        <p>When broadcasting is enabled, connected project views receive live updates when specification items are added, changed, moved, reordered or removed.</p>
 
-        <h2 id="example-prompts">Example Prompts</h2>
+        <h2>Related prompts</h2>
 
-        <p>The real advantage is not just giving an agent a one-off brief. Spectacular gives it the full specification: users, features, requirements, acceptance criteria, unresolved questions, blockers, assignments, and recent changes. That lets the agent keep checking its work against the product you actually meant to build, especially later in development when the codebase and the plan have both started to move.</p>
-
-        <pre><code>Can you list my Spectacular specifications?</code></pre>
-
-        <pre><code>Write a specification for our restaurant ordering system. Start with the project context, Managers, Chefs and Waiters, then organise requirements under User, Orders, Stock and Menu. Record unanswered questions as unknowns.</code></pre>
-
-        <pre><code>Add a draft requirement under Orders for splitting a bill. Assign it to Waiters, include the acceptance criteria we agreed, and record the unanswered question about service charges.</code></pre>
-
-        <pre><code>Resolve the unknown about table numbers: each order must belong to exactly one table. Append this clarification to the requirement and retain its existing acceptance criteria.</code></pre>
-
-        <pre><code>Read the Spectacular specification for this project before you propose an implementation plan. Identify the users, the relevant feature, and any requirements or unknowns that should shape the work.</code></pre>
-
-        <pre><code>Before changing code, check Spectacular for blockers, unknowns, or recent specification changes that affect this feature. If anything is ambiguous, tell me what needs clarifying before you implement.</code></pre>
-
-        <pre><code>Compare the current implementation with the Spectacular requirements for this feature. Point out any missing behaviours, edge cases, or assumptions that do not match the specification.</code></pre>
-
-        <pre><code>Use Spectacular to find the requirements related to this bug. Explain which requirement is being violated, then make the smallest code change that brings the implementation back into line.</code></pre>
-
-        <pre><code>Check what has changed in Spectacular since yesterday and tell me whether this branch needs to be updated before we continue.</code></pre>
-
-        <pre><code>After implementing this feature, review the Spectacular acceptance criteria and requirements again. Confirm what is complete, what still needs testing, and whether any unknowns should be added back to the specification.</code></pre>
+        <ul>
+            <li><a href="/docs/use-cases#workflow" id="workflow">Implement a requirement and check the result</a></li>
+            <li><a href="/docs/use-cases#prototyping" id="prototyping">Explore a change in scope</a></li>
+            <li><a href="/docs/use-cases#example-prompts" id="example-prompts">Turn meeting notes into requirements</a></li>
+        </ul>
     </article>
 
     <x-docs.next-link href="/docs/projects">Projects</x-docs.next-link>

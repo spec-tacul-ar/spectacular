@@ -1,31 +1,40 @@
-<x-layout.docs title="Documentation">
+<x-layout.docs title="Programming in plain English">
     <article class="prose">
-        <h1>Introduction</h1>
+        <h1>Is English the next programming language?</h1>
 
-        <p>Spectacular puts specification back at the center of development. Whether you use AI-assisted development or not, having a solid specification creates the foundation for better decisions, better collaboration, and better products.</p>
+        <p>“Let managers cancel orders.” A coding agent could start building that right away. A good first question might save it a lot of work.</p>
 
-        <p>Spectacular gives requirements a single home that everyone (from customers to AI) can understand.</p>
+        <p><strong>Should a single click cancel the order?</strong></p>
 
-        <p>With Spectacular, the specification is not a document you write once and forget. It is active development context: a living, maintained source of truth that evolves as the project evolves. Teams can still use GitHub Issues, Linear, Jira, Slack, Notion, and other tools, but those tools should feed the specification rather than replace it. When real-time collaboration is enabled, changes are shared with other collaborators as they happen.</p>
+        <p>Spectacular is an open-source workspace where your agent writes and maintains the software specification for you. You answer questions like this one. The agent records your decisions, turns them into acceptance criteria and checks its work against them.</p>
 
-        <p>Use Spectacular when you want an answer to the question: What are we building, exactly?</p>
+        <h2 id="methodology">Where are you starting?</h2>
 
-        <h2 id="methodology">Methodology</h2>
+        <p><a href="/docs/ai#connect-agents">Connect your agent</a>, then try a prompt in your own words.</p>
 
-        <p>The process starts by capturing what needs to be built in clear, structured language anyone can understand. You document the users, main features and functions of the problem. Acceptance criteria describe the observable outcomes that each requirement must satisfy.</p>
+        <h3><a href="/docs/get-started#your-first-project">I have an idea</a></h3>
 
-        <p>You won't get it right the first time; the key is to iteratively remove ambiguity. Developers can assist by adding Unknowns for a manager to address. Over time, scope is cemented. When change inevitably arrives, the specification is updated and the product is changed to fit it.</p>
+        <pre><code>Interview me about the restaurant ordering app I want to build. Create the specification in Spectacular as we talk. Start by asking what happens when a manager cancels an order.</code></pre>
 
-        <p>The goal is not to create an impressive document. The goal is to create a specification that is complete, unambiguous and suitable for stakeholders, developers and agentic workflows.</p>
+        <h3><a href="/docs/get-started#existing-codebase">I have code but no specification</a></h3>
 
-        <h2 id="agent-context">Spectacular as agent context</h2>
+        <pre><code>Turn this repository into a written specification in Spectacular. Start with one user journey. Draft what the software does today and ask me which behaviours we want to keep.</code></pre>
 
-        <p>AI coding tools are most useful when they are given clear, structured context. Agents struggle and hallucinate intent without clear instructions, leading to frustration and burning tokens unnecessarily. Spectacular gives agents a structured specification they can inspect before planning, editing, or reviewing code. They can detect when the specification has changed and make targeted alterations.</p>
+        <h3><a href="/docs/use-cases#demo">I want to try the demo</a></h3>
 
-        <p>Vague prompts produce vague software. A clear specification gives both people and AI something trustworthy to build from.</p>
+        <p>Lucia’s Restaurant already says that managers must confirm cancellation. Ask your agent to turn that sentence into acceptance criteria, then try adding a new rule as a draft.</p>
 
-        <p><a href="/docs/ai">Learn how to connect Spectacular to AI agents using MCP.</a></p>
+        <h2 id="agent-context">Keep everyone working from the same rules</h2>
+
+        <p>When a new agent takes over, it can read the agreed behaviour, check the tests and mark each demonstrated outcome ready. You can then <a href="/docs/requirements#verification">verify the result</a> yourself.</p>
+
+        <ul>
+            <li><a href="/docs/use-cases">Browse prompts</a> for meeting notes, branch reviews and rewrites.</li>
+            <li><a href="/docs/sharing">Publish a specification</a> so anyone can read it and signed-in readers can follow changes.</li>
+            <li><a href="/docs/team">Invite a private team</a> to review or edit the rules.</li>
+            <li><a href="/docs/history">Inspect revision history</a> to see what people and agents changed.</li>
+        </ul>
     </article>
 
-    <x-docs.next-link href="/docs/get-started">Get Started</x-docs.next-link>
+    <x-docs.next-link href="/docs/get-started">Create a specification with your agent</x-docs.next-link>
 </x-layout.docs>
