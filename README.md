@@ -1,6 +1,6 @@
 <p align="center"><a href="https://spec.tacul.ar" target="_blank"><img src="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/logo.svg" width="400" alt="Spectacular Logo"></a></p>
 
-<p align="center"><a href="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" target="_blank"><img src="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" alt="Screenshot"></a></p>
+<p align="center"><a href="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" target="_blank"><img src="https://raw.githubusercontent.com/spec-tacul-ar/spectacular/main/public/images/screenshot.png" alt="Spectacular showing public sharing requirements, acceptance criteria and an open question"></a></p>
 
 ## Programming in plain English
 
@@ -42,7 +42,7 @@ composer setup
 php artisan serve
 ```
 
-To upgrade, simply grab the latest code and run `composer setup` again.
+Before upgrading, read the [v3 upgrade notes](CHANGELOG.md#upgrade-notes) and back up your database. Some migrations are irreversible.
 
 ### Docker
 
@@ -54,7 +54,7 @@ docker compose up --build
 
 Docker provides the PHP, Composer, and Node runtime. Your checkout is mounted into the container, so the database and uploaded files stay on your machine.
 
-Upgrades are simple too - just grab the latest code and restart Docker. Rebuild the container when the runtime dependencies change.
+Docker runs migrations on startup. Read the [v3 upgrade notes](CHANGELOG.md#upgrade-notes) and back up your database before restarting with the new code. Rebuild the container when the runtime dependencies change.
 
 ### Real-time collaboration
 
@@ -79,17 +79,6 @@ https://your-spectacular.example.com/mcp/specifications
 ```
 
 The MCP server supports OAuth where your agent supports it. You can also create a bearer token in Account integrations and pass it as an `Authorization: Bearer ...` header.
-
-### For agents working with Spectacular
-
-When asked to create or maintain a specification, choose a starting point that fits the material available. The [walkthrough](resources/views/pages/docs/get-started.blade.php) and [prompt library](resources/views/pages/docs/use-cases.blade.php) include examples for interviews, codebase discovery, migration checks and release reviews.
-
-* Read the target with `project-get` before editing. Reuse existing stories and preserve their references. Save `generated_at` per project for `project-get-changes`.
-* When documenting a legacy system, look for hidden rules in permission checks, validation, scheduled jobs and regression tests. Draft the user-visible effects. Ask which quirks should survive a rewrite.
-* When reconciling a branch with the specification, distinguish observed behaviour from approved scope. Record unanswered questions as unknowns when authorised. Leave drafts out of implementation.
-* When asked to update progress, tie each readiness change to evidence. Only record verification on explicit human instruction.
-
-The prompts above illustrate possible requests. Follow the user’s actual instructions when deciding what to change.
 
 ## Contributing
 
